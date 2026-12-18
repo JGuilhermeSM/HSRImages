@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HSR Team Planner — Planejador por Abas</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Fonte Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- SortableJS via CDN (Drag-and-Drop Mouse + Toque) -->
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+
+  <!-- html2canvas via CDN (Exportar PNG) -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+  <style>
+    :root {
+      --bg-deep: #070b14;
+      --bg-panel: #0f1626;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --gold-soft: #f5c451;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-deep);
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.10), transparent 35%),
+        radial-gradient(circle at 88% 12%, rgba(245, 196, 81, 0.08), transparent 35%),
+        radial-gradient(circle at 50% 95%, rgba(168, 85, 247, 0.08), transparent 40%);
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+
+    .glass-panel {
+      background: rgba(15, 22, 38, 0.88);
+      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(10px);
+    }
+
+    .tab-btn {
+      transition: all 0.16s ease;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(245, 196, 81, 0.2), rgba(56, 189, 248, 0.12));
+      border-color: rgba(245, 196, 81, 0.55);
+      color: #fef08a;
+      box-shadow: 0 0 18px rgba(245, 196, 81, 0.12);
+    }
+
+    .drop-zone {
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .drop-zone.drag-limit-flash {
+      border-color: #ef4444 !important;
+      background-color: rgba(239, 68, 68, 0.14) !important;
+    }
+
+    /* Card de Personagem */
+    .char-card {
+      position: relative;
+      user-select: none;
+      touch-action: manipulation;
+      cursor: grab;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+    }
+
+    .char-card:active {
+      cursor: grabbing;
+      transform: scale(1.04);
+    }
+
+    .char-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Botão X para devolver ao banco (oculto no banco) */
+    .char-remove-btn {
+      opacity: 0;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    .char-card:hover .char-remove-btn,
+    .char-card:focus-within .char-remove-btn {
+      opacity: 1;
+    }
+
+    #zone-bank .char-remove-btn {
+      display: none !important;
+    }
+
+    /* Badges automáticas de status (BANIDO / BUFF / EMPRESTADO) */
+    .status-badges {
+      position: absolute;
+      top: -6px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 12;
+      display: flex;
+      gap: 2px;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .status-pill {
+      font-size: 7.5px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      padding: 1px 4px;
+      border-radius: 9999px;
+      line-height: 1.25;
+      border: 1px solid rgba(2, 6, 23, 0.85);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+      text-transform: uppercase;
+    }
+
+    .pill-ban {
+      background: #dc2626;
+      color: #fff;
+    }
+
+    .pill-buff {
+      background: #f59e0b;
+      color: #090d16;
+    }
+
+    .pill-friend {
+      background: #14b8a6;
+      color: #042f2e;
+    }
+
+    /* Destaques sutis no card quando marcado */
+    .char-card.is-banned {
+      box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.55);
+    }
+
+    .char-card.is-buffed {
+      box-shadow: 0 0 0 1px rgba(245, 196, 81, 0.6);
+    }
+
+    .char-card.is-friend {
+      box-shadow: 0 0 0 1px rgba(20, 184, 166, 0.65);
+    }
+
+    .rarity-4 {
+      border-color: rgba(192, 132, 252, 0.6);
+      background: linear-gradient(180deg, rgba(168, 85, 247, 0.16) 0%, rgba(15, 23, 42, 0.96) 55%);
+    }
+
+    .sortable-ghost {
+      opacity: 0.35;
+      transform: scale(0.95);
+    }
+
+    .sortable-chosen {
+      box-shadow: 0 0 0 2px rgba(245, 196, 81, 0.85);
+    }
+
+    /* Scrollbar discreta */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #070b14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* Filtros */
+    .filter-chip.active {
+      background-color: rgba(245, 196, 81, 0.22);
+      border-color: rgba(245, 196, 81, 0.7);
+      color: #fde68a;
+    }
+  </style>
+</head>
+<body class="pb-12">
+
+  <!-- Cabeçalho fixo -->
+  <header class="sticky top-0 z-40 glass-panel border-b border-slate-800/80 shadow-xl">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-300 via-amber-400 to-yellow-600 flex items-center justify-center shadow-lg shadow-amber-500/20 text-slate-950 font-black text-sm tracking-tight">
+          HSR
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-black tracking-tight text-white leading-tight">
+            HSR <span class="text-amber-400">Team Planner</span>
+          </h1>
+          <p class="text-[11px] sm:text-xs text-slate-400">
+            Organize seus times nos Chefes, Banimentos, Personagens Buffados e Amigo
+          </p>
+        </div>
+      </div>
+
+      <!-- Botões globais -->
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="saveStatusBadge" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-emerald-400">
+          ● Salvo automaticamente
+        </span>
+
+        <button id="btnExportPng" type="button"
+          class="px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white shadow-md shadow-sky-500/20 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+          </svg>
+          Exportar PNG
+        </button>
+
+        <button id="btnResetAll" type="button"
+          class="px-3 py-2 rounded-xl text-xs font-semibold bg-red-950/75 hover:bg-red-900/80 text-red-200 border border-red-800/70 transition">
+          Resetar Tudo
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast de notificações -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold border transition-all duration-200"></div>
+
+  <!-- Conteúdo principal -->
+  <main class="max-w-7xl mx-auto px-4 pt-5 space-y-5">
+
+    <!-- Barra de Navegação por Abas (Tabs) -->
+    <nav class="glass-panel rounded-2xl p-1.5 flex flex-wrap gap-1.5" aria-label="Abas do planejador">
+      <button type="button" data-tab="tab-chefes"
+        class="tab-btn active flex-1 min-w-[130px] px-3 py-2.5 rounded-xl border border-transparent text-xs sm:text-sm font-bold text-slate-300 hover:text-white flex items-center justify-center gap-2">
+        <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l2.4 4.86L20 8.64l-4 3.9.94 5.46L12 15.4 7.06 18 8 12.54l-4-3.9 5.6-.78L12 3z"/>
+        </svg>
+        <span>Chefes</span>
+        <span id="badge-tab-chefes" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-slate-800/90 text-amber-300">0</span>
+      </button>
+
+      <button type="button" data-tab="tab-banimentos"
+        class="tab-btn flex-1 min-w-[130px] px-3 py-2.5 rounded-xl border border-transparent text-xs sm:text-sm font-bold text-slate-300 hover:text-white flex items-center justify-center gap-2">
+        <svg class="w-4 h-4 text-red-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
+        </svg>
+        <span>Banimentos</span>
+        <span id="badge-tab-banimentos" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-red-950/90 text-red-300">0</span>
+      </button>
+
+      <button type="button" data-tab="tab-buffados"
+        class="tab-btn flex-1 min-w-[155px] px-3 py-2.5 rounded-xl border border-transparent text-xs sm:text-sm font-bold text-slate-300 hover:text-white flex items-center justify-center gap-2">
+        <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
+        </svg>
+        <span>Personagens Buffados</span>
+        <span id="badge-tab-buffados" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-amber-950/90 text-amber-300">0</span>
+      </button>
+
+      <button type="button" data-tab="tab-amigo"
+        class="tab-btn flex-1 min-w-[155px] px-3 py-2.5 rounded-xl border border-transparent text-xs sm:text-sm font-bold text-slate-300 hover:text-white flex items-center justify-center gap-2">
+        <svg class="w-4 h-4 text-teal-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+        </svg>
+        <span>Personagem de Amigo</span>
+        <span id="badge-tab-amigo" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-teal-950/90 text-teal-300">0/1</span>
+      </button>
+    </nav>
+
+    <!-- Layout principal: Área da Aba Ativa (esquerda/topo) + Banco de Personagens fixo (direita/baixo) -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+
+      <!-- COLUNA ESQUERDA: Conteúdo das Abas (capturado no PNG se necessário) -->
+      <div class="xl:col-span-8 space-y-4">
+
+        <!-- ABA 1: CHEFES -->
+        <section id="tab-chefes" class="tab-panel space-y-4">
+          <!-- Resumo rápido -->
+          <div class="glass-panel rounded-2xl p-4 border-l-4 border-l-amber-400 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-widest text-amber-400">Resumo da Estratégia</span>
+              <p class="text-xs sm:text-sm text-slate-200 mt-0.5">
+                Distribua até <strong class="text-amber-300">4 personagens</strong> por chefe respeitando as mecânicas e fraquezas. Clique no <strong class="text-red-300">X</strong> de um personagem para devolvê-lo ao banco.
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2 text-[11px] font-bold shrink-0">
+              <span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-300">
+                Alocados: <span id="summaryChefesCount" class="text-amber-400">0</span>
+              </span>
+              <span class="px-2.5 py-1 rounded-lg bg-red-950/60 border border-red-900/60 text-red-300">
+                Banidos: <span id="summaryBanCount">0</span>
+              </span>
+              <span class="px-2.5 py-1 rounded-lg bg-amber-950/60 border border-amber-900/60 text-amber-300">
+                Buffados: <span id="summaryBuffCount">0</span>
+              </span>
+              <span class="px-2.5 py-1 rounded-lg bg-teal-950/60 border border-teal-900/60 text-teal-300">
+                Amigo: <span id="summaryFriendCount">0/1</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Grade de 8 Chefes -->
+          <div id="bossGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Gerado via JS -->
+          </div>
+        </section>
+
+        <!-- ABA 2: BANIMENTOS -->
+        <section id="tab-banimentos" class="tab-panel hidden space-y-4">
+          <div class="glass-panel rounded-2xl p-5 border border-red-900/60 bg-red-950/15 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-xl bg-red-950/90 border border-red-700/60 flex items-center justify-center text-red-400 shrink-0">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
+                  </svg>
+                </div>
+                <div>
+                  <h2 class="text-base font-extrabold text-red-300 uppercase tracking-wide">Banimentos</h2>
+                  <p class="text-xs text-red-100/70 mt-0.5">
+                    Arraste para cá os personagens banidos ou restritos. Sem limite de slots.
+                  </p>
+                </div>
+              </div>
+              <span id="count-zone-banidos" class="text-xs font-extrabold px-3 py-1 rounded-full bg-red-950 border border-red-700/60 text-red-300">0</span>
+            </div>
+
+            <div id="zone-banidos" data-zone-name="BANIMENTOS" data-limit="0"
+              class="drop-zone min-h-[260px] rounded-2xl border-2 border-dashed border-red-500/40 bg-red-950/20 p-4 flex flex-wrap gap-3 content-start">
+            </div>
+          </div>
+        </section>
+
+        <!-- ABA 3: PERSONAGENS BUFFADOS -->
+        <section id="tab-buffados" class="tab-panel hidden space-y-4">
+          <div class="glass-panel rounded-2xl p-5 border border-amber-500/40 bg-amber-950/10 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-950/90 border border-amber-500/50 flex items-center justify-center text-amber-300 shrink-0">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
+                  </svg>
+                </div>
+                <div>
+                  <h2 class="text-base font-extrabold text-amber-300 uppercase tracking-wide">Personagens Buffados</h2>
+                  <p class="text-xs text-amber-100/70 mt-0.5">
+                    Escolha aqui os personagens que receberão buffs ou destaque na rodada atual.
+                  </p>
+                </div>
+              </div>
+              <span id="count-zone-buffados" class="text-xs font-extrabold px-3 py-1 rounded-full bg-amber-950 border border-amber-500/50 text-amber-300">0</span>
+            </div>
+
+            <div id="zone-buffados" data-zone-name="PERSONAGENS BUFFADOS" data-limit="0"
+              class="drop-zone min-h-[260px] rounded-2xl border-2 border-dashed border-amber-500/40 bg-amber-950/15 p-4 flex flex-wrap gap-3 content-start">
+            </div>
+          </div>
+        </section>
+
+        <!-- ABA 4: PERSONAGEM DE AMIGO (LIMITE ESTRITO DE 1 SLOT) -->
+        <section id="tab-amigo" class="tab-panel hidden space-y-4">
+          <div class="glass-panel rounded-2xl p-5 border border-teal-500/40 bg-teal-950/10 space-y-5">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-xl bg-teal-950/90 border border-teal-500/50 flex items-center justify-center text-teal-300 shrink-0">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                  </svg>
+                </div>
+                <div>
+                  <h2 class="text-base font-extrabold text-teal-300 uppercase tracking-wide">Personagem de Amigo</h2>
+                  <p class="text-xs text-teal-100/75 mt-0.5">
+                    Slot exclusivo para <strong class="text-teal-200">somente 1 personagem</strong> de suporte emprestado. Se arrastar outro para cá, ele substituirá automaticamente o anterior.
+                  </p>
+                </div>
+              </div>
+              <span id="count-zone-amigo" class="text-xs font-extrabold px-3 py-1 rounded-full bg-teal-950 border border-teal-500/50 text-teal-300">0/1</span>
+            </div>
+
+            <div class="flex justify-center py-6">
+              <div id="zone-amigo" data-zone-name="PERSONAGEM DE AMIGO" data-limit="1" data-replace="true"
+                class="drop-zone w-full max-w-xs min-h-[160px] rounded-2xl border-2 border-dashed border-teal-400/60 bg-teal-950/25 p-5 flex flex-col items-center justify-center gap-2 relative">
+                <span class="empty-hint text-xs font-semibold text-teal-300/70 pointer-events-none text-center">
+                  Arraste 1 personagem aqui
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- COLUNA DIREITA: BANCO DE PERSONAGENS (SEMPRE VISÍVEL EM TODAS AS ABAS) -->
+      <aside class="xl:col-span-4 xl:sticky xl:top-20">
+        <div class="glass-panel rounded-2xl p-4 space-y-3 border border-slate-700/70">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
+                Banco de Personagens
+                <span id="count-zone-bank" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-slate-800 text-amber-300">0</span>
+              </h2>
+              <p class="text-[11px] text-slate-400">Arraste para qualquer aba ao lado</p>
+            </div>
+
+            <!-- Botão para carregar imagens do computador -->
+            <div>
+              <input id="imageUploadInput" type="file" accept=".png,.jpg,.jpeg,.webp,image/*" multiple class="hidden" />
+              <button id="btnLoadImages" type="button"
+                class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 shadow-md shadow-amber-500/20 transition flex items-center gap-1 shrink-0">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                </svg>
+                Carregar Imagens
+              </button>
+            </div>
+          </div>
+
+          <!-- Busca -->
+          <input id="searchChar" type="text" placeholder="Buscar personagem por nome..."
+            class="w-full px-3 py-2 rounded-xl text-xs bg-slate-950/80 border border-slate-700 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-400" />
+
+          <!-- Filtro por Elemento -->
+          <div id="elementFilters" class="flex flex-wrap gap-1.5">
+            <!-- Gerado via JS -->
+          </div>
+
+          <!-- Filtro por Função -->
+          <div id="roleFilters" class="flex flex-wrap gap-1.5">
+            <button type="button" data-role="Todos" class="filter-chip role-chip active px-2 py-1 rounded-lg text-[10px] font-bold border border-slate-700 bg-slate-900 text-slate-300">Todas funções</button>
+            <button type="button" data-role="DPS" class="filter-chip role-chip px-2 py-1 rounded-lg text-[10px] font-bold border border-slate-700 bg-slate-900 text-slate-300">DPS</button>
+            <button type="button" data-role="Suporte" class="filter-chip role-chip px-2 py-1 rounded-lg text-[10px] font-bold border border-slate-700 bg-slate-900 text-slate-300">Suporte</button>
+            <button type="button" data-role="Sustentação" class="filter-chip role-chip px-2 py-1 rounded-lg text-[10px] font-bold border border-slate-700 bg-slate-900 text-slate-300">Sustentação</button>
+          </div>
+
+          <!-- Lista arrastável do Banco -->
+          <div id="zone-bank" data-zone-name="BANCO" data-limit="0"
+            class="drop-zone max-h-[540px] overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/70 p-2.5 flex flex-wrap gap-2 content-start">
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </main>
+
+  <!-- Container invisível (offscreen) usado para gerar um resumo PNG bonito com tudo organizado -->
+  <div id="exportSnapshot" class="fixed -left-[9999px] top-0 w-[1100px] bg-[#070b14] text-slate-100 p-6 space-y-5 border border-slate-800">
+    <!-- Preenchido dinamicamente ao clicar em Exportar PNG -->
+  </div>
+
+  <!-- Modal de Confirmação para Resetar -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel rounded-2xl p-6 max-w-sm w-full border border-slate-700 shadow-2xl space-y-4">
+      <h3 class="text-base font-extrabold text-white">Resetar todo o planejamento?</h3>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Todos os personagens dos <strong>Chefes</strong>, <strong>Banimentos</strong>, <strong>Buffados</strong> e <strong>Amigo</strong> serão devolvidos ao Banco.
+      </p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="cancelResetBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">
+          Cancelar
+        </button>
+        <button id="confirmResetBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-500 text-white">
+          Sim, resetar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. METADADOS DE ELEMENTOS E CORES OFICIAIS
+    // =========================================================================
+    const ELEMENTS = {
+      'Físico':     { color: '#cbd5e1', bg: 'from-slate-400 to-slate-600', badge: 'bg-slate-500/20 text-slate-200 border-slate-400/40' },
+      'Fogo':       { color: '#f97316', bg: 'from-orange-500 to-red-600', badge: 'bg-orange-500/20 text-orange-300 border-orange-400/40' },
+      'Gelo':       { color: '#38bdf8', bg: 'from-sky-400 to-cyan-600', badge: 'bg-sky-500/20 text-sky-300 border-sky-400/40' },
+      'Raio':       { color: '#c084fc', bg: 'from-purple-500 to-fuchsia-600', badge: 'bg-purple-500/20 text-purple-300 border-purple-400/40' },
+      'Vento':      { color: '#34d399', bg: 'from-emerald-400 to-teal-600', badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40' },
+      'Quântico':   { color: '#818cf8', bg: 'from-indigo-500 to-violet-700', badge: 'bg-indigo-500/20 text-indigo-300 border-indigo-400/40' },
+      'Imaginário': { color: '#facc15', bg: 'from-amber-400 to-yellow-600', badge: 'bg-amber-500/20 text-amber-300 border-amber-400/40' }
+    };
+
+    // Ícone SVG minimalista por elemento
+    function getElementIcon(element, size = 12) {
+      const icons = {
+        'Físico':     `<path d="M12 2L4 20h16L12 2z" fill="currentColor"/>`,
+        'Fogo':       `<path d="M12 2c2 4 6 6 6 11a6 6 0 11-12 0c0-3 2-5 3-7 0 2 1 3 2 3 0-3 1-5 1-7z" fill="currentColor"/>`,
+        'Gelo':       `<path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>`,
+        'Raio':       `<path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="currentColor"/>`,
+        'Vento':      `<path d="M4 12h11a3 3 0 10-3-3M4 16h14a2.5 2.5 0 11-2.5 2.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/>`,
+        'Quântico':   `<circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.8" fill="none"/>`,
+        'Imaginário': `<path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2z" fill="currentColor"/>`
+      };
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" class="shrink-0">${icons[element] || icons['Imaginário']}</svg>`;
+    }
+
+    // =========================================================================
+    // 2. LISTA DOS 8 CHEFES DO PDF
+    // =========================================================================
+    const BOSSES = [
+      { id: 'argenti',  name: 'Argenti',  stars: '**',  tags: ['Invocações', 'Eidolons'] },
+      { id: 'letargia', name: 'Letargia', stars: '*',   tags: ['DoT ou Ataque em Área'] },
+      { id: 'yabuli',   name: 'Yabuli',   stars: '**',  tags: ['Eidolons', 'Euforia'] },
+      { id: 'sam',      name: 'Sam',      stars: '',    tags: ['Ponto de Perícia'] },
+      { id: 'cocolia',  name: 'Cocolia',  stars: '',    tags: ['Invocações'] },
+      { id: 'icor',     name: 'Icor',     stars: '***', tags: ['Escudo e Tenacidade'] },
+      { id: 'servo',    name: 'Servo',    stars: '*',   tags: ['+ Invocações', 'P.P', '+ Piadas'] },
+      { id: 'arauto',   name: 'Arauto',   stars: '*',   tags: ['+ Invocações'] }
+    ];
+
+    // =========================================================================
+    // 3. BANCO COMPLETO DE PERSONAGENS (edite `img: ""` para colocar fotos reais)
+    // =========================================================================
+    const CHARACTERS = [
+      // Populares & Atuais
+      { id: 'vaga-lume',   name: 'Vaga-Lume',      element: 'Fogo',       role: 'DPS',         rarity: 5, img: '' },
+      { id: 'ruan-mei',    name: 'Ruan Mei',       element: 'Gelo',       role: 'Suporte',     rarity: 5, img: '' },
+      { id: 'fugue',       name: 'Fugue',          element: 'Fogo',       role: 'Suporte',     rarity: 5, img: '' },
+      { id: 'castorice',   name: 'Castorice',      element: 'Quântico',   role: 'DPS',         rarity: 5, img: '' },
+      { id: 'tribbie',     name: 'Tribbie',        element: 'Quântico',   role: 'Suporte',     rarity: 5, img: '' },
+      { id: 'noite-eterna',name: 'Noite Eterna',   element: 'Gelo',       role: 'DPS',         rarity: 5, img: '' },
+      { id: 'desbravador', name: 'Desbravador',    element: 'Imaginário', role: 'Suporte',     rarity: 5, img: '' },
+      { id: 'dahlia',      name: 'Dahlia',         element: 'Fogo',       role: 'Suporte',     rarity: 5, img: '' },
+      { id: 'aglaea',      name: 'Aglaea',         element: 'Raio',       role: 'DPS',         rarity: 5, img: '' },
+      { id: 'mydei',       name: 'Mydei',          element: 'Imaginário', role: 'DPS',         rarity: 5, img: '' },
+      { id: 'anaxa',       name: 'Anaxa',          element: 'Vento',      role: 'DPS',         rarity: 5, img: '' },
+      { id: 'phainon',     name: 'Phainon',        element: 'Físico',     role: 'DPS',         rarity: 5, img: '' },
+      { id: 'cipher',      name: 'Cipher',         element: 'Quântico',   role: 'Suporte',     rarity: 5, img: '' },
+      { id: 'a-herta',     name: 'A Herta',        element: 'Gelo',       role: 'DPS',         rarity: 5, img: '' },
+
+      // DPS & Suportes clássicos de meta
+      { id: 'acheron',     name: 'Acheron',        element: 'Raio',       role: 'DPS',         rarity: 5, img: '' },
+      { id: 'feixiao',     name: 'Feixiao',        element: 'Vento',      role: 'DPS',         rarity: 5, img: '' },
+      { id: 'robin',       name: 'Robin',          element: 'Físico',     role: 'Suporte',     rarity: 5, img: '' },
+      { id: 'aventurine',  name: 'Aventurine',     element: 'Imaginário', role: 'Sustentação', rarity: 5, img: '' },
+      { id: 'sunday',      name: 'Sunday',         element: 'Imaginário', role: 'Suporte',     rarity: 5, img: '' },
+      { id: 'sparkle',     name: 'Sparkle',        element: 'Quântico',   role: 'Suporte',     rarity: 5, img: '' },
+      { id: 'kafka',       name: 'Kafka',          element: 'Raio',       role: 'DPS',         rarity: 5, img: '' },
+      { id: 'cisne-negro', name: 'Cisne Negro',    element: 'Vento',      role: 'DPS',         rarity: 5, img: '' },
+      { id: 'jingliu',     name: 'Jingliu',        element: 'Gelo',       role: 'DPS',         rarity: 5, img: '' },
+      { id: 'dh-il',       name: 'DH Embebidor',   element: 'Imaginário', role: 'DPS',         rarity: 5, img: '' },
+      { id: 'blade',       name: 'Blade',          element: 'Vento',      role: 'DPS',         rarity: 5, img: '' },
+      { id: 'huohuo',      name: 'Huohuo',         element: 'Vento',      role: 'Sustentação', rarity: 5, img: '' },
+      { id: 'lingsha',     name: 'Lingsha',        element: 'Fogo',       role: 'Sustentação', rarity: 5, img: '' },
+      { id: 'fu-xuan',     name: 'Fu Xuan',        element: 'Quântico',   role: 'Sustentação', rarity: 5, img: '' },
+      { id: 'bronya',      name: 'Bronya',         element: 'Vento',      role: 'Suporte',     rarity: 5, img: '' },
+      { id: 'himeko',      name: 'Himeko',         element: 'Fogo',       role: 'DPS',         rarity: 5, img: '' },
+      { id: 'rappa',       name: 'Rappa',          element: 'Imaginário', role: 'DPS',         rarity: 5, img: '' },
+      { id: 'boothill',    name: 'Boothill',       element: 'Físico',     role: 'DPS',         rarity: 5, img: '' },
+      { id: 'yunli',       name: 'Yunli',          element: 'Físico',     role: 'DPS',         rarity: 5, img: '' },
+      { id: 'topaz',       name: 'Topaz',          element: 'Fogo',       role: 'DPS',         rarity: 5, img: '' },
+      { id: 'jade',        name: 'Jade',           element: 'Quântico',   role: 'DPS',         rarity: 5, img: '' },
+      { id: 'jiaoqiu',     name: 'Jiaoqiu',        element: 'Fogo',       role: 'Suporte',     rarity: 5, img: '' },
+      { id: 'argenti-char',name: 'Argenti',        element: 'Físico',     role: 'DPS',         rarity: 5, img: '' },
+
+      // 4 Estrelas muito usados
+      { id: 'gallagher',   name: 'Gallagher',      element: 'Fogo',       role: 'Sustentação', rarity: 4, img: '' },
+      { id: 'tingyun',     name: 'Tingyun',        element: 'Raio',       role: 'Suporte',     rarity: 4, img: '' },
+      { id: 'pela',        name: 'Pela',           element: 'Gelo',       role: 'Suporte',     rarity: 4, img: '' },
+      { id: 'herta',       name: 'Herta',          element: 'Gelo',       role: 'DPS',         rarity: 4, img: '' },
+      { id: 'moze',        name: 'Moze',           element: 'Raio',       role: 'DPS',         rarity: 4, img: '' },
+    const STORAGE_KEY = 'hsr_team_planner_tabs_v3';
+    const CUSTOM_CHARS_KEY = 'hsr_custom_chars_v1';
+    let activeElement = 'Todos';
+    let activeRole = 'Todos';
+    let memoryImages = {}; // Fallback em memória caso o localStorage exceda a cota
+    let characterRegistry = new Map(); // id -> objeto personagem completo
+
+    // =========================================================================
+    // 4. UTILITÁRIOS DE INTERFACE
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg, type = 'info') {
+      const el = document.getElementById('toast');
+      const map = {
+        info: 'bg-slate-900 border-sky-500/60 text-sky-200',
+        success: 'bg-emerald-950 border-emerald-500/60 text-emerald-200',
+        warn: 'bg-amber-950 border-amber-500/60 text-amber-200',
+        error: 'bg-red-950 border-red-500/60 text-red-200'
+      };
+      el.className = `fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold border transition-all duration-200 ${map[type] || map.info}`;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function getInitials(name) {
+      const parts = name.trim().split(/\s+/);
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+
+    function normalizeKey(str) {
+      return (str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+    }
+
+    function formatFileNameToName(filename) {
+      const withoutExt = filename.replace(/\.[^/.]+$/, '');
+      return withoutExt
+        .replace(/[_-]+/g, ' ')
+        .trim()
+        .replace(/\b\w/g, (l) => l.toUpperCase());
+    }
+
+    // Cria o card de personagem (com avatar estilizado SVG/CSS ou foto real se `char.img` estiver preenchido)
+    function createCharCard(char) {
+      const elemMeta = ELEMENTS[char.element] || ELEMENTS['Imaginário'];
+      const rarityClass = char.rarity === 5 ? 'rarity-5' : 'rarity-4';
+
+      const card = document.createElement('div');
+      card.className = `char-card ${rarityClass} w-[76px] sm:w-[82px] rounded-xl border p-1.5 pt-2.5 flex flex-col items-center gap-1 shadow-sm`;
+      card.dataset.charId = char.id;
+      card.dataset.charName = char.name.toLowerCase();
+      card.dataset.charElement = char.element;
+      card.dataset.charRole = char.role;
+      if (char.img) card.dataset.img = char.img;
+
+      const resolvedImg = memoryImages[char.id] || char.img || '';
+      const avatarContent = resolvedImg
+        ? `<img src="${resolvedImg}" alt="${char.name}" class="w-full h-full object-cover rounded-lg pointer-events-none" />`
+        : `<div class="w-full h-full rounded-lg bg-gradient-to-br ${elemMeta.bg} flex items-center justify-center text-white font-black text-sm tracking-tight shadow-inner">${getInitials(char.name)}</div>`;
+
+      card.innerHTML = `
+        <div class="status-badges"></div>
+
+        <button type="button" title="Devolver ao banco"
+          class="char-remove-btn absolute -top-1.5 -right-1.5 z-20 w-5 h-5 rounded-full bg-red-600 hover:bg-red-500 text-white text-[10px] font-black flex items-center justify-center shadow-md border border-slate-950">
+          ×
+        </button>
+
+        <div class="char-avatar-box relative w-12 h-12 rounded-lg overflow-hidden border border-white/15 shrink-0">
+          ${avatarContent}
+          <span title="${char.element}" style="color:${elemMeta.color}"
+            class="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full bg-slate-950/90 border border-white/20 flex items-center justify-center">
+            ${getElementIcon(char.element, 10)}
+          </span>
+        </div>
+
+        <span class="text-[10px] font-bold text-slate-100 text-center leading-tight line-clamp-2 w-full">${char.name}</span>
+        <span class="text-[8px] font-semibold uppercase tracking-wider text-slate-400">${char.role}</span>
+      `;
+
+      // Clique no X devolve imediatamente ao Banco
+      card.querySelector('.char-remove-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.getElementById('zone-bank').appendChild(card);
+        applyBankFilters();
+        updateAllCounters();
+        syncStatusBadges();
+        saveState();
+        showToast(`${char.name} voltou para o Banco.`, 'info');
+      });
+
+      return card;
+    }
+
+    // Atualiza a imagem dentro de um card já existente no DOM
+    function updateCardAvatar(card, imgSrc, char) {
+      const box = card.querySelector('.char-avatar-box');
+      if (!box) return;
+      const elemMeta = ELEMENTS[char.element] || ELEMENTS['Imaginário'];
+      box.innerHTML = `
+        <img src="${imgSrc}" alt="${char.name}" class="w-full h-full object-cover rounded-lg pointer-events-none" />
+        <span title="${char.element}" style="color:${elemMeta.color}"
+          class="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full bg-slate-950/90 border border-white/20 flex items-center justify-center">
+          ${getElementIcon(char.element, 10)}
+        </span>
+      `;
+    }
+
+    // Sincroniza tags automáticas BANIDO / BUFF / EMPRESTADO em todas as instâncias dos cards
+    function syncStatusBadges() {
+      const bannedIds = new Set(
+        Array.from(document.getElementById('zone-banidos').querySelectorAll('.char-card')).map(c => c.dataset.charId)
+      );
+      const buffedIds = new Set(
+        Array.from(document.getElementById('zone-buffados').querySelectorAll('.char-card')).map(c => c.dataset.charId)
+      );
+      const friendIds = new Set(
+        Array.from(document.getElementById('zone-amigo').querySelectorAll('.char-card')).map(c => c.dataset.charId)
+      );
+
+      document.querySelectorAll('.char-card').forEach(card => {
+        const id = card.dataset.charId;
+        const container = card.querySelector('.status-badges');
+        if (!container) return;
+
+        const badges = [];
+        card.classList.remove('is-banned', 'is-buffed', 'is-friend');
+
+        if (bannedIds.has(id)) {
+          badges.push(`<span class="status-pill pill-ban">BANIDO</span>`);
+          card.classList.add('is-banned');
+        }
+        if (buffedIds.has(id)) {
+          badges.push(`<span class="status-pill pill-buff">BUFF</span>`);
+          card.classList.add('is-buffed');
+        }
+        if (friendIds.has(id)) {
+          badges.push(`<span class="status-pill pill-friend">EMPRESTADO</span>`);
+          card.classList.add('is-friend');
+        }
+
+        container.innerHTML = badges.join('');
+      });
+    }
+
+    // =========================================================================
+    // 5. CARREGAMENTO DE IMAGENS DO COMPUTADOR (+ Carregar Imagens)
+    // =========================================================================
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function saveCustomCharsToStorage(customList) {
+      try {
+        localStorage.setItem(CUSTOM_CHARS_KEY, JSON.stringify(customList));
+        return true;
+      } catch (err) {
+        console.warn('localStorage cheio; imagens mantidas em memória nesta sessão.', err);
+        return false;
+      }
+    }
+
+    function loadCustomCharsFromStorage() {
+      try {
+        const raw = localStorage.getItem(CUSTOM_CHARS_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    async function handleImageUpload(files) {
+      if (!files || !files.length) return;
+      const bank = document.getElementById('zone-bank');
+      let updatedCount = 0;
+      let createdCount = 0;
+      let storageExceeded = false;
+
+      const customList = loadCustomCharsFromStorage();
+      const customMap = new Map(customList.map(c => [c.id, c]));
+
+      for (const file of files) {
+        try {
+          const dataUrl = await readFileAsDataUrl(file);
+          const formattedName = formatFileNameToName(file.name);
+          const normalized = normalizeKey(formattedName);
+
+          // Tenta encontrar personagem existente pelo id ou nome normalizado
+          let matchedChar = null;
+          for (const ch of characterRegistry.values()) {
+            if (normalizeKey(ch.id) === normalized || normalizeKey(ch.name) === normalized) {
+              matchedChar = ch;
+              break;
+            }
+          }
+
+          if (matchedChar) {
+            matchedChar.img = dataUrl;
+            memoryImages[matchedChar.id] = dataUrl;
+            customMap.set(matchedChar.id, { ...matchedChar });
+
+            // Atualiza qualquer card já existente desse personagem na tela
+            document.querySelectorAll(`.char-card[data-char-id="${matchedChar.id}"]`).forEach(card => {
+              updateCardAvatar(card, dataUrl, matchedChar);
+            });
+            updatedCount++;
+          } else {
+            const newId = normalized || `custom-${Date.now()}-${Math.floor(Math.random() * 999)}`;
+            const newChar = {
+              id: newId,
+              name: formattedName,
+              element: 'Imaginário',
+              role: 'DPS',
+              rarity: 5,
+              img: dataUrl
+            };
+            characterRegistry.set(newId, newChar);
+            memoryImages[newId] = dataUrl;
+            customMap.set(newId, newChar);
+            bank.appendChild(createCharCard(newChar));
+            createdCount++;
+          }
+        } catch (err) {
+          console.error('Erro ao ler imagem:', file.name, err);
+        }
+      }
+
+      const savedOk = saveCustomCharsToStorage(Array.from(customMap.values()));
+      if (!savedOk) storageExceeded = true;
+
+      applyBankFilters();
+      updateAllCounters();
+      syncStatusBadges();
+      saveState();
+
+      const summary = `${updatedCount} atualizado(s), ${createdCount} novo(s).`;
+      if (storageExceeded) {
+        showToast(`Imagens carregadas (${summary}) Limite do navegador atingido: mantidas em memória nesta sessão.`, 'warn');
+      } else {
+        showToast(`Imagens carregadas com sucesso! ${summary}`, 'success');
+      }
+    }
+
+    // =========================================================================
+    // 6. RENDERIZAÇÃO DOS CHEFES E FILTROS
+    // =========================================================================
+    // 5. RENDERIZAÇÃO DOS CHEFES E FILTROS
+    // =========================================================================
+    function renderBosses() {
+      const grid = document.getElementById('bossGrid');
+      grid.innerHTML = '';
+
+      BOSSES.forEach(boss => {
+        const starsHtml = boss.stars
+          ? `<span class="text-amber-400 font-black text-xs tracking-widest">${boss.stars}</span>`
+          : `<span class="text-slate-600 text-xs font-bold">—</span>`;
+
+        const tagsHtml = boss.tags.map(t => `
+          <span class="inline-block text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-800/90 text-sky-300 border border-sky-500/20">
+            ${t}
+          </span>
+        `).join('');
+
+        const el = document.createElement('div');
+        el.className = 'glass-panel rounded-2xl p-4 flex flex-col gap-3 border border-slate-800/90 hover:border-slate-700 transition';
+        el.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-black text-white flex items-center gap-2">
+                ${boss.name}
+                ${starsHtml}
+              </h3>
+              <div class="flex flex-wrap gap-1 mt-1.5">
+                ${tagsHtml}
+              </div>
+            </div>
+            <span id="count-boss-${boss.id}" class="text-[11px] font-extrabold text-slate-300 bg-slate-800/90 px-2.5 py-0.5 rounded-full border border-slate-700/70 shrink-0">0/4</span>
+          </div>
+
+          <div id="boss-${boss.id}" data-zone-name="${boss.name}" data-limit="4"
+            class="drop-zone rounded-xl border border-dashed border-slate-600/60 bg-slate-950/50 p-2.5 min-h-[118px] flex flex-wrap gap-2 content-start">
+          </div>
+        `;
+        grid.appendChild(el);
+      });
+    }
+
+    function renderElementFilters() {
+      const container = document.getElementById('elementFilters');
+      const list = ['Todos', ...Object.keys(ELEMENTS)];
+      container.innerHTML = '';
+
+      list.forEach(elem => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.element = elem;
+        btn.className = `filter-chip elem-chip ${elem === 'Todos' ? 'active' : ''} px-2 py-1 rounded-lg text-[10px] font-bold border border-slate-700 bg-slate-900 text-slate-300 flex items-center gap-1`;
+        if (elem === 'Todos') {
+          btn.textContent = 'Todos';
+        } else {
+          btn.innerHTML = `<span style="color:${ELEMENTS[elem].color}">${getElementIcon(elem, 10)}</span> ${elem}`;
+        }
+        btn.addEventListener('click', () => {
+          activeElement = elem;
+          container.querySelectorAll('.elem-chip').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          applyBankFilters();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function applyBankFilters() {
+      const term = document.getElementById('searchChar').value.trim().toLowerCase();
+      const bank = document.getElementById('zone-bank');
+
+      bank.querySelectorAll('.char-card').forEach(card => {
+        const matchName = card.dataset.charName.includes(term);
+        const matchElem = activeElement === 'Todos' || card.dataset.charElement === activeElement;
+        const matchRole = activeRole === 'Todos' || card.dataset.charRole === activeRole;
+        card.style.display = (matchName && matchElem && matchRole) ? 'flex' : 'none';
+      });
+    }
+
+    // =========================================================================
+    // 6. ATUALIZAÇÃO DE CONTADORES E DICAS VISUAIS
+    // =========================================================================
+    function updateAllCounters() {
+      let totalInBosses = 0;
+
+      document.querySelectorAll('.drop-zone').forEach(zone => {
+        const total = zone.querySelectorAll('.char-card').length;
+        const limit = parseInt(zone.dataset.limit || '0', 10);
+        const countEl = document.getElementById(`count-${zone.id}`);
+        if (countEl) {
+          countEl.textContent = limit > 0 ? `${total}/${limit}` : `${total}`;
+        }
+        if (zone.id.startsWith('boss-')) {
+          totalInBosses += total;
+        }
+      });
+
+      const banCount = document.getElementById('zone-banidos').querySelectorAll('.char-card').length;
+      const buffCount = document.getElementById('zone-buffados').querySelectorAll('.char-card').length;
+      const amigoZone = document.getElementById('zone-amigo');
+      const amigoCount = amigoZone.querySelectorAll('.char-card').length;
+
+      // Badges das abas
+      document.getElementById('badge-tab-chefes').textContent = totalInBosses;
+      document.getElementById('badge-tab-banimentos').textContent = banCount;
+      document.getElementById('badge-tab-buffados').textContent = buffCount;
+      document.getElementById('badge-tab-amigo').textContent = `${amigoCount}/1`;
+
+      // Resumo da aba Chefes
+      document.getElementById('summaryChefesCount').textContent = totalInBosses;
+      document.getElementById('summaryBanCount').textContent = banCount;
+      document.getElementById('summaryBuffCount').textContent = buffCount;
+      document.getElementById('summaryFriendCount').textContent = `${amigoCount}/1`;
+
+      // Mostra/esconde dica vazia na aba Amigo
+      const hint = amigoZone.querySelector('.empty-hint');
+      if (hint) hint.style.display = amigoCount === 0 ? 'block' : 'none';
+    }
+
+    // =========================================================================
+    // 7. NAVEGAÇÃO POR ABAS
+    // =========================================================================
+    function initTabs() {
+      const buttons = document.querySelectorAll('.tab-btn');
+      const panels = document.querySelectorAll('.tab-panel');
+
+      buttons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.dataset.tab;
+          buttons.forEach(b => b.classList.remove('active'));
+          panels.forEach(p => p.classList.add('hidden'));
+
+          btn.classList.add('active');
+          document.getElementById(targetId).classList.remove('hidden');
+        });
+      });
+    }
+
+    // =========================================================================
+    // 8. SORTABLEJS (Drag-and-Drop entre Banco e todas as Abas)
+    // =========================================================================
+    function initSortables() {
+      document.querySelectorAll('.drop-zone').forEach(zone => {
+        new Sortable(zone, {
+          group: 'hsr-tabs',
+          animation: 150,
+          ghostClass: 'sortable-ghost',
+          chosenClass: 'sortable-chosen',
+          filter: '.empty-hint, .char-remove-btn',
+          onAdd: function (evt) {
+            const target = evt.to;
+            const limit = parseInt(target.dataset.limit || '0', 10);
+            const shouldReplace = target.dataset.replace === 'true';
+
+            if (limit > 0) {
+              const cards = Array.from(target.querySelectorAll('.char-card'));
+              if (cards.length > limit) {
+                if (shouldReplace && limit === 1) {
+                  // Na aba Personagem de Amigo: substitui o anterior e devolve o antigo ao Banco
+                  const oldCard = cards.find(c => c !== evt.item);
+                  if (oldCard) {
+                    document.getElementById('zone-bank').appendChild(oldCard);
+                    showToast('Personagem de Amigo substituído (o anterior voltou ao Banco).', 'info');
+                  }
+                } else {
+                  // Nos Chefes (máx. 4): bloqueia e devolve à origem
+                  evt.from.insertBefore(evt.item, evt.from.children[evt.oldIndex] || null);
+                  target.classList.add('drag-limit-flash');
+                  setTimeout(() => target.classList.remove('drag-limit-flash'), 450);
+                  showToast(`Limite de ${limit} personagens atingido em "${target.dataset.zoneName}".`, 'warn');
+                }
+              }
+            }
+
+            applyBankFilters();
+            updateAllCounters();
+            syncStatusBadges();
+            saveState();
+          },
+          onUpdate: function () {
+            syncStatusBadges();
+            saveState();
+          },
+          onRemove: function () {
+            updateAllCounters();
+            syncStatusBadges();
+          }
+        });
+      });
+    }
+
+    // =========================================================================
+    // 9. PERSISTÊNCIA NO localStorage
+    // =========================================================================
+    function saveState() {
+      try {
+        const zones = {};
+        document.querySelectorAll('.drop-zone').forEach(zone => {
+          zones[zone.id] = Array.from(zone.querySelectorAll('.char-card')).map(c => c.dataset.charId);
+        });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(zones));
+        document.getElementById('saveStatusBadge').textContent = '● Salvo automaticamente';
+      } catch (err) {
+        console.error('Erro ao salvar estado:', err);
+      }
+    }
+
+    function loadState() {
+      const bank = document.getElementById('zone-bank');
+      characterRegistry.clear();
+
+      // Base padrão CHARACTERS
+      CHARACTERS.forEach(c => characterRegistry.set(c.id, { ...c }));
+
+      // Mescla imagens/personagens customizados salvos no localStorage
+      loadCustomCharsFromStorage().forEach(custom => {
+        if (characterRegistry.has(custom.id)) {
+          const base = characterRegistry.get(custom.id);
+          characterRegistry.set(custom.id, { ...base, img: custom.img || base.img });
+        } else {
+          characterRegistry.set(custom.id, { ...custom });
+        }
+      });
+
+      const placed = new Set();
+
+      let saved = null;
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) saved = JSON.parse(raw);
+      } catch (err) {
+        console.error('Erro ao carregar estado:', err);
+      }
+
+      if (saved && typeof saved === 'object') {
+        Object.entries(saved).forEach(([zoneId, ids]) => {
+          const zone = document.getElementById(zoneId);
+          if (!zone || !Array.isArray(ids)) return;
+          ids.forEach(id => {
+            const char = characterRegistry.get(id);
+            if (char && !placed.has(id)) {
+              zone.appendChild(createCharCard(char));
+              placed.add(id);
+            }
+          });
+        });
+      }
+
+      // Garante que todos os personagens não alocados apareçam no Banco
+      characterRegistry.forEach(char => {
+        if (!placed.has(char.id)) {
+          bank.appendChild(createCharCard(char));
+        }
+      });
+
+      applyBankFilters();
+      updateAllCounters();
+      syncStatusBadges();
+    }
+
+    // =========================================================================
+    // 10. EXPORTAÇÃO PNG (Resumo completo com Chefes, Banimentos, Buffados e Amigo)
+    // =========================================================================
+    async function exportSummaryPng() {
+      const btn = document.getElementById('btnExportPng');
+      const original = btn.innerHTML;
+      btn.disabled = true;
+      btn.textContent = 'Gerando PNG...';
+
+      try {
+        const snapshot = document.getElementById('exportSnapshot');
+        const bannedIds = new Set(Array.from(document.getElementById('zone-banidos').querySelectorAll('.char-card')).map(c => c.dataset.charId));
+        const buffedIds = new Set(Array.from(document.getElementById('zone-buffados').querySelectorAll('.char-card')).map(c => c.dataset.charId));
+        const friendIds = new Set(Array.from(document.getElementById('zone-amigo').querySelectorAll('.char-card')).map(c => c.dataset.charId));
+
+        const getMiniCardsHtml = (zoneId) => {
+          const ids = Array.from(document.getElementById(zoneId).querySelectorAll('.char-card')).map(c => c.dataset.charId);
+          if (!ids.length) return `<span class="text-xs text-slate-500 italic">Vazio</span>`;
+          return ids.map(id => {
+            const ch = characterRegistry.get(id);
+            if (!ch) return '';
+            const meta = ELEMENTS[ch.element] || ELEMENTS['Imaginário'];
+            const imgSrc = memoryImages[ch.id] || ch.img || '';
+            const avatar = imgSrc
+              ? `<img src="${imgSrc}" class="w-5 h-5 rounded object-cover" />`
+              : `<span class="w-2.5 h-2.5 rounded-full" style="background:${meta.color}"></span>`;
+
+            const tags = [];
+            if (bannedIds.has(id)) tags.push(`<span class="px-1 rounded text-[8px] font-black bg-red-600 text-white">BANIDO</span>`);
+            if (buffedIds.has(id)) tags.push(`<span class="px-1 rounded text-[8px] font-black bg-amber-400 text-slate-950">BUFF</span>`);
+            if (friendIds.has(id)) tags.push(`<span class="px-1 rounded text-[8px] font-black bg-teal-400 text-slate-950">EMPRESTADO</span>`);
+
+            return `
+              <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-900 border ${ch.rarity === 5 ? 'border-amber-400/60' : 'border-purple-400/60'}">
+                ${avatar}
+                <span class="text-[11px] font-bold text-slate-100">${ch.name}</span>
+                ${tags.join('')}
+              </div>
+            `;
+          }).join('');
+        };
+
+        const bossesHtml = BOSSES.map(b => `
+          <div class="rounded-xl bg-[#0f1626] border border-slate-800 p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-black text-white">${b.name} <span class="text-amber-400 text-xs">${b.stars}</span></span>
+              <span class="text-[10px] text-sky-300 font-semibold">${b.tags.join(' • ')}</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${getMiniCardsHtml('boss-' + b.id)}
+            </div>
+          </div>
+        `).join('');
+
+        snapshot.innerHTML = `
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div>
+              <h1 class="text-2xl font-black text-white">HSR <span class="text-amber-400">Team Planner</span></h1>
+              <p class="text-xs text-slate-400">Resumo completo dos times, banimentos, buffados e personagem de amigo</p>
+            </div>
+            <div class="text-xs font-bold text-slate-400">Honkai: Star Rail</div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3">
+            <div class="rounded-xl bg-red-950/30 border border-red-800/50 p-3 space-y-2">
+              <h2 class="text-xs font-extrabold uppercase text-red-300">Banimentos</h2>
+              <div class="flex flex-wrap gap-1.5">${getMiniCardsHtml('zone-banidos')}</div>
+            </div>
+            <div class="rounded-xl bg-amber-950/25 border border-amber-600/40 p-3 space-y-2">
+              <h2 class="text-xs font-extrabold uppercase text-amber-300">Personagens Buffados</h2>
+              <div class="flex flex-wrap gap-1.5">${getMiniCardsHtml('zone-buffados')}</div>
+            </div>
+            <div class="rounded-xl bg-teal-950/25 border border-teal-600/40 p-3 space-y-2">
+              <h2 class="text-xs font-extrabold uppercase text-teal-300">Personagem de Amigo (1/1)</h2>
+              <div class="flex flex-wrap gap-1.5">${getMiniCardsHtml('zone-amigo')}</div>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <h2 class="text-sm font-black uppercase text-amber-400">Times por Chefe</h2>
+            <div class="grid grid-cols-2 gap-3">
+              ${bossesHtml}
+            </div>
+          </div>
+        `;
+
+        const canvas = await html2canvas(snapshot, {
+          backgroundColor: '#070b14',
+          scale: 2,
+          logging: false
+        });
+
+        const link = document.createElement('a');
+        link.download = 'hsr-team-planner-resumo.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+
+        showToast('Resumo PNG baixado com sucesso!', 'success');
+      } catch (err) {
+        console.error('Erro ao gerar PNG:', err);
+        showToast('Erro ao exportar imagem PNG.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = original;
+      }
+    }
+
+    // =========================================================================
+    // 11. RESETAR TUDO
+    // =========================================================================
+    function resetAll() {
+      const bank = document.getElementById('zone-bank');
+      document.querySelectorAll('.drop-zone').forEach(zone => {
+        if (zone.id === 'zone-bank') return;
+        zone.querySelectorAll('.char-card').forEach(card => bank.appendChild(card));
+      });
+      applyBankFilters();
+      updateAllCounters();
+      syncStatusBadges();
+      saveState();
+      showToast('Todos os personagens voltaram para o Banco.', 'info');
+    }
+
+    // =========================================================================
+    // 12. INICIALIZAÇÃO
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      renderBosses();
+      renderElementFilters();
+      initTabs();
+      loadState();
+      initSortables();
+
+      document.getElementById('searchChar').addEventListener('input', applyBankFilters);
+
+      const uploadInput = document.getElementById('imageUploadInput');
+      document.getElementById('btnLoadImages').addEventListener('click', () => uploadInput.click());
+      uploadInput.addEventListener('change', (e) => {
+        handleImageUpload(Array.from(e.target.files || []));
+        e.target.value = '';
+      });
+
+      document.querySelectorAll('.role-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeRole = btn.dataset.role;
+          document.querySelectorAll('.role-chip').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          applyBankFilters();
+        });
+      });
+
+      document.getElementById('btnExportPng').addEventListener('click', exportSummaryPng);
+
+      const modal = document.getElementById('resetModal');
+      document.getElementById('btnResetAll').addEventListener('click', () => modal.classList.remove('hidden'));
+      document.getElementById('cancelResetBtn').addEventListener('click', () => modal.classList.add('hidden'));
+      document.getElementById('confirmResetBtn').addEventListener('click', () => {
+        modal.classList.add('hidden');
+        resetAll();
+      });
+    });
+  </script>
+</body>
+</html>
