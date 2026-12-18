@@ -62,7 +62,7 @@
         </div>
         <div>
           <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white leading-tight">
-            MIMZY! - HSR Team Planner
+            HSR Team Planner
           </h1>
           <p class="text-xs text-slate-400">
             Odisseia de Isee (12 estágios • máx. 2 usos por personagem) — feito pelo canal <span class="text-amber-300 font-semibold">MIMZY!</span>
@@ -296,7 +296,7 @@
       },
       {
         title: "Bloco 4 — Bifurcação de Chefes (Miolo)",
-        subtitle: "Caminhos paralelos antes da reta final",
+        subtitle: "Escolha uma rota: Yabuli + Cocolia OU Sam + Cocolia",
         badgeClass: "bg-purple-500/15 text-purple-300 border-purple-500/30",
         stages: [
           { id: "s7", num: 7, name: "Yabuli",  tier: "boss", tags: ["Eidolons", "Euforia"], weaknesses: ["Gelo", "Imaginário", "Quântico"], img: "yabuli.png",  maxSlots: 4 },
@@ -501,6 +501,14 @@
       return counts;
     }
 
+    function getDisabledStageId() {
+      const hasYabuli = (state.stages["s7"] || []).length > 0;
+      const hasSam = (state.stages["s8"] || []).length > 0;
+      if (hasYabuli && !hasSam) return "s8";
+      if (hasSam && !hasYabuli) return "s7";
+      return null;
+    }
+
     function showToast(msg) {
       const el = document.getElementById("toast");
       if (!el) return;
@@ -667,8 +675,11 @@
 
         const grid = section.querySelector(".group-grid");
 
+        const disabledStageId = getDisabledStageId();
+
         group.stages.forEach(stage => {
           const list = state.stages[stage.id] || [];
+          const isBranchDisabled = stage.id === disabledStageId;
           const tierBorder = stage.tier === "elite"
             ? "stage-tier-elite"
             : stage.tier === "boss"
@@ -700,7 +711,7 @@
             : `<span class="text-[9.5px] text-slate-500 italic">Fraquezas variáveis</span>`;
 
           const card = document.createElement("div");
-          card.className = `rounded-2xl border ${tierBorder} bg-slate-900/75 p-3 flex flex-col gap-2.5 shadow-md`;
+          card.className = `rounded-2xl border ${tierBorder} bg-slate-900/75 p-3 flex flex-col gap-2.5 shadow-md transition ${isBranchDisabled ? "opacity-45 grayscale" : ""}`;
           card.innerHTML = `
             <div class="flex items-start gap-2.5">
               ${avatarHtml}
@@ -718,8 +729,9 @@
                 <div class="flex flex-wrap gap-1 mt-1">${weaknessesHtml}</div>
               </div>
             </div>
-            <div data-stage-id="${stage.id}"
-                 class="stage-dropzone min-h-[118px] p-2 rounded-xl border border-dashed border-slate-700 bg-slate-950/60 grid grid-cols-4 gap-2 content-start transition">
+            <div data-stage-id="${stage.id}" data-disabled="${isBranchDisabled ? "1" : "0"}"
+                 class="stage-dropzone min-h-[118px] p-2 rounded-xl border border-dashed ${isBranchDisabled ? "border-red-500/40 bg-slate-950/30 cursor-not-allowed" : "border-slate-700 bg-slate-950/60"} grid grid-cols-4 gap-2 content-start transition">
+              ${isBranchDisabled ? `<div class="col-span-4 flex items-center justify-center text-center py-6 px-2 text-[11px] font-bold text-red-300/90">Desabilitado — rota alternativa escolhida (${stage.id === "s8" ? "Yabuli" : "Sam"}). Remova os personagens da outra rota para liberar.</div>` : ""}
             </div>
           `;
 
@@ -804,14 +816,22 @@
       // Stage Dropzones
       document.querySelectorAll(".stage-dropzone").forEach(zone => {
         const stageId = zone.dataset.stageId;
+        const isDisabled = zone.dataset.disabled === "1";
         sortableInstances.push(new Sortable(zone, {
-          group: { name: "hsr-isee", pull: true, put: true },
+          group: { name: "hsr-isee", pull: !isDisabled, put: !isDisabled },
+          disabled: isDisabled,
           animation: 140,
           onAdd: (evt) => {
             const charId = evt.item.dataset.charId;
             const char = CHAR_MAP[charId];
             if (!char || isCharBanned(char)) {
               showToast("Personagem banido não pode entrar em estágios.");
+              renderAll();
+              return;
+            }
+
+            if (stageId === getDisabledStageId()) {
+              showToast("Este chefe está desabilitado pela escolha da bifurcação.");
               renderAll();
               return;
             }
