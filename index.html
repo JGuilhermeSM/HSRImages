@@ -1,3 +1,5 @@
+index-v2.html
+100%
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -126,41 +128,35 @@
             Banidos
           </div>
           <p class="text-xs text-slate-200 leading-relaxed">
-            Caminho <strong class="text-red-200">Caça</strong> e elemento <strong class="text-red-200">Imaginário</strong>.
+            Caminho <strong class="text-red-200">Caça</strong> e elemento <strong class="inline-flex items-center gap-1 text-red-200"><span style="background:#facc15;" class="w-1.5 h-1.5 rounded-full"></span>Imaginário</strong>.
           </p>
         </div>
 
         <!-- Exceções -->
         <div class="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3">
-          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300 mb-1.5">
+          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300 mb-2">
             <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
             Exceções Liberadas
           </div>
-          <p class="text-xs text-slate-200 leading-relaxed">
-            Silver Wolf LV.999, Boothill, Rappa e Ashveil.
-          </p>
+          <div id="seasonal-exceptions" class="flex flex-wrap gap-1.5"></div>
         </div>
 
         <!-- Personagens de Teste -->
         <div class="rounded-xl border border-cyan-500/30 bg-cyan-950/20 p-3">
-          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-cyan-300 mb-1.5">
+          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-cyan-300 mb-2">
             <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
             Personagens de Teste
           </div>
-          <p class="text-xs text-slate-200 leading-relaxed">
-            Phainon, Saber, Lingsha e Robin.
-          </p>
+          <div id="seasonal-trial" class="flex flex-wrap gap-1.5"></div>
         </div>
 
         <!-- Personagens Buffados -->
         <div class="rounded-xl border border-amber-500/30 bg-amber-950/20 p-3">
-          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300 mb-1.5">
+          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300 mb-2">
             <span class="w-2 h-2 rounded-full bg-amber-400"></span>
             Personagens Buffados
           </div>
-          <p class="text-xs text-slate-200 leading-relaxed">
-            Himeko • Nova, Castorice, The Herta, Lingsha, Yunli, Jingliu, Jing Yuan, Bronya, Bailu e Hanya.
-          </p>
+          <div id="seasonal-buffed" class="flex flex-wrap gap-1.5"></div>
         </div>
       </div>
     </div>
@@ -255,7 +251,7 @@
     // 1. METADATA (Elementos e Caminhos)
     // =========================================================================
     const ELEMENTS = ["Todos", "Físico", "Fogo", "Gelo", "Raio", "Vento", "Quântico", "Imaginário"];
-    const PATHS = ["Todos", "Preservação", "Erudição", "Abundância", "Caça", "Harmonia", "Iniquidade", "Destruição", "Recordação", "Euforia"];
+    const PATHS = ["Todos", "Preservação", "Erudição", "Abundância", "Caça", "Harmonia", "Inexistência", "Destruição", "Recordação", "Euforia"];
 
     const ELEMENT_COLORS = {
       "Físico":     { dot: "#cbd5e1", bg: "rgba(148,163,184,0.16)", text: "#e2e8f0", border: "rgba(148,163,184,0.35)" },
@@ -363,22 +359,22 @@
       { id: "bronya",               name: "Bronya",                      element: "Vento",      path: "Harmonia",    rarity: 5, img: "Bronya.png" },
       { id: "tingyun",              name: "Tingyun",                     element: "Raio",       path: "Harmonia",    rarity: 4, img: "Tingyun.png" },
 
-      // Iniquidade
-      { id: "mortenax-blade",       name: "Mortenax Blade",              element: "Fogo",       path: "Iniquidade",  rarity: 5, img: "Mortenax Blade.png" },
-      { id: "the-dahlia",           name: "The Dahlia",                  element: "Fogo",       path: "Iniquidade",  rarity: 5, img: "The Dahlia.png" },
-      { id: "hysilens",             name: "Hysilens",                    element: "Físico",     path: "Iniquidade",  rarity: 5, img: "Hysilens.png" },
-      { id: "cipher",               name: "Cipher",                      element: "Quântico",   path: "Iniquidade",  rarity: 5, img: "Cipher.png" },
-      { id: "fugue",                name: "Fugue",                       element: "Fogo",       path: "Iniquidade",  rarity: 5, img: "Fugue.png" },
-      { id: "jiaoqiu",              name: "Jiaoqiu",                     element: "Fogo",       path: "Iniquidade",  rarity: 5, img: "Jiaoqiu.png" },
-      { id: "acheron",              name: "Acheron",                     element: "Raio",       path: "Iniquidade",  rarity: 5, img: "Acheron.png" },
-      { id: "black-swan",           name: "Black Swan",                  element: "Vento",      path: "Iniquidade",  rarity: 5, img: "Black Swan.png" },
-      { id: "guinaifen",            name: "Guinaifen",                   element: "Fogo",       path: "Iniquidade",  rarity: 4, img: "Guinaifen.png" },
-      { id: "kafka",                name: "Kafka",                       element: "Raio",       path: "Iniquidade",  rarity: 5, img: "Kafka.png" },
-      { id: "luka",                 name: "Luka",                        element: "Físico",     path: "Iniquidade",  rarity: 4, img: "Luka.png" },
-      { id: "silver-wolf",          name: "Silver Wolf",                 element: "Quântico",   path: "Iniquidade",  rarity: 5, img: "Silver Wolf.png" },
-      { id: "welt",                 name: "Welt",                        element: "Imaginário", path: "Iniquidade",  rarity: 5, img: "Welt.png" },
-      { id: "pela",                 name: "Pela",                        element: "Gelo",       path: "Iniquidade",  rarity: 4, img: "Pela.png" },
-      { id: "sampo",                name: "Sampo",                       element: "Vento",      path: "Iniquidade",  rarity: 4, img: "Sampo.png" },
+      // Inexistência
+      { id: "mortenax-blade",       name: "Mortenax Blade",              element: "Fogo",       path: "Inexistência",  rarity: 5, img: "Mortenax Blade.png" },
+      { id: "the-dahlia",           name: "The Dahlia",                  element: "Fogo",       path: "Inexistência",  rarity: 5, img: "The Dahlia.png" },
+      { id: "hysilens",             name: "Hysilens",                    element: "Físico",     path: "Inexistência",  rarity: 5, img: "Hysilens.png" },
+      { id: "cipher",               name: "Cipher",                      element: "Quântico",   path: "Inexistência",  rarity: 5, img: "Cipher.png" },
+      { id: "fugue",                name: "Fugue",                       element: "Fogo",       path: "Inexistência",  rarity: 5, img: "Fugue.png" },
+      { id: "jiaoqiu",              name: "Jiaoqiu",                     element: "Fogo",       path: "Inexistência",  rarity: 5, img: "Jiaoqiu.png" },
+      { id: "acheron",              name: "Acheron",                     element: "Raio",       path: "Inexistência",  rarity: 5, img: "Acheron.png" },
+      { id: "black-swan",           name: "Black Swan",                  element: "Vento",      path: "Inexistência",  rarity: 5, img: "Black Swan.png" },
+      { id: "guinaifen",            name: "Guinaifen",                   element: "Fogo",       path: "Inexistência",  rarity: 4, img: "Guinaifen.png" },
+      { id: "kafka",                name: "Kafka",                       element: "Raio",       path: "Inexistência",  rarity: 5, img: "Kafka.png" },
+      { id: "luka",                 name: "Luka",                        element: "Físico",     path: "Inexistência",  rarity: 4, img: "Luka.png" },
+      { id: "silver-wolf",          name: "Silver Wolf",                 element: "Quântico",   path: "Inexistência",  rarity: 5, img: "Silver Wolf.png" },
+      { id: "welt",                 name: "Welt",                        element: "Imaginário", path: "Inexistência",  rarity: 5, img: "Welt.png" },
+      { id: "pela",                 name: "Pela",                        element: "Gelo",       path: "Inexistência",  rarity: 4, img: "Pela.png" },
+      { id: "sampo",                name: "Sampo",                       element: "Vento",      path: "Inexistência",  rarity: 4, img: "Sampo.png" },
 
       // Destruição
       { id: "ellen",                name: "Ellen",                       element: "Gelo",       path: "Destruição",  rarity: 5, img: "Ellen.png" },
@@ -569,12 +565,18 @@
       const elemWrap = document.getElementById("filter-elements");
       const pathWrap = document.getElementById("filter-paths");
 
-      elemWrap.innerHTML = ELEMENTS.map(el => `
-        <button type="button" data-filter-element="${el}"
-          class="filter-pill px-2 py-0.5 rounded-md text-[10px] font-semibold border border-slate-700 bg-slate-950/70 text-slate-300 hover:border-slate-500 transition ${filterElement === el ? "active" : ""}">
-          ${el}
-        </button>
-      `).join("");
+      elemWrap.innerHTML = ELEMENTS.map(el => {
+        const meta = ELEMENT_COLORS[el];
+        const dot = meta
+          ? `<span style="background:${meta.dot};" class="w-1.5 h-1.5 rounded-full shrink-0"></span>`
+          : "";
+        return `
+          <button type="button" data-filter-element="${el}"
+            class="filter-pill inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border border-slate-700 bg-slate-950/70 text-slate-300 hover:border-slate-500 transition ${filterElement === el ? "active" : ""}">
+            ${dot}<span>${el}</span>
+          </button>
+        `;
+      }).join("");
 
       pathWrap.innerHTML = PATHS.map(p => `
         <button type="button" data-filter-path="${p}"
@@ -772,7 +774,32 @@
       });
     }
 
+    function renderSeasonalChips(containerId, idSet, borderClass) {
+      const wrap = document.getElementById(containerId);
+      if (!wrap) return;
+      wrap.innerHTML = Array.from(idSet).map(id => {
+        const char = CHAR_MAP[id];
+        if (!char) return "";
+        const elemMeta = ELEMENT_COLORS[char.element] || ELEMENT_COLORS["Físico"];
+        return `
+          <div class="inline-flex items-center gap-1.5 pr-2 pl-1 py-1 rounded-lg bg-slate-950/80 border ${borderClass}">
+            <img src="${encodeURI(char.img)}" alt="${char.name}"
+                 class="w-6 h-6 rounded-md object-cover object-top bg-slate-900 shrink-0" />
+            <span class="text-[10.5px] font-semibold text-slate-100 leading-none">${char.name}</span>
+            <span title="${char.element}" style="background:${elemMeta.dot};" class="w-1.5 h-1.5 rounded-full shrink-0"></span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderSeasonalBanner() {
+      renderSeasonalChips("seasonal-exceptions", SEASONAL_EXCEPTIONS, "border-emerald-500/35");
+      renderSeasonalChips("seasonal-trial", SEASONAL_TRIAL, "border-cyan-500/35");
+      renderSeasonalChips("seasonal-buffed", SEASONAL_BUFFED, "border-amber-500/35");
+    }
+
     function renderAll() {
+      renderSeasonalBanner();
       renderFilters();
       renderBosses();
       renderBank();
@@ -886,3 +913,4 @@
   </script>
 </body>
 </html>
+Exibindo index-v2.html…
