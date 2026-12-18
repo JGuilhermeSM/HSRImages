@@ -62,7 +62,7 @@
         </div>
         <div>
           <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white leading-tight">
-            HSR Team Planner
+            MIMZY! - HSR Team Planner
           </h1>
           <p class="text-xs text-slate-400">
             Odisseia de Isee (12 estágios • máx. 2 usos por personagem) — feito pelo canal <span class="text-amber-300 font-semibold">MIMZY!</span>
@@ -978,20 +978,52 @@
       showToast("Planejamento resetado!");
     });
 
-    // Export PNG
+    // Export PNG (offscreen clone to avoid scroll clipping, blur artifacts, and text cutoff)
     document.getElementById("btn-export").addEventListener("click", async () => {
       const area = document.getElementById("export-area");
-      const prevMaxH = area.style.maxHeight;
-      const prevOverflow = area.style.overflow;
+      let clone = null;
       try {
         showToast("Gerando imagem PNG...");
-        area.style.maxHeight = "none";
-        area.style.overflow = "visible";
-        const canvas = await html2canvas(area, {
-          backgroundColor: "#0b0f1d",
-          scale: 2,
-          useCORS: true
+
+        clone = area.cloneNode(true);
+        clone.id = "export-area-clone";
+        clone.style.position = "fixed";
+        clone.style.left = "-99999px";
+        clone.style.top = "0";
+        clone.style.width = "1160px";
+        clone.style.maxHeight = "none";
+        clone.style.height = "auto";
+        clone.style.overflow = "visible";
+        clone.style.background = "#0b0f1d";
+        clone.style.padding = "24px";
+        clone.style.zIndex = "-1";
+
+        clone.querySelectorAll("*").forEach((el) => {
+          el.style.backdropFilter = "none";
+          el.style.webkitBackdropFilter = "none";
+          if (el.classList && el.classList.contains("line-clamp-2")) {
+            el.classList.remove("line-clamp-2");
+            el.style.whiteSpace = "normal";
+          }
         });
+
+        document.body.appendChild(clone);
+
+        if (document.fonts && document.fonts.ready) {
+          await document.fonts.ready;
+        }
+
+        const canvas = await html2canvas(clone, {
+          backgroundColor: "#0b0f1d",
+          scale: 1.5,
+          useCORS: true,
+          allowTaint: true,
+          logging: false,
+          windowWidth: 1200,
+          scrollX: 0,
+          scrollY: 0
+        });
+
         const link = document.createElement("a");
         link.download = "mimzy-hsr-odisseia-isee.png";
         link.href = canvas.toDataURL("image/png");
@@ -1001,8 +1033,9 @@
         console.error(err);
         showToast("Erro ao exportar imagem.");
       } finally {
-        area.style.maxHeight = prevMaxH;
-        area.style.overflow = prevOverflow;
+        if (clone && clone.parentNode) {
+          clone.parentNode.removeChild(clone);
+        }
       }
     });
 
