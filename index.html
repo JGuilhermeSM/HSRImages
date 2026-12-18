@@ -1,73 +1,54 @@
-index-v2.html
-100%
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MIMZY! - HSR Team Planner</title>
+  <title>MIMZY! - HSR Team Planner (Odisseia de Isee)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <style>
-    :root {
-      color-scheme: dark;
-    }
+    :root { color-scheme: dark; }
     body {
       background: radial-gradient(circle at top, #181f38 0%, #0d111f 55%, #090c16 100%);
       font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
-    /* Custom slim scrollbar */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: rgba(15, 23, 42, 0.5);
-    }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(148, 163, 184, 0.35);
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: rgba(148, 163, 184, 0.55);
-    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.55); }
 
-    /* Tag badge stack positioned cleanly BELOW image / top edge so it never covers face */
     .char-card {
       position: relative;
       user-select: none;
       touch-action: manipulation;
       transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
     }
-    .char-card:hover {
-      transform: translateY(-1px);
-    }
+    .char-card:hover { transform: translateY(-1px); }
     .char-card.is-banned {
       border-color: rgba(239, 68, 68, 0.7) !important;
       background: rgba(127, 29, 29, 0.25) !important;
       opacity: 0.72;
       cursor: not-allowed !important;
     }
-    .char-card.is-banned img {
-      filter: grayscale(35%) saturate(0.7);
+    .char-card.is-banned img { filter: grayscale(35%) saturate(0.7); }
+    .char-card.is-maxed {
+      border-color: rgba(148, 163, 184, 0.35) !important;
+      opacity: 0.5;
+      cursor: not-allowed !important;
     }
-    .sortable-ghost {
-      opacity: 0.35;
-      transform: scale(0.96);
-    }
-    .sortable-chosen {
-      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.85), 0 12px 24px rgba(0, 0, 0, 0.45);
-    }
-    .boss-dropzone.is-over {
-      border-color: rgba(251, 191, 36, 0.85);
-      background: rgba(251, 191, 36, 0.08);
-    }
+    .char-card.is-maxed img { filter: grayscale(45%); }
+
+    .sortable-ghost { opacity: 0.35; transform: scale(0.96); }
+    .sortable-chosen { box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.85), 0 12px 24px rgba(0, 0, 0, 0.45); }
     .filter-pill.active {
       background: rgba(251, 191, 36, 0.18);
       border-color: rgba(251, 191, 36, 0.75);
       color: #fde68a;
     }
+    .stage-tier-elite { border-color: rgba(56, 189, 248, 0.28); }
+    .stage-tier-boss { border-color: rgba(168, 85, 247, 0.35); }
+    .stage-tier-strong { border-color: rgba(239, 68, 68, 0.45); }
   </style>
 </head>
 <body class="text-slate-100 min-h-screen flex flex-col">
@@ -84,7 +65,7 @@ index-v2.html
             MIMZY! - HSR Team Planner
           </h1>
           <p class="text-xs text-slate-400">
-            Planejador de times sazonal feito pelo canal <span class="text-amber-300 font-semibold">MIMZY!</span>
+            Odisseia de Isee (12 estágios • máx. 2 usos por personagem) — feito pelo canal <span class="text-amber-300 font-semibold">MIMZY!</span>
           </p>
         </div>
       </div>
@@ -105,23 +86,20 @@ index-v2.html
     </div>
   </header>
 
-  <!-- SEASONAL BANNER (Item 7: Clearly separated seasonal rules) -->
+  <!-- SEASONAL BANNER -->
   <section class="max-w-[1600px] w-full mx-auto px-4 pt-4">
     <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 shadow-xl">
-      <div class="flex items-center justify-between gap-2 mb-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div class="flex items-center gap-2">
           <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30">
             Regras Sazonais
           </span>
-          <h2 class="text-sm font-bold text-slate-100">Resumo desta rotação</h2>
+          <h2 class="text-sm font-bold text-slate-100">Resumo desta rotação — Dificuldade 4</h2>
         </div>
-        <span id="summary-counts" class="text-[11px] text-slate-400 font-medium">
-          Alocados: <strong class="text-amber-300">0</strong>
-        </span>
+        <div id="summary-counts" class="flex flex-wrap items-center gap-2 text-[11px] font-medium"></div>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-        <!-- Banidos -->
         <div class="rounded-xl border border-red-500/30 bg-red-950/20 p-3">
           <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-red-300 mb-1.5">
             <span class="w-2 h-2 rounded-full bg-red-400"></span>
@@ -132,7 +110,6 @@ index-v2.html
           </p>
         </div>
 
-        <!-- Exceções -->
         <div class="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3">
           <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300 mb-2">
             <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
@@ -141,7 +118,6 @@ index-v2.html
           <div id="seasonal-exceptions" class="flex flex-wrap gap-1.5"></div>
         </div>
 
-        <!-- Personagens de Teste -->
         <div class="rounded-xl border border-cyan-500/30 bg-cyan-950/20 p-3">
           <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-cyan-300 mb-2">
             <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
@@ -150,7 +126,6 @@ index-v2.html
           <div id="seasonal-trial" class="flex flex-wrap gap-1.5"></div>
         </div>
 
-        <!-- Personagens Buffados -->
         <div class="rounded-xl border border-amber-500/30 bg-amber-950/20 p-3">
           <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300 mb-2">
             <span class="w-2 h-2 rounded-full bg-amber-400"></span>
@@ -162,44 +137,51 @@ index-v2.html
     </div>
   </section>
 
-  <!-- MAIN WORKSPACE (Item 8: Fixed height independent scroll columns on desktop so bank & bosses are ALWAYS visible together) -->
+  <!-- MAIN WORKSPACE -->
   <main class="max-w-[1600px] w-full mx-auto px-4 py-4 flex-1">
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
 
-      <!-- LEFT: BOSSES AREA -->
-      <section id="export-area" class="lg:col-span-8 xl:col-span-8 flex flex-col gap-3 rounded-2xl border border-slate-800/80 bg-slate-950/40 p-3 sm:p-4 lg:max-h-[calc(100vh-96px)] lg:overflow-y-auto">
-        <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-800/80">
+      <!-- LEFT: 12 STAGES -->
+      <section id="export-area" class="lg:col-span-8 xl:col-span-8 flex flex-col gap-4 rounded-2xl border border-slate-800/80 bg-slate-950/40 p-3 sm:p-4 lg:max-h-[calc(100vh-96px)] lg:overflow-y-auto">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800/80">
           <div>
-            <h2 class="text-base font-extrabold text-white tracking-tight">Chefes</h2>
-            <p class="text-[11px] text-slate-400">Arraste até <strong class="text-slate-200">4 personagens</strong> por chefe. Cada personagem pode ser usado apenas uma vez.</p>
+            <h2 class="text-base font-extrabold text-white tracking-tight">12 Estágios — Odisseia de Isee</h2>
+            <p class="text-[11px] text-slate-400">
+              Cada personagem pode ser usado em <strong class="text-amber-300">até 2 estágios</strong> (<strong class="text-slate-200">0/2 → 1/2 → 2/2</strong>). Monte até 4 personagens por nódulo.
+            </p>
           </div>
-          <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
-            9 Chefes
-          </span>
+          <div class="flex items-center gap-1.5 text-[10px] font-bold">
+            <span class="px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">Elites</span>
+            <span class="px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-300 border border-purple-500/30">Chefes</span>
+            <span class="px-2 py-0.5 rounded-full bg-red-500/15 text-red-300 border border-red-500/30">Chefes Fortes</span>
+          </div>
         </div>
 
-        <div id="bosses-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <!-- Boss cards injected by JS -->
+        <div id="stages-container" class="flex flex-col gap-5">
+          <!-- Stage groups injected by JS -->
         </div>
       </section>
 
-      <!-- RIGHT: CHARACTER BANK (STICKY + INDEPENDENT SCROLL) -->
+      <!-- RIGHT: CHARACTER BANK (ALL CHARACTERS REMAIN, SHOWING 0/2, 1/2, 2/2) -->
       <aside class="lg:col-span-4 xl:col-span-4 lg:sticky lg:top-[76px] lg:max-h-[calc(100vh-92px)] flex flex-col rounded-2xl border border-slate-800 bg-slate-900/90 backdrop-blur-md shadow-2xl overflow-hidden">
-        <!-- Bank header + controls (non-scrolling) -->
         <div class="p-3.5 border-b border-slate-800 bg-slate-950/60 shrink-0 flex flex-col gap-2.5">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <h2 class="text-sm font-extrabold uppercase tracking-wider text-white">Banco de Personagens</h2>
               <span id="bank-count" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-amber-300 border border-slate-700">0</span>
             </div>
+            <label class="inline-flex items-center gap-1.5 text-[10px] font-semibold text-slate-300 cursor-pointer">
+              <input id="chk-hide-maxed" type="checkbox" class="rounded accent-amber-400 cursor-pointer" />
+              Ocultar 2/2
+            </label>
           </div>
 
-          <!-- Modo Emprestado Checkbox (Item 1 & Item 2) -->
+          <!-- Modo Emprestado Checkbox -->
           <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-cyan-500/30 bg-cyan-950/25 cursor-pointer hover:bg-cyan-950/35 transition">
             <input id="chk-borrowed-mode" type="checkbox" class="mt-0.5 w-4 h-4 rounded accent-cyan-400 cursor-pointer shrink-0" />
             <div class="text-[11px] leading-snug">
               <span class="font-bold text-cyan-300 block">Modo Emprestado</span>
-              <span class="text-slate-300">Marca os personagens disponíveis como <strong class="text-cyan-200">EMPRESTADO</strong>. Se arrastar para um chefe e desmarcar depois, ele mantém a tag no chefe (se voltar pro banco, segue o estado do checkbox).</span>
+              <span class="text-slate-300">Ao arrastar com a caixa marcada, aquela cópia no estágio ganha a tag <strong class="text-cyan-200">EMPRESTADO</strong> e mantém mesmo após desmarcar.</span>
             </div>
           </label>
 
@@ -207,7 +189,7 @@ index-v2.html
           <input id="search-input" type="text" placeholder="Buscar personagem por nome..."
             class="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 transition" />
 
-          <!-- Compact filters -->
+          <!-- Filters -->
           <div class="flex flex-col gap-2">
             <div>
               <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Elemento</div>
@@ -221,9 +203,7 @@ index-v2.html
         </div>
 
         <!-- Scrollable character list -->
-        <div id="bank-list" class="p-3 overflow-y-auto flex-1 grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 gap-2 content-start min-h-[260px]">
-          <!-- Character cards injected by JS -->
-        </div>
+        <div id="bank-list" class="p-3 overflow-y-auto flex-1 grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 gap-2 content-start min-h-[260px]"></div>
       </aside>
 
     </div>
@@ -237,7 +217,7 @@ index-v2.html
     <div class="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl">
       <h3 class="text-base font-bold text-white mb-1.5">Resetar todo o planejamento?</h3>
       <p class="text-xs text-slate-300 leading-relaxed mb-4">
-        Todos os personagens alocados nos chefes serão devolvidos ao Banco de Personagens.
+        Todos os personagens alocados nos 12 estágios serão removidos e os contadores voltarão para 0/2.
       </p>
       <div class="flex justify-end gap-2">
         <button id="btn-cancel-reset" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Cancelar</button>
@@ -248,7 +228,7 @@ index-v2.html
 
   <script>
     // =========================================================================
-    // 1. METADATA (Elementos e Caminhos)
+    // 1. METADATA
     // =========================================================================
     const ELEMENTS = ["Todos", "Físico", "Fogo", "Gelo", "Raio", "Vento", "Quântico", "Imaginário"];
     const PATHS = ["Todos", "Preservação", "Erudição", "Abundância", "Caça", "Harmonia", "Inexistência", "Destruição", "Recordação", "Euforia"];
@@ -262,6 +242,9 @@ index-v2.html
       "Quântico":   { dot: "#818cf8", bg: "rgba(99,102,241,0.16)",  text: "#a5b4fc", border: "rgba(99,102,241,0.35)" },
       "Imaginário": { dot: "#facc15", bg: "rgba(234,179,8,0.16)",   text: "#fde047", border: "rgba(234,179,8,0.35)" }
     };
+
+    const MAX_USES_PER_CHAR = 2;
+    const ROSTER_LIMIT = 24;
 
     // =========================================================================
     // 2. REGRAS SAZONAIS
@@ -281,22 +264,64 @@ index-v2.html
     }
 
     // =========================================================================
-    // 3. CHEFES (Sem asteriscos "***" nos nomes - Item 4)
+    // 3. OS 12 ESTÁGIOS DA ODISSEIA DE ISEE (Agrupados em blocos/nódulos)
     // =========================================================================
-    const BOSSES = [
-      { id: "argenti",  name: "Argenti",   tags: ["Invocações"],          weaknesses: ["Físico", "Fogo", "Gelo"],          img: "argenti-boss.png", maxSlots: 4 },
-      { id: "letargia", name: "Letargia",  tags: ["DoT", "Ataque em Área"],           weaknesses: ["Fogo", "Imaginário", "Vento"],     img: "letargia.png",     maxSlots: 4 },
-      { id: "yabuli",   name: "Yabuli",    tags: ["Dano Verdadeiro Especial", "Euforia"],             weaknesses: ["Gelo", "Imaginário", "Quântico"],  img: "yabuli.png",       maxSlots: 4 },
-      { id: "sam",      name: "Sam",       tags: ["Ponto de Perícia"],                weaknesses: ["Raio", "Imaginário", "Quântico"],  img: "sam.png",          maxSlots: 4 },
-      { id: "cocolia",  name: "Cocolia",   tags: ["Invocações"],                      weaknesses: ["Fogo", "Raio", "Quântico"],        img: "cocolia.png",      maxSlots: 4 },
-      { id: "icor",     name: "Icor",      tags: ["Escudo", "Tenacidade"],             weaknesses: ["Gelo", "Físico", "Imaginário"],    img: "icor.png",         maxSlots: 4 },
-      { id: "servo",    name: "Servo",     tags: ["Invocações"],        weaknesses: ["Fogo", "Gelo", "Quântico"],        img: "servo.png",        maxSlots: 4 },
-      { id: "pom-pom",  name: "Pom - Pom", tags: ["Piadas"],                           weaknesses: ["Fogo", "Imaginário", "Raio"],      img: "pom-pom.png",      maxSlots: 4 },
-      { id: "arauto",   name: "Arauto",    tags: ["Invocações"],                    weaknesses: ["Físico", "Fogo", "Vento"],         img: "arauto.png",       maxSlots: 4 }
+    const STAGE_GROUPS = [
+      {
+        title: "Bloco 1 — Nódulos Iniciais (Elites)",
+        subtitle: "Fases mais tranquilas para poupar seus times mais fortes",
+        badgeClass: "bg-sky-500/15 text-sky-300 border-sky-500/30",
+        stages: [
+          { id: "s1", num: 1, name: "Elite 1", tier: "elite", tags: ["Início"], weaknesses: [], img: null, maxSlots: 4 },
+          { id: "s2", num: 2, name: "Elite 2", tier: "elite", tags: ["Início"], weaknesses: [], img: null, maxSlots: 4 }
+        ]
+      },
+      {
+        title: "Bloco 2 — Argenti + Elite",
+        subtitle: "Primeiro chefe da corrida seguido por um estágio de elite",
+        badgeClass: "bg-purple-500/15 text-purple-300 border-purple-500/30",
+        stages: [
+          { id: "s3", num: 3, name: "Argenti", tier: "boss", tags: ["Invocações", "Eidolons"], weaknesses: ["Físico", "Fogo", "Gelo"], img: "argenti-boss.png", maxSlots: 4 },
+          { id: "s4", num: 4, name: "Elite 3", tier: "elite", tags: ["Transição"], weaknesses: [], img: null, maxSlots: 4 }
+        ]
+      },
+      {
+        title: "Bloco 3 — Letargia + Elite",
+        subtitle: "DoT ou ataques em área ajudam bastante aqui",
+        badgeClass: "bg-purple-500/15 text-purple-300 border-purple-500/30",
+        stages: [
+          { id: "s5", num: 5, name: "Letargia", tier: "boss", tags: ["DoT ou Ataque em Área"], weaknesses: ["Fogo", "Imaginário", "Vento"], img: "letargia.png", maxSlots: 4 },
+          { id: "s6", num: 6, name: "Elite 4",  tier: "elite", tags: ["Transição"], weaknesses: [], img: null, maxSlots: 4 }
+        ]
+      },
+      {
+        title: "Bloco 4 — Bifurcação de Chefes (Miolo)",
+        subtitle: "Caminhos paralelos antes da reta final",
+        badgeClass: "bg-purple-500/15 text-purple-300 border-purple-500/30",
+        stages: [
+          { id: "s7", num: 7, name: "Yabuli",  tier: "boss", tags: ["Eidolons", "Euforia"], weaknesses: ["Gelo", "Imaginário", "Quântico"], img: "yabuli.png",  maxSlots: 4 },
+          { id: "s8", num: 8, name: "Sam",     tier: "boss", tags: ["Ponto de Perícia"],    weaknesses: ["Raio", "Imaginário", "Quântico"], img: "sam.png",     maxSlots: 4 },
+          { id: "s9", num: 9, name: "Cocolia", tier: "boss", tags: ["Invocações"],          weaknesses: ["Fogo", "Raio", "Quântico"],       img: "cocolia.png", maxSlots: 4 }
+        ]
+      },
+      {
+        title: "Bloco 5 — Reta Final (Chefes Fortes)",
+        subtitle: "Ordem exata ainda não confirmada oficialmente — trate como estimativa",
+        badgeClass: "bg-red-500/15 text-red-300 border-red-500/30",
+        stages: [
+          { id: "s10", num: 10, name: "Icor",      tier: "strong", tags: ["Escudo e Tenacidade"],      weaknesses: ["Gelo", "Físico", "Imaginário"], img: "icor.png",    maxSlots: 4 },
+          { id: "s11", num: 11, name: "Servo",     tier: "strong", tags: ["+ Invocações", "+ Piadas"], weaknesses: ["Fogo", "Gelo", "Quântico"],     img: "servo.png",   maxSlots: 4 },
+          { id: "s12", num: 12, name: "Pom - Pom", tier: "strong", tags: ["Chefe Forte"],              weaknesses: ["Fogo", "Imaginário", "Raio"],   img: "pom-pom.png", maxSlots: 4 },
+          { id: "s13", num: 13, name: "Arauto",    tier: "strong", tags: ["+ Invocações"],             weaknesses: ["Físico", "Fogo", "Vento"],      img: "arauto.png",  maxSlots: 4 }
+        ]
+      }
     ];
 
+    const ALL_STAGES = STAGE_GROUPS.flatMap(g => g.stages);
+    const STAGE_MAP = Object.fromEntries(ALL_STAGES.map(s => [s.id, s]));
+
     // =========================================================================
-    // 4. PERSONAGENS (Deduplicados: sem Silver Wolf LV.999-1 e sem Welt-1 - Item 5)
+    // 4. PERSONAGENS (Mesma lista completa)
     // =========================================================================
     const CHARACTERS = [
       // Preservação
@@ -417,17 +442,17 @@ index-v2.html
     const CHAR_MAP = Object.fromEntries(CHARACTERS.map(c => [c.id, c]));
 
     // =========================================================================
-    // 5. STATE & PERSISTENCE
+    // 5. STATE & PERSISTENCE (Each slot entry is { id, borrowed })
     // =========================================================================
-    const STORAGE_KEY = "mimzy_hsr_planner_v3";
+    const STORAGE_KEY = "mimzy_hsr_planner_isee_v1";
 
     function createEmptyState() {
-      const bosses = {};
-      BOSSES.forEach(b => { bosses[b.id] = []; });
+      const stages = {};
+      ALL_STAGES.forEach(s => { stages[s.id] = []; });
       return {
-        bosses,             // { bossId: [charId, ...] }
-        borrowedAssigned: {}, // { charId: true } -> keeps EMPRESTADO tag while inside a boss
-        borrowedMode: false
+        stages,           // { stageId: [{ id, borrowed: bool }, ...] }
+        borrowedMode: false,
+        hideMaxed: false
       };
     }
 
@@ -443,17 +468,18 @@ index-v2.html
         if (!raw) return createEmptyState();
         const parsed = JSON.parse(raw);
         const base = createEmptyState();
-        if (parsed && parsed.bosses) {
-          BOSSES.forEach(b => {
-            if (Array.isArray(parsed.bosses[b.id])) {
-              base.bosses[b.id] = parsed.bosses[b.id].filter(id => CHAR_MAP[id]).slice(0, b.maxSlots);
+        if (parsed && parsed.stages) {
+          ALL_STAGES.forEach(s => {
+            if (Array.isArray(parsed.stages[s.id])) {
+              base.stages[s.id] = parsed.stages[s.id]
+                .filter(entry => entry && CHAR_MAP[entry.id])
+                .slice(0, s.maxSlots)
+                .map(entry => ({ id: entry.id, borrowed: Boolean(entry.borrowed) }));
             }
           });
         }
-        if (parsed && parsed.borrowedAssigned && typeof parsed.borrowedAssigned === "object") {
-          base.borrowedAssigned = parsed.borrowedAssigned;
-        }
         base.borrowedMode = Boolean(parsed && parsed.borrowedMode);
+        base.hideMaxed = Boolean(parsed && parsed.hideMaxed);
         return base;
       } catch {
         return createEmptyState();
@@ -461,17 +487,18 @@ index-v2.html
     }
 
     function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        console.warn("Falha ao salvar no localStorage:", e);
-      }
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+      catch (e) { console.warn("Erro ao salvar:", e); }
     }
 
-    function getAssignedSet() {
-      const set = new Set();
-      Object.values(state.bosses).forEach(list => list.forEach(id => set.add(id)));
-      return set;
+    function getUsageCounts() {
+      const counts = {};
+      Object.values(state.stages).forEach(list => {
+        list.forEach(entry => {
+          counts[entry.id] = (counts[entry.id] || 0) + 1;
+        });
+      });
+      return counts;
     }
 
     function showToast(msg) {
@@ -484,20 +511,27 @@ index-v2.html
       window.__toastTimer = setTimeout(() => {
         el.classList.remove("opacity-100");
         el.classList.add("opacity-0");
-      }, 2200);
+      }, 2400);
     }
 
     // =========================================================================
-    // 6. RENDER HELPERS (Tags positioned cleanly without covering face - Item 3)
+    // 6. RENDER HELPERS
     // =========================================================================
-    function buildTagsHtml(char, location) {
+    function buildTagsHtml(char, location, entryBorrowed, usageCount) {
       const tags = [];
       const banned = isCharBanned(char);
       const isBuffed = SEASONAL_BUFFED.has(char.id);
       const isTrial = SEASONAL_TRIAL.has(char.id);
-      const isBorrowed = location === "boss"
-        ? Boolean(state.borrowedAssigned[char.id])
-        : Boolean(state.borrowedMode);
+      const isBorrowed = location === "stage" ? Boolean(entryBorrowed) : Boolean(state.borrowedMode);
+
+      if (location === "bank") {
+        const badgeColor = usageCount === 0
+          ? "bg-slate-800 text-slate-300 border border-slate-600"
+          : usageCount === 1
+            ? "bg-amber-500/20 text-amber-300 border border-amber-500/40"
+            : "bg-red-500/25 text-red-200 border border-red-500/40";
+        tags.push(`<span class="px-1.5 py-[1px] rounded text-[8.5px] font-black leading-tight ${badgeColor}">${usageCount}/${MAX_USES_PER_CHAR}</span>`);
+      }
 
       if (banned) {
         tags.push(`<span class="px-1.5 py-[1px] rounded text-[8.5px] font-black uppercase tracking-wide bg-red-600 text-white leading-tight">Banido</span>`);
@@ -516,8 +550,10 @@ index-v2.html
       return `<div class="flex flex-wrap justify-center gap-1 mt-1 px-0.5">${tags.join("")}</div>`;
     }
 
-    function createCharCard(char, location, bossId = null) {
+    function createCharCard(char, location, stageId = null, entryIndex = -1, entryBorrowed = false, usageCount = 0) {
       const banned = isCharBanned(char);
+      const isMaxed = location === "bank" && usageCount >= MAX_USES_PER_CHAR;
+      const blocked = banned || isMaxed;
       const elemMeta = ELEMENT_COLORS[char.element] || ELEMENT_COLORS["Físico"];
       const rarityBorder = char.rarity === 5 ? "border-amber-500/45" : "border-purple-400/40";
       const safeSrc = encodeURI(char.img);
@@ -525,10 +561,11 @@ index-v2.html
       const card = document.createElement("div");
       card.dataset.charId = char.id;
       card.dataset.banned = banned ? "1" : "0";
-      card.className = `char-card flex flex-col items-center p-1.5 rounded-xl border bg-slate-950/90 ${rarityBorder} ${banned ? "is-banned" : "cursor-grab active:cursor-grabbing hover:border-amber-400/80"}`;
+      card.dataset.maxed = isMaxed ? "1" : "0";
+      card.className = `char-card flex flex-col items-center p-1.5 rounded-xl border bg-slate-950/90 ${rarityBorder} ${banned ? "is-banned" : isMaxed ? "is-maxed" : "cursor-grab active:cursor-grabbing hover:border-amber-400/80"}`;
 
-      const removeBtn = location === "boss" && bossId
-        ? `<button type="button" data-remove-char="${char.id}" data-remove-boss="${bossId}" title="Devolver ao banco"
+      const removeBtn = location === "stage" && stageId !== null && entryIndex >= 0
+        ? `<button type="button" data-remove-stage="${stageId}" data-remove-index="${entryIndex}" title="Remover deste estágio"
              class="absolute -top-1.5 -right-1.5 z-10 w-5 h-5 rounded-full bg-slate-900 hover:bg-red-600 text-slate-300 hover:text-white border border-slate-600 flex items-center justify-center text-[10px] font-bold shadow transition">×</button>`
         : "";
 
@@ -542,11 +579,10 @@ index-v2.html
                class="w-full h-full items-center justify-center font-black text-xs">
             ${char.name.slice(0, 2).toUpperCase()}
           </div>
-          <span title="${char.element}"
-                style="background:${elemMeta.dot};"
+          <span title="${char.element}" style="background:${elemMeta.dot};"
                 class="absolute bottom-1 right-1 w-2.5 h-2.5 rounded-full ring-2 ring-slate-950"></span>
         </div>
-        ${buildTagsHtml(char, location)}
+        ${buildTagsHtml(char, location, entryBorrowed, usageCount)}
         <div class="mt-1 text-[10px] font-bold text-slate-100 text-center leading-tight line-clamp-2 w-full">
           ${char.name}
         </div>
@@ -555,225 +591,16 @@ index-v2.html
         </div>
       `;
 
+      if (blocked && location === "bank") {
+        card.title = banned ? "Personagem banido nesta rotação" : "Já atingiu o limite de 2/2 usos";
+      }
+
       return card;
     }
 
     // =========================================================================
-    // 7. RENDER FILTERS, BOSSES & BANK
+    // 7. RENDER SEASONAL, FILTERS, STAGES & BANK
     // =========================================================================
-    function renderFilters() {
-      const elemWrap = document.getElementById("filter-elements");
-      const pathWrap = document.getElementById("filter-paths");
-
-      elemWrap.innerHTML = ELEMENTS.map(el => {
-        const meta = ELEMENT_COLORS[el];
-        const dot = meta
-          ? `<span style="background:${meta.dot};" class="w-1.5 h-1.5 rounded-full shrink-0"></span>`
-          : "";
-        return `
-          <button type="button" data-filter-element="${el}"
-            class="filter-pill inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border border-slate-700 bg-slate-950/70 text-slate-300 hover:border-slate-500 transition ${filterElement === el ? "active" : ""}">
-            ${dot}<span>${el}</span>
-          </button>
-        `;
-      }).join("");
-
-      pathWrap.innerHTML = PATHS.map(p => `
-        <button type="button" data-filter-path="${p}"
-          class="filter-pill px-2 py-0.5 rounded-md text-[10px] font-semibold border border-slate-700 bg-slate-950/70 text-slate-300 hover:border-slate-500 transition ${filterPath === p ? "active" : ""}">
-          ${p}
-        </button>
-      `).join("");
-    }
-
-    function renderBosses() {
-      const grid = document.getElementById("bosses-grid");
-      grid.innerHTML = "";
-
-      BOSSES.forEach(boss => {
-        const list = state.bosses[boss.id] || [];
-        const card = document.createElement("div");
-        card.className = "rounded-2xl border border-slate-800 bg-slate-900/75 p-3 flex flex-col gap-2.5 shadow-md";
-
-        const weaknessesHtml = boss.weaknesses.map(w => {
-          const meta = ELEMENT_COLORS[w] || ELEMENT_COLORS["Físico"];
-          return `<span style="background:${meta.bg}; color:${meta.text}; border-color:${meta.border};"
-                        class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[9.5px] font-bold">
-                    <span style="background:${meta.dot};" class="w-1.5 h-1.5 rounded-full"></span>${w}
-                  </span>`;
-        }).join("");
-
-        const tagsHtml = boss.tags.map(t =>
-          `<span class="px-1.5 py-0.5 rounded-md bg-slate-800 text-sky-300 border border-slate-700 text-[9.5px] font-semibold">${t}</span>`
-        ).join("");
-
-        card.innerHTML = `
-          <div class="flex items-start gap-2.5">
-            <img src="${encodeURI(boss.img)}" alt="${boss.name}"
-                 class="w-12 h-12 rounded-xl object-cover border border-slate-700 bg-slate-950 shrink-0" />
-            <div class="flex-1 min-w-0">
-              <div class="flex items-center justify-between gap-2">
-                <h3 class="text-sm font-extrabold text-white truncate">${boss.name}</h3>
-                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${list.length >= boss.maxSlots ? "bg-amber-500/20 text-amber-300 border border-amber-500/40" : "bg-slate-800 text-slate-300 border border-slate-700"}">
-                  ${list.length}/${boss.maxSlots}
-                </span>
-              </div>
-              <div class="flex flex-wrap gap-1 mt-1">${tagsHtml}</div>
-              <div class="flex flex-wrap gap-1 mt-1">${weaknessesHtml}</div>
-            </div>
-          </div>
-          <div data-boss-id="${boss.id}"
-               class="boss-dropzone min-h-[118px] p-2 rounded-xl border border-dashed border-slate-700 bg-slate-950/60 grid grid-cols-4 gap-2 content-start transition">
-          </div>
-        `;
-
-        const zone = card.querySelector(".boss-dropzone");
-        list.forEach(charId => {
-          const char = CHAR_MAP[charId];
-          if (char) zone.appendChild(createCharCard(char, "boss", boss.id));
-        });
-
-        grid.appendChild(card);
-      });
-    }
-
-    function renderBank() {
-      const bankList = document.getElementById("bank-list");
-      const assigned = getAssignedSet();
-      const term = searchTerm.trim().toLowerCase();
-
-      // Item 6: Once dragged into ANY boss, character disappears from bank!
-      const available = CHARACTERS.filter(char => {
-        if (assigned.has(char.id)) return false;
-        if (filterElement !== "Todos" && char.element !== filterElement) return false;
-        if (filterPath !== "Todos" && char.path !== filterPath) return false;
-        if (term && !char.name.toLowerCase().includes(term)) return false;
-        return true;
-      });
-
-      document.getElementById("bank-count").textContent = available.length;
-      document.getElementById("summary-counts").innerHTML =
-        `Alocados: <strong class="text-amber-300">${assigned.size}</strong>`;
-
-      bankList.innerHTML = "";
-      if (!available.length) {
-        bankList.innerHTML = `
-          <div class="col-span-full text-center py-8 text-xs text-slate-500">
-            Nenhum personagem disponível com esses filtros.
-          </div>
-        `;
-        return;
-      }
-
-      available.forEach(char => {
-        bankList.appendChild(createCharCard(char, "bank"));
-      });
-    }
-
-    function destroySortables() {
-      sortableInstances.forEach(s => s.destroy());
-      sortableInstances = [];
-    }
-
-    function initSortables() {
-      destroySortables();
-      const bankEl = document.getElementById("bank-list");
-
-      // Bank Sortable
-      sortableInstances.push(new Sortable(bankEl, {
-        group: { name: "hsr-teams", pull: true, put: true },
-        sort: false,
-        animation: 140,
-        filter: ".is-banned",
-        preventOnFilter: true,
-        onMove: (evt) => {
-          if (evt.dragged.dataset.banned === "1") return false;
-          const targetBossId = evt.to.dataset.bossId;
-          if (targetBossId) {
-            const boss = BOSSES.find(b => b.id === targetBossId);
-            if (boss && state.bosses[targetBossId].length >= boss.maxSlots && evt.from !== evt.to) {
-              return false;
-            }
-          }
-          return true;
-        },
-        onAdd: (evt) => {
-          const charId = evt.item.dataset.charId;
-          const fromBossId = evt.from.dataset.bossId;
-          if (fromBossId && state.bosses[fromBossId]) {
-            state.bosses[fromBossId] = state.bosses[fromBossId].filter(id => id !== charId);
-          }
-          // Item 2: When returned to bank, clear persistent borrowed flag so it follows checkbox state
-          delete state.borrowedAssigned[charId];
-          saveState();
-          renderAll();
-        }
-      }));
-
-      // Boss Dropzone Sortables
-      document.querySelectorAll(".boss-dropzone").forEach(zone => {
-        const bossId = zone.dataset.bossId;
-        sortableInstances.push(new Sortable(zone, {
-          group: { name: "hsr-teams", pull: true, put: true },
-          animation: 140,
-          filter: ".is-banned",
-          preventOnFilter: true,
-          onMove: (evt) => {
-            if (evt.dragged.dataset.banned === "1") return false;
-            const targetBossId = evt.to.dataset.bossId;
-            if (targetBossId) {
-              const boss = BOSSES.find(b => b.id === targetBossId);
-              if (boss && state.bosses[targetBossId].length >= boss.maxSlots && evt.from !== evt.to) {
-                return false;
-              }
-            }
-            return true;
-          },
-          onAdd: (evt) => {
-            const charId = evt.item.dataset.charId;
-            const char = CHAR_MAP[charId];
-            if (!char || isCharBanned(char)) {
-              showToast("Personagem banido não pode entrar em times de chefe.");
-              renderAll();
-              return;
-            }
-
-            const boss = BOSSES.find(b => b.id === bossId);
-            const fromBossId = evt.from.dataset.bossId;
-
-            if (fromBossId && fromBossId !== bossId) {
-              state.bosses[fromBossId] = state.bosses[fromBossId].filter(id => id !== charId);
-            }
-
-            if (state.bosses[bossId].length >= boss.maxSlots) {
-              showToast(`${boss.name} já está com 4 personagens.`);
-              renderAll();
-              return;
-            }
-
-            // Guarantee uniqueness globally
-            Object.keys(state.bosses).forEach(k => {
-              state.bosses[k] = state.bosses[k].filter(id => id !== charId);
-            });
-            state.bosses[bossId].push(charId);
-
-            // If coming from bank while Modo Emprestado is checked, mark permanently while on boss
-            if (!fromBossId && state.borrowedMode) {
-              state.borrowedAssigned[charId] = true;
-            }
-
-            saveState();
-            renderAll();
-          },
-          onUpdate: () => {
-            const ids = Array.from(zone.querySelectorAll(".char-card")).map(el => el.dataset.charId);
-            state.bosses[bossId] = ids;
-            saveState();
-          }
-        }));
-      });
-    }
-
     function renderSeasonalChips(containerId, idSet, borderClass) {
       const wrap = document.getElementById(containerId);
       if (!wrap) return;
@@ -798,10 +625,255 @@ index-v2.html
       renderSeasonalChips("seasonal-buffed", SEASONAL_BUFFED, "border-amber-500/35");
     }
 
+    function renderFilters() {
+      const elemWrap = document.getElementById("filter-elements");
+      const pathWrap = document.getElementById("filter-paths");
+
+      elemWrap.innerHTML = ELEMENTS.map(el => {
+        const meta = ELEMENT_COLORS[el];
+        const dot = meta ? `<span style="background:${meta.dot};" class="w-1.5 h-1.5 rounded-full shrink-0"></span>` : "";
+        return `
+          <button type="button" data-filter-element="${el}"
+            class="filter-pill inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border border-slate-700 bg-slate-950/70 text-slate-300 hover:border-slate-500 transition ${filterElement === el ? "active" : ""}">
+            ${dot}<span>${el}</span>
+          </button>
+        `;
+      }).join("");
+
+      pathWrap.innerHTML = PATHS.map(p => `
+        <button type="button" data-filter-path="${p}"
+          class="filter-pill px-2 py-0.5 rounded-md text-[10px] font-semibold border border-slate-700 bg-slate-950/70 text-slate-300 hover:border-slate-500 transition ${filterPath === p ? "active" : ""}">
+          ${p}
+        </button>
+      `).join("");
+    }
+
+    function renderStages() {
+      const container = document.getElementById("stages-container");
+      container.innerHTML = "";
+
+      STAGE_GROUPS.forEach(group => {
+        const section = document.createElement("div");
+        section.className = "flex flex-col gap-2.5";
+        section.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+            <div>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md border text-[10px] font-bold uppercase tracking-wider ${group.badgeClass}">${group.title}</span>
+              <p class="text-[11px] text-slate-400 mt-0.5">${group.subtitle}</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 group-grid"></div>
+        `;
+
+        const grid = section.querySelector(".group-grid");
+
+        group.stages.forEach(stage => {
+          const list = state.stages[stage.id] || [];
+          const tierBorder = stage.tier === "elite"
+            ? "stage-tier-elite"
+            : stage.tier === "boss"
+              ? "stage-tier-boss"
+              : "stage-tier-strong";
+
+          const tierBadge = stage.tier === "elite"
+            ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-sky-500/20 text-sky-300 border border-sky-500/30">Elite</span>`
+            : stage.tier === "boss"
+              ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-purple-500/20 text-purple-300 border border-purple-500/30">Chefe</span>`
+              : `<span class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-red-500/20 text-red-300 border border-red-500/30">Chefe Forte</span>`;
+
+          const avatarHtml = stage.img
+            ? `<img src="${encodeURI(stage.img)}" alt="${stage.name}" class="w-12 h-12 rounded-xl object-cover border border-slate-700 bg-slate-950 shrink-0" />`
+            : `<div class="w-12 h-12 rounded-xl border border-sky-500/30 bg-sky-950/35 flex items-center justify-center font-black text-sky-300 text-xs shrink-0">E${stage.num}</div>`;
+
+          const tagsHtml = stage.tags.map(t =>
+            `<span class="px-1.5 py-0.5 rounded-md bg-slate-800 text-sky-300 border border-slate-700 text-[9.5px] font-semibold">${t}</span>`
+          ).join("");
+
+          const weaknessesHtml = stage.weaknesses.length
+            ? stage.weaknesses.map(w => {
+                const meta = ELEMENT_COLORS[w] || ELEMENT_COLORS["Físico"];
+                return `<span style="background:${meta.bg}; color:${meta.text}; border-color:${meta.border};"
+                              class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[9.5px] font-bold">
+                          <span style="background:${meta.dot};" class="w-1.5 h-1.5 rounded-full"></span>${w}
+                        </span>`;
+              }).join("")
+            : `<span class="text-[9.5px] text-slate-500 italic">Fraquezas variáveis</span>`;
+
+          const card = document.createElement("div");
+          card.className = `rounded-2xl border ${tierBorder} bg-slate-900/75 p-3 flex flex-col gap-2.5 shadow-md`;
+          card.innerHTML = `
+            <div class="flex items-start gap-2.5">
+              ${avatarHtml}
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    ${tierBadge}
+                    <h3 class="text-sm font-extrabold text-white truncate">${stage.name}</h3>
+                  </div>
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${list.length >= stage.maxSlots ? "bg-amber-500/20 text-amber-300 border border-amber-500/40" : "bg-slate-800 text-slate-300 border border-slate-700"}">
+                    ${list.length}/${stage.maxSlots}
+                  </span>
+                </div>
+                <div class="flex flex-wrap gap-1 mt-1">${tagsHtml}</div>
+                <div class="flex flex-wrap gap-1 mt-1">${weaknessesHtml}</div>
+              </div>
+            </div>
+            <div data-stage-id="${stage.id}"
+                 class="stage-dropzone min-h-[118px] p-2 rounded-xl border border-dashed border-slate-700 bg-slate-950/60 grid grid-cols-4 gap-2 content-start transition">
+            </div>
+          `;
+
+          const zone = card.querySelector(".stage-dropzone");
+          list.forEach((entry, idx) => {
+            const char = CHAR_MAP[entry.id];
+            if (char) zone.appendChild(createCharCard(char, "stage", stage.id, idx, entry.borrowed, 0));
+          });
+
+          grid.appendChild(card);
+        });
+
+        container.appendChild(section);
+      });
+    }
+
+    function renderBank() {
+      const bankList = document.getElementById("bank-list");
+      const usage = getUsageCounts();
+      const uniqueCount = Object.keys(usage).length;
+      const totalSlotsUsed = Object.values(usage).reduce((a, b) => a + b, 0);
+      const term = searchTerm.trim().toLowerCase();
+
+      const available = CHARACTERS.filter(char => {
+        const used = usage[char.id] || 0;
+        if (state.hideMaxed && used >= MAX_USES_PER_CHAR) return false;
+        if (filterElement !== "Todos" && char.element !== filterElement) return false;
+        if (filterPath !== "Todos" && char.path !== filterPath) return false;
+        if (term && !char.name.toLowerCase().includes(term)) return false;
+        return true;
+      });
+
+      document.getElementById("bank-count").textContent = available.length;
+
+      const rosterColor = uniqueCount > ROSTER_LIMIT ? "text-red-300" : "text-amber-300";
+      document.getElementById("summary-counts").innerHTML = `
+        <span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300">
+          Personagens únicos: <strong class="${rosterColor}">${uniqueCount}/${ROSTER_LIMIT}</strong>
+        </span>
+        <span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300">
+          Vagas preenchidas: <strong class="text-sky-300">${totalSlotsUsed}</strong>
+        </span>
+      `;
+
+      bankList.innerHTML = "";
+      if (!available.length) {
+        bankList.innerHTML = `
+          <div class="col-span-full text-center py-8 text-xs text-slate-500">
+            Nenhum personagem encontrado com esses filtros.
+          </div>
+        `;
+        return;
+      }
+
+      available.forEach(char => {
+        bankList.appendChild(createCharCard(char, "bank", null, -1, false, usage[char.id] || 0));
+      });
+    }
+
+    function destroySortables() {
+      sortableInstances.forEach(s => s.destroy());
+      sortableInstances = [];
+    }
+
+    function initSortables() {
+      destroySortables();
+      const bankEl = document.getElementById("bank-list");
+
+      // Bank uses CLONE pull so characters STAY in the bank until they hit 2/2 uses!
+      sortableInstances.push(new Sortable(bankEl, {
+        group: { name: "hsr-isee", pull: "clone", put: false },
+        sort: false,
+        animation: 140,
+        filter: ".is-banned, .is-maxed",
+        preventOnFilter: true,
+        onMove: (evt) => {
+          if (evt.dragged.dataset.banned === "1" || evt.dragged.dataset.maxed === "1") return false;
+          return true;
+        }
+      }));
+
+      // Stage Dropzones
+      document.querySelectorAll(".stage-dropzone").forEach(zone => {
+        const stageId = zone.dataset.stageId;
+        sortableInstances.push(new Sortable(zone, {
+          group: { name: "hsr-isee", pull: true, put: true },
+          animation: 140,
+          onAdd: (evt) => {
+            const charId = evt.item.dataset.charId;
+            const char = CHAR_MAP[charId];
+            if (!char || isCharBanned(char)) {
+              showToast("Personagem banido não pode entrar em estágios.");
+              renderAll();
+              return;
+            }
+
+            const stage = STAGE_MAP[stageId];
+            const fromStageId = evt.from.dataset.stageId;
+            const usage = getUsageCounts();
+
+            // Prevent duplicate of the SAME character inside the SAME stage
+            if (state.stages[stageId].some(e => e.id === charId)) {
+              showToast(`${char.name} já está neste estágio.`);
+              renderAll();
+              return;
+            }
+
+            if (state.stages[stageId].length >= stage.maxSlots) {
+              showToast(`${stage.name} já está com 4 personagens.`);
+              renderAll();
+              return;
+            }
+
+            // Moving from one stage to another vs cloning from bank
+            if (fromStageId && fromStageId !== stageId) {
+              const idx = state.stages[fromStageId].findIndex(e => e.id === charId);
+              const movedEntry = idx >= 0
+                ? state.stages[fromStageId].splice(idx, 1)[0]
+                : { id: charId, borrowed: false };
+              state.stages[stageId].push(movedEntry);
+            } else {
+              // Cloning from bank: enforce max 2 uses per character
+              if ((usage[charId] || 0) >= MAX_USES_PER_CHAR) {
+                showToast(`${char.name} já atingiu o limite de 2/2 usos.`);
+                renderAll();
+                return;
+              }
+              state.stages[stageId].push({ id: charId, borrowed: Boolean(state.borrowedMode) });
+            }
+
+            saveState();
+            renderAll();
+          },
+          onUpdate: () => {
+            // Reorder entries inside same stage
+            const newOrder = Array.from(zone.querySelectorAll(".char-card")).map(el => el.dataset.charId);
+            const oldList = state.stages[stageId];
+            const reordered = [];
+            const pool = [...oldList];
+            newOrder.forEach(id => {
+              const i = pool.findIndex(e => e.id === id);
+              if (i >= 0) reordered.push(pool.splice(i, 1)[0]);
+            });
+            state.stages[stageId] = reordered;
+            saveState();
+          }
+        }));
+      });
+    }
+
     function renderAll() {
       renderSeasonalBanner();
       renderFilters();
-      renderBosses();
+      renderStages();
       renderBank();
       initSortables();
     }
@@ -810,7 +882,6 @@ index-v2.html
     // 8. EVENTS
     // =========================================================================
     document.addEventListener("click", (e) => {
-      // Element filter
       const elBtn = e.target.closest("[data-filter-element]");
       if (elBtn) {
         filterElement = elBtn.dataset.filterElement;
@@ -820,7 +891,6 @@ index-v2.html
         return;
       }
 
-      // Path filter
       const pathBtn = e.target.closest("[data-filter-path]");
       if (pathBtn) {
         filterPath = pathBtn.dataset.filterPath;
@@ -830,17 +900,15 @@ index-v2.html
         return;
       }
 
-      // Remove character from boss (Item 2: returns to bank and drops persistent borrowed tag)
-      const rmBtn = e.target.closest("[data-remove-char]");
+      const rmBtn = e.target.closest("[data-remove-stage]");
       if (rmBtn) {
-        const charId = rmBtn.dataset.removeChar;
-        const bossId = rmBtn.dataset.removeBoss;
-        if (bossId && state.bosses[bossId]) {
-          state.bosses[bossId] = state.bosses[bossId].filter(id => id !== charId);
+        const sId = rmBtn.dataset.removeStage;
+        const idx = parseInt(rmBtn.dataset.removeIndex, 10);
+        if (state.stages[sId] && !Number.isNaN(idx)) {
+          state.stages[sId].splice(idx, 1);
+          saveState();
+          renderAll();
         }
-        delete state.borrowedAssigned[charId];
-        saveState();
-        renderAll();
         return;
       }
     });
@@ -860,6 +928,15 @@ index-v2.html
       initSortables();
     });
 
+    const hideMaxedChk = document.getElementById("chk-hide-maxed");
+    hideMaxedChk.checked = state.hideMaxed;
+    hideMaxedChk.addEventListener("change", (e) => {
+      state.hideMaxed = e.target.checked;
+      saveState();
+      renderBank();
+      initSortables();
+    });
+
     // Reset Modal
     const resetModal = document.getElementById("reset-modal");
     document.getElementById("btn-reset").addEventListener("click", () => {
@@ -873,6 +950,7 @@ index-v2.html
     document.getElementById("btn-confirm-reset").addEventListener("click", () => {
       state = createEmptyState();
       borrowedChk.checked = false;
+      hideMaxedChk.checked = false;
       saveState();
       renderAll();
       resetModal.classList.add("hidden");
@@ -895,7 +973,7 @@ index-v2.html
           useCORS: true
         });
         const link = document.createElement("a");
-        link.download = "mimzy-hsr-team-planner.png";
+        link.download = "mimzy-hsr-odisseia-isee.png";
         link.href = canvas.toDataURL("image/png");
         link.click();
         showToast("Imagem exportada!");
@@ -908,9 +986,7 @@ index-v2.html
       }
     });
 
-    // Initial render
     renderAll();
   </script>
 </body>
 </html>
-Exibindo index-v2.html…
