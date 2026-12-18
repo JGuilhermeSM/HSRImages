@@ -522,54 +522,106 @@
     // =========================================================================
     // 3. BANCO COMPLETO DE PERSONAGENS (edite `img: ""` para colocar fotos reais)
     // =========================================================================
-    const CHARACTERS = [
-      // Populares & Atuais
-      { id: 'vaga-lume',   name: 'Vaga-Lume',      element: 'Fogo',       role: 'DPS',         rarity: 5, img: '' },
-      { id: 'ruan-mei',    name: 'Ruan Mei',       element: 'Gelo',       role: 'Suporte',     rarity: 5, img: '' },
-      { id: 'fugue',       name: 'Fugue',          element: 'Fogo',       role: 'Suporte',     rarity: 5, img: '' },
-      { id: 'castorice',   name: 'Castorice',      element: 'Quântico',   role: 'DPS',         rarity: 5, img: '' },
-      { id: 'tribbie',     name: 'Tribbie',        element: 'Quântico',   role: 'Suporte',     rarity: 5, img: '' },
-      { id: 'noite-eterna',name: 'Noite Eterna',   element: 'Gelo',       role: 'DPS',         rarity: 5, img: '' },
-      { id: 'desbravador', name: 'Desbravador',    element: 'Imaginário', role: 'Suporte',     rarity: 5, img: '' },
-      { id: 'dahlia',      name: 'Dahlia',         element: 'Fogo',       role: 'Suporte',     rarity: 5, img: '' },
-      { id: 'aglaea',      name: 'Aglaea',         element: 'Raio',       role: 'DPS',         rarity: 5, img: '' },
-      { id: 'mydei',       name: 'Mydei',          element: 'Imaginário', role: 'DPS',         rarity: 5, img: '' },
-      { id: 'anaxa',       name: 'Anaxa',          element: 'Vento',      role: 'DPS',         rarity: 5, img: '' },
-      { id: 'phainon',     name: 'Phainon',        element: 'Físico',     role: 'DPS',         rarity: 5, img: '' },
-      { id: 'cipher',      name: 'Cipher',         element: 'Quântico',   role: 'Suporte',     rarity: 5, img: '' },
-      { id: 'a-herta',     name: 'A Herta',        element: 'Gelo',       role: 'DPS',         rarity: 5, img: '' },
-
-      // DPS & Suportes clássicos de meta
-      { id: 'acheron',     name: 'Acheron',        element: 'Raio',       role: 'DPS',         rarity: 5, img: '' },
-      { id: 'feixiao',     name: 'Feixiao',        element: 'Vento',      role: 'DPS',         rarity: 5, img: '' },
-      { id: 'robin',       name: 'Robin',          element: 'Físico',     role: 'Suporte',     rarity: 5, img: '' },
-      { id: 'aventurine',  name: 'Aventurine',     element: 'Imaginário', role: 'Sustentação', rarity: 5, img: '' },
-      { id: 'sunday',      name: 'Sunday',         element: 'Imaginário', role: 'Suporte',     rarity: 5, img: '' },
-      { id: 'sparkle',     name: 'Sparkle',        element: 'Quântico',   role: 'Suporte',     rarity: 5, img: '' },
-      { id: 'kafka',       name: 'Kafka',          element: 'Raio',       role: 'DPS',         rarity: 5, img: '' },
-      { id: 'cisne-negro', name: 'Cisne Negro',    element: 'Vento',      role: 'DPS',         rarity: 5, img: '' },
-      { id: 'jingliu',     name: 'Jingliu',        element: 'Gelo',       role: 'DPS',         rarity: 5, img: '' },
-      { id: 'dh-il',       name: 'DH Embebidor',   element: 'Imaginário', role: 'DPS',         rarity: 5, img: '' },
-      { id: 'blade',       name: 'Blade',          element: 'Vento',      role: 'DPS',         rarity: 5, img: '' },
-      { id: 'huohuo',      name: 'Huohuo',         element: 'Vento',      role: 'Sustentação', rarity: 5, img: '' },
-      { id: 'lingsha',     name: 'Lingsha',        element: 'Fogo',       role: 'Sustentação', rarity: 5, img: '' },
-      { id: 'fu-xuan',     name: 'Fu Xuan',        element: 'Quântico',   role: 'Sustentação', rarity: 5, img: '' },
-      { id: 'bronya',      name: 'Bronya',         element: 'Vento',      role: 'Suporte',     rarity: 5, img: '' },
-      { id: 'himeko',      name: 'Himeko',         element: 'Fogo',       role: 'DPS',         rarity: 5, img: '' },
-      { id: 'rappa',       name: 'Rappa',          element: 'Imaginário', role: 'DPS',         rarity: 5, img: '' },
-      { id: 'boothill',    name: 'Boothill',       element: 'Físico',     role: 'DPS',         rarity: 5, img: '' },
-      { id: 'yunli',       name: 'Yunli',          element: 'Físico',     role: 'DPS',         rarity: 5, img: '' },
-      { id: 'topaz',       name: 'Topaz',          element: 'Fogo',       role: 'DPS',         rarity: 5, img: '' },
-      { id: 'jade',        name: 'Jade',           element: 'Quântico',   role: 'DPS',         rarity: 5, img: '' },
-      { id: 'jiaoqiu',     name: 'Jiaoqiu',        element: 'Fogo',       role: 'Suporte',     rarity: 5, img: '' },
-      { id: 'argenti-char',name: 'Argenti',        element: 'Físico',     role: 'DPS',         rarity: 5, img: '' },
-
-      // 4 Estrelas muito usados
-      { id: 'gallagher',   name: 'Gallagher',      element: 'Fogo',       role: 'Sustentação', rarity: 4, img: '' },
-      { id: 'tingyun',     name: 'Tingyun',        element: 'Raio',       role: 'Suporte',     rarity: 4, img: '' },
-      { id: 'pela',        name: 'Pela',           element: 'Gelo',       role: 'Suporte',     rarity: 4, img: '' },
-      { id: 'herta',       name: 'Herta',          element: 'Gelo',       role: 'DPS',         rarity: 4, img: '' },
-      { id: 'moze',        name: 'Moze',           element: 'Raio',       role: 'DPS',         rarity: 4, img: '' },
+  const CHARACTERS = [
+  { id: "acheron", name: "Acheron", element: "Raio", role: "DPS", rarity: 5, img: "Acheron.png" },
+  { id: "aeon-aha", name: "Aeon ★ Aha", element: "Fogo", role: "Suporte", rarity: 5, img: "Aeon ★ Aha.png" },
+  { id: "aglaea", name: "Aglaea", element: "Raio", role: "DPS", rarity: 5, img: "Aglaea.png" },
+  { id: "anaxa", name: "Anaxa", element: "Vento", role: "DPS", rarity: 5, img: "Anaxa.png" },
+  { id: "archer", name: "Archer", element: "Quântico", role: "DPS", rarity: 5, img: "Archer.png" },
+  { id: "argenti", name: "Argenti", element: "Físico", role: "DPS", rarity: 5, img: "Argenti.png" },
+  { id: "arlan", name: "Arlan", element: "Raio", role: "DPS", rarity: 4, img: "Arlan.png" },
+  { id: "ashveil", name: "Ashveil", element: "Fogo", role: "DPS", rarity: 5, img: "Ashveil.png" },
+  { id: "asta", name: "Asta", element: "Fogo", role: "Suporte", rarity: 4, img: "Asta.png" },
+  { id: "astra-yao", name: "Astra Yao", element: "Fogo", role: "Suporte", rarity: 5, img: "Astra Yao.png" },
+  { id: "aventurine-waveflair", name: "Aventurine • Waveflair", element: "Imaginário", role: "Sustentação", rarity: 5, img: "Aventurine • Waveflair.png" },
+  { id: "aventurine", name: "Aventurine", element: "Imaginário", role: "Sustentação", rarity: 5, img: "Aventurine.png" },
+  { id: "bailu", name: "Bailu", element: "Raio", role: "Sustentação", rarity: 5, img: "Bailu.png" },
+  { id: "black-swan", name: "Black Swan", element: "Vento", role: "DPS", rarity: 5, img: "Black Swan.png" },
+  { id: "blade", name: "Blade", element: "Vento", role: "DPS", rarity: 5, img: "Blade.png" },
+  { id: "boothill", name: "Boothill", element: "Físico", role: "DPS", rarity: 5, img: "Boothill.png" },
+  { id: "bronya", name: "Bronya", element: "Vento", role: "Suporte", rarity: 5, img: "Bronya.png" },
+  { id: "caelus-destruicao", name: "Caelus (Destruição)", element: "Físico", role: "DPS", rarity: 5, img: "Caelus (Destruição).png" },
+  { id: "caelus-euforia", name: "Caelus (Euforia)", element: "Fogo", role: "Suporte", rarity: 5, img: "Caelus (Euforia).png" },
+  { id: "caelus-harmonia", name: "Caelus (Harmonia)", element: "Imaginário", role: "Suporte", rarity: 5, img: "Caelus (Harmonia).png" },
+  { id: "caelus-preservacao", name: "Caelus (Preservação)", element: "Fogo", role: "Sustentação", rarity: 5, img: "Caelus (Preservação).png" },
+  { id: "caelus-recordacao", name: "Caelus (Recordação)", element: "Gelo", role: "Suporte", rarity: 5, img: "Caelus (Recordação).png" },
+  { id: "castorice", name: "Castorice", element: "Quântico", role: "DPS", rarity: 5, img: "Castorice.png" },
+  { id: "cerydra", name: "Cerydra", element: "Vento", role: "Suporte", rarity: 5, img: "Cerydra.png" },
+  { id: "cipher", name: "Cipher", element: "Quântico", role: "Suporte", rarity: 5, img: "Cipher.png" },
+  { id: "clara", name: "Clara", element: "Físico", role: "DPS", rarity: 5, img: "Clara.png" },
+  { id: "cyrene", name: "Cyrene", element: "Gelo", role: "Suporte", rarity: 5, img: "Cyrene.png" },
+  { id: "dan-heng-il", name: "Dan Heng • Imbibitor Lunae", element: "Imaginário", role: "DPS", rarity: 5, img: "Dan Heng • Imbibitor Lunae.png" },
+  { id: "dan-heng-pt", name: "Dan Heng • Permansor Terrae", element: "Imaginário", role: "Sustentação", rarity: 5, img: "Dan Heng • Permansor Terrae.png" },
+  { id: "dan-heng", name: "Dan Heng", element: "Vento", role: "DPS", rarity: 4, img: "Dan Heng.png" },
+  { id: "dr-ratio", name: "Dr. Ratio", element: "Imaginário", role: "DPS", rarity: 5, img: "Dr. Ratio.png" },
+  { id: "ellen", name: "Ellen", element: "Gelo", role: "DPS", rarity: 5, img: "Ellen.png" },
+  { id: "evanescia", name: "Evanescia", element: "Fogo", role: "DPS", rarity: 5, img: "Evanescia.png" },
+  { id: "evernight", name: "Evernight", element: "Gelo", role: "Suporte", rarity: 5, img: "Evernight.png" },
+  { id: "feixiao", name: "Feixiao", element: "Vento", role: "DPS", rarity: 5, img: "Feixiao.png" },
+  { id: "firefly", name: "Firefly", element: "Fogo", role: "DPS", rarity: 5, img: "Firefly.png" },
+  { id: "fu-xuan", name: "Fu Xuan", element: "Quântico", role: "Sustentação", rarity: 5, img: "Fu Xuan.png" },
+  { id: "fugue", name: "Fugue", element: "Fogo", role: "Suporte", rarity: 5, img: "Fugue.png" },
+  { id: "gallagher", name: "Gallagher", element: "Fogo", role: "Sustentação", rarity: 4, img: "Gallagher.png" },
+  { id: "gepard", name: "Gepard", element: "Gelo", role: "Sustentação", rarity: 5, img: "Gepard.png" },
+  { id: "gilgamesh", name: "Gilgamesh", element: "Imaginário", role: "DPS", rarity: 5, img: "Gilgamesh.png" },
+  { id: "guinaifen", name: "Guinaifen", element: "Fogo", role: "Suporte", rarity: 4, img: "Guinaifen.png" },
+  { id: "hanya", name: "Hanya", element: "Físico", role: "Suporte", rarity: 4, img: "Hanya.png" },
+  { id: "herta", name: "Herta", element: "Gelo", role: "DPS", rarity: 4, img: "Herta.png" },
+  { id: "himeko-nova", name: "Himeko • Nova", element: "Fogo", role: "DPS", rarity: 5, img: "Himeko • Nova.png" },
+  { id: "himeko", name: "Himeko", element: "Fogo", role: "DPS", rarity: 5, img: "Himeko.png" },
+  { id: "hook", name: "Hook", element: "Fogo", role: "DPS", rarity: 4, img: "Hook.png" },
+  { id: "huohuo", name: "Huohuo", element: "Vento", role: "Sustentação", rarity: 5, img: "Huohuo.png" },
+  { id: "hyacine", name: "Hyacine", element: "Vento", role: "Sustentação", rarity: 5, img: "Hyacine.png" },
+  { id: "hysilens", name: "Hysilens", element: "Físico", role: "DPS", rarity: 5, img: "Hysilens.png" },
+  { id: "jade", name: "Jade", element: "Quântico", role: "DPS", rarity: 5, img: "Jade.png" },
+  { id: "jiaoqiu", name: "Jiaoqiu", element: "Fogo", role: "Suporte", rarity: 5, img: "Jiaoqiu.png" },
+  { id: "jing-yuan", name: "Jing Yuan", element: "Raio", role: "DPS", rarity: 5, img: "Jing Yuan.png" },
+  { id: "jingliu", name: "Jingliu", element: "Gelo", role: "DPS", rarity: 5, img: "Jingliu.png" },
+  { id: "kafka", name: "Kafka", element: "Raio", role: "DPS", rarity: 5, img: "Kafka.png" },
+  { id: "lingsha", name: "Lingsha", element: "Fogo", role: "Sustentação", rarity: 5, img: "Lingsha.png" },
+  { id: "luka", name: "Luka", element: "Físico", role: "DPS", rarity: 4, img: "Luka.png" },
+  { id: "luocha", name: "Luocha", element: "Imaginário", role: "Sustentação", rarity: 5, img: "Luocha.png" },
+  { id: "lynx", name: "Lynx", element: "Quântico", role: "Sustentação", rarity: 4, img: "Lynx.png" },
+  { id: "march-7th-caca", name: "March 7th (Caça)", element: "Imaginário", role: "DPS", rarity: 4, img: "March 7th (Caça).png" },
+  { id: "march-7th-preservacao", name: "March 7th (Preservação)", element: "Gelo", role: "Sustentação", rarity: 4, img: "March 7th (Preservação).png" },
+  { id: "misha", name: "Misha", element: "Gelo", role: "DPS", rarity: 4, img: "Misha.png" },
+  { id: "mortenax-blade", name: "Mortenax Blade", element: "Vento", role: "DPS", rarity: 5, img: "Mortenax Blade.png" },
+  { id: "moze", name: "Moze", element: "Raio", role: "DPS", rarity: 4, img: "Moze.png" },
+  { id: "mydei", name: "Mydei", element: "Imaginário", role: "DPS", rarity: 5, img: "Mydei.png" },
+  { id: "natasha", name: "Natasha", element: "Físico", role: "Sustentação", rarity: 4, img: "Natasha.png" },
+  { id: "pearl", name: "Pearl", element: "Quântico", role: "Suporte", rarity: 5, img: "Pearl.png" },
+  { id: "pela", name: "Pela", element: "Gelo", role: "Suporte", rarity: 4, img: "Pela.png" },
+  { id: "phainon", name: "Phainon", element: "Físico", role: "DPS", rarity: 5, img: "Phainon.png" },
+  { id: "qingque", name: "Qingque", element: "Quântico", role: "DPS", rarity: 4, img: "Qingque.png" },
+  { id: "rappa", name: "Rappa", element: "Imaginário", role: "DPS", rarity: 5, img: "Rappa.png" },
+  { id: "rin-tohsaka", name: "Rin Tohsaka", element: "Quântico", role: "Suporte", rarity: 5, img: "Rin Tohsaka.png" },
+  { id: "robin-summeretto", name: "Robin • Summeretto", element: "Físico", role: "Suporte", rarity: 5, img: "Robin • Summeretto.png" },
+  { id: "robin", name: "Robin", element: "Físico", role: "Suporte", rarity: 5, img: "Robin.png" },
+  { id: "ruan-mei", name: "Ruan Mei", element: "Gelo", role: "Suporte", rarity: 5, img: "Ruan Mei.png" },
+  { id: "saber", name: "Saber", element: "Vento", role: "DPS", rarity: 5, img: "Saber.png" },
+  { id: "sampo", name: "Sampo", element: "Vento", role: "DPS", rarity: 4, img: "Sampo.png" },
+  { id: "seele", name: "Seele", element: "Quântico", role: "DPS", rarity: 5, img: "Seele.png" },
+  { id: "serval", name: "Serval", element: "Raio", role: "DPS", rarity: 4, img: "Serval.png" },
+  { id: "silver-wolf-lv999-1", name: "Silver Wolf LV.999 (1)", element: "Quântico", role: "Suporte", rarity: 5, img: "Silver Wolf LV.999-1.png" },
+  { id: "silver-wolf-lv999", name: "Silver Wolf LV.999", element: "Quântico", role: "Suporte", rarity: 5, img: "Silver Wolf LV.999.png" },
+  { id: "silver-wolf", name: "Silver Wolf", element: "Quântico", role: "Suporte", rarity: 5, img: "Silver Wolf.png" },
+  { id: "sparkle", name: "Sparkle", element: "Quântico", role: "Suporte", rarity: 5, img: "Sparkle.png" },
+  { id: "sparxie", name: "Sparxie", element: "Fogo", role: "Suporte", rarity: 5, img: "Sparxie.png" },
+  { id: "sunday", name: "Sunday", element: "Imaginário", role: "Suporte", rarity: 5, img: "Sunday.png" },
+  { id: "sushang", name: "Sushang", element: "Físico", role: "DPS", rarity: 4, img: "Sushang.png" },
+  { id: "the-dahlia", name: "The Dahlia", element: "Fogo", role: "Suporte", rarity: 5, img: "The Dahlia.png" },
+  { id: "the-herta", name: "The Herta", element: "Gelo", role: "DPS", rarity: 5, img: "The Herta.png" },
+  { id: "tingyun", name: "Tingyun", element: "Raio", role: "Suporte", rarity: 4, img: "Tingyun.png" },
+  { id: "topaz-numby", name: "Topaz & Numby", element: "Fogo", role: "DPS", rarity: 5, img: "Topaz & Numby.png" },
+  { id: "tribbie", name: "Tribbie", element: "Quântico", role: "Suporte", rarity: 5, img: "Tribbie.png" },
+  { id: "welt-1", name: "Welt (1)", element: "Imaginário", role: "Suporte", rarity: 5, img: "Welt-1.png" },
+  { id: "welt", name: "Welt", element: "Imaginário", role: "Suporte", rarity: 5, img: "Welt.png" },
+  { id: "xueyi", name: "Xueyi", element: "Quântico", role: "DPS", rarity: 4, img: "Xueyi.png" },
+  { id: "yanqing", name: "Yanqing", element: "Gelo", role: "DPS", rarity: 4, img: "Yanqing.png" },
+  { id: "yao-guang", name: "Yao Guang", element: "Imaginário", role: "Suporte", rarity: 5, img: "Yao Guang.png" },
+  { id: "yukong", name: "Yukong", element: "Imaginário", role: "Suporte", rarity: 4, img: "Yukong.png" },
+  { id: "yunli", name: "Yunli", element: "Físico", role: "DPS", rarity: 5, img: "Yunli.png" }
+];
     const STORAGE_KEY = 'hsr_team_planner_tabs_v3';
     const CUSTOM_CHARS_KEY = 'hsr_custom_chars_v1';
     let activeElement = 'Todos';
@@ -619,7 +671,7 @@
         .replace(/\b\w/g, (l) => l.toUpperCase());
     }
 
-    // Cria o card de personagem (com avatar estilizado SVG/CSS ou foto real se `char.img` estiver preenchido)
+    // Cria o card de personagem (com avatar estilizado SVG/CSS ou foto real se `` estiver preenchido)
     function createCharCard(char) {
       const elemMeta = ELEMENTS[char.element] || ELEMENTS['Imaginário'];
       const rarityClass = char.rarity === 5 ? 'rarity-5' : 'rarity-4';
@@ -634,7 +686,7 @@
 
       const resolvedImg = memoryImages[char.id] || char.img || '';
       const avatarContent = resolvedImg
-        ? `<img src="${resolvedImg}" alt="${char.name}" class="w-full h-full object-cover rounded-lg pointer-events-none" />`
+        ? `<img src="${encodeURI(resolvedImg)}" alt="${char.name}" class="w-full h-full object-cover rounded-lg pointer-events-none" />`
         : `<div class="w-full h-full rounded-lg bg-gradient-to-br ${elemMeta.bg} flex items-center justify-center text-white font-black text-sm tracking-tight shadow-inner">${getInitials(char.name)}</div>`;
 
       card.innerHTML = `
