@@ -4,1208 +4,885 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MIMZY! - HSR Team Planner</title>
-
-  <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-
-  <!-- Fonte Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-
-  <!-- SortableJS via CDN (Drag-and-Drop Mouse + Toque) -->
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
-
-  <!-- html2canvas via CDN (Exportar PNG) -->
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-
   <style>
     :root {
-      --bg-deep: #070b14;
-      --bg-panel: #0f1626;
-      --border-subtle: rgba(148, 163, 184, 0.16);
-      --gold-soft: #f5c451;
+      color-scheme: dark;
     }
-
-    * {
-      box-sizing: border-box;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    }
-
     body {
-      background-color: var(--bg-deep);
-      background-image:
-        radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.11), transparent 35%),
-        radial-gradient(circle at 88% 12%, rgba(245, 196, 81, 0.09), transparent 35%),
-        radial-gradient(circle at 50% 95%, rgba(168, 85, 247, 0.08), transparent 40%);
-      color: #e2e8f0;
-      min-height: 100vh;
+      background: radial-gradient(circle at top, #181f38 0%, #0d111f 55%, #090c16 100%);
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    /* Custom slim scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.55);
     }
 
-    .glass-panel {
-      background: rgba(15, 22, 38, 0.88);
-      border: 1px solid var(--border-subtle);
-      backdrop-filter: blur(10px);
-    }
-
-    .tab-btn {
-      transition: all 0.16s ease;
-    }
-
-    .tab-btn.active {
-      background: linear-gradient(135deg, rgba(245, 196, 81, 0.22), rgba(56, 189, 248, 0.14));
-      border-color: rgba(245, 196, 81, 0.65);
-      color: #fef08a;
-      box-shadow: 0 0 18px rgba(245, 196, 81, 0.14);
-    }
-
-    .drop-zone {
-      transition: background-color 0.15s ease, border-color 0.15s ease;
-    }
-
-    .drop-zone.drag-limit-flash,
-    .drop-zone.drag-ban-flash {
-      border-color: #ef4444 !important;
-      background-color: rgba(239, 68, 68, 0.18) !important;
-    }
-
-    /* Card de Personagem */
+    /* Tag badge stack positioned cleanly BELOW image / top edge so it never covers face */
     .char-card {
       position: relative;
       user-select: none;
       touch-action: manipulation;
-      cursor: grab;
-      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease, opacity 0.15s ease;
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
     }
-
-    .char-card:active {
-      cursor: grabbing;
-      transform: scale(1.04);
-    }
-
     .char-card:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+      transform: translateY(-1px);
     }
-
-    /* Personagem Banido: tom avermelhado e bloqueado para times de chefe */
     .char-card.is-banned {
-      cursor: not-allowed;
+      border-color: rgba(239, 68, 68, 0.7) !important;
+      background: rgba(127, 29, 29, 0.25) !important;
       opacity: 0.72;
-      border-color: rgba(239, 68, 68, 0.78) !important;
-      background: linear-gradient(180deg, rgba(153, 27, 27, 0.42) 0%, rgba(28, 10, 14, 0.96) 65%) !important;
-      box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.45);
+      cursor: not-allowed !important;
     }
-
-    .char-card.is-banned:active {
-      transform: none;
+    .char-card.is-banned img {
+      filter: grayscale(35%) saturate(0.7);
     }
-
-    .rarity-5 {
-      border-color: rgba(245, 196, 81, 0.65);
-      background: linear-gradient(180deg, rgba(245, 196, 81, 0.15) 0%, rgba(15, 23, 42, 0.96) 58%);
-    }
-
-    .rarity-4 {
-      border-color: rgba(192, 132, 252, 0.6);
-      background: linear-gradient(180deg, rgba(168, 85, 247, 0.16) 0%, rgba(15, 23, 42, 0.96) 58%);
-    }
-
-    /* Botão X para remover de slot de chefe */
-    .char-remove-btn {
-      opacity: 0;
-      transition: opacity 0.15s ease;
-    }
-
-    .char-card:hover .char-remove-btn,
-    .char-card:focus-within .char-remove-btn {
-      opacity: 1;
-    }
-
-    .bank-zone .char-remove-btn,
-    .summary-zone .char-remove-btn {
-      display: none !important;
-    }
-
-    /* Badges de status no topo do card */
-    .status-badges {
-      position: absolute;
-      top: -7px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 15;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 2px;
-      pointer-events: none;
-      max-width: 110px;
-    }
-
-    .status-pill {
-      font-size: 7px;
-      font-weight: 900;
-      letter-spacing: 0.03em;
-      padding: 1px 4px;
-      border-radius: 9999px;
-      line-height: 1.2;
-      border: 1px solid rgba(2, 6, 23, 0.9);
-      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.6);
-      text-transform: uppercase;
-      white-space: nowrap;
-    }
-
-    .pill-ban     { background: #dc2626; color: #ffffff; }
-    .pill-buff    { background: #f59e0b; color: #090d16; }
-    .pill-trial   { background: #38bdf8; color: #062033; }
-    .pill-friend  { background: #a855f7; color: #ffffff; }
-    .pill-borrow  { background: #14b8a6; color: #042f2e; }
-
     .sortable-ghost {
       opacity: 0.35;
-      transform: scale(0.95);
+      transform: scale(0.96);
     }
-
     .sortable-chosen {
-      box-shadow: 0 0 0 2px rgba(245, 196, 81, 0.85);
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.85), 0 12px 24px rgba(0, 0, 0, 0.45);
     }
-
-    .filter-chip.active {
-      background-color: rgba(245, 196, 81, 0.22);
-      border-color: rgba(245, 196, 81, 0.72);
+    .boss-dropzone.is-over {
+      border-color: rgba(251, 191, 36, 0.85);
+      background: rgba(251, 191, 36, 0.08);
+    }
+    .filter-pill.active {
+      background: rgba(251, 191, 36, 0.18);
+      border-color: rgba(251, 191, 36, 0.75);
       color: #fde68a;
     }
-
-    ::-webkit-scrollbar {
-      width: 7px;
-      height: 7px;
-    }
-    ::-webkit-scrollbar-track { background: #070b14; }
-    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #475569; }
   </style>
 </head>
-<body class="pb-14">
+<body class="text-slate-100 min-h-screen flex flex-col">
 
-  <!-- Cabeçalho -->
-  <header class="sticky top-0 z-40 glass-panel border-b border-slate-800/80 shadow-xl">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+  <!-- TOP HEADER -->
+  <header class="border-b border-slate-800/90 bg-slate-950/85 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-300 via-amber-400 to-yellow-600 flex items-center justify-center shadow-lg shadow-amber-500/20 text-slate-950 font-black text-xs tracking-tight shrink-0">
-          MIMZY!
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center font-black text-slate-950 text-sm shadow-lg shadow-amber-500/20">
+          HSR
         </div>
         <div>
-          <h1 class="text-lg sm:text-xl font-black tracking-tight text-white leading-tight">
-            MIMZY! - <span class="text-amber-400">HSR Team Planner</span>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white leading-tight">
+            MIMZY! - HSR Team Planner
           </h1>
-          <p class="text-[11px] sm:text-xs text-slate-300">
-            Esse planejador foi feito pelo canal MIMZY!
+          <p class="text-xs text-slate-400">
+            Planejador de times sazonal feito pelo canal <span class="text-amber-300 font-semibold">MIMZY!</span>
           </p>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <span id="saveStatusBadge" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-emerald-400">
-          ● Salvo automaticamente
+        <span id="save-indicator" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          Salvo automaticamente
         </span>
-
-        <button id="btnExportPng" type="button"
-          class="px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white shadow-md shadow-sky-500/20 transition flex items-center gap-1.5">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-          </svg>
+        <button id="btn-export" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition shadow-sm">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/></svg>
           Exportar PNG
         </button>
-
-        <button id="btnResetAll" type="button"
-          class="px-3 py-2 rounded-xl text-xs font-semibold bg-red-950/75 hover:bg-red-900/80 text-red-200 border border-red-800/70 transition">
-          Resetar Times
+        <button id="btn-reset" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-red-900/60 text-slate-200 hover:text-red-200 border border-slate-700 hover:border-red-500/50 transition">
+          Resetar Tudo
         </button>
       </div>
     </div>
   </header>
 
-  <!-- Toast -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold border transition-all duration-200 max-w-sm"></div>
+  <!-- SEASONAL BANNER (Item 7: Clearly separated seasonal rules) -->
+  <section class="max-w-[1600px] w-full mx-auto px-4 pt-4">
+    <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 shadow-xl">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30">
+            Regras Sazonais
+          </span>
+          <h2 class="text-sm font-bold text-slate-100">Resumo desta rotação</h2>
+        </div>
+        <span id="summary-counts" class="text-[11px] text-slate-400 font-medium">
+          Alocados: <strong class="text-amber-300">0</strong>
+        </span>
+      </div>
 
-  <!-- Conteúdo Principal -->
-  <main class="max-w-7xl mx-auto px-4 pt-5 space-y-5">
-
-    <!-- Apenas 2 Abas Principais -->
-    <nav class="glass-panel rounded-2xl p-1.5 flex flex-wrap gap-2" aria-label="Abas principais">
-      <button type="button" data-tab="tab-chefes"
-        class="tab-btn active flex-1 min-w-[180px] px-4 py-2.5 rounded-xl border border-transparent text-xs sm:text-sm font-bold text-slate-300 hover:text-white flex items-center justify-center gap-2">
-        <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l2.4 4.86L20 8.64l-4 3.9.94 5.46L12 15.4 7.06 18 8 12.54l-4-3.9 5.6-.78L12 3z"/>
-        </svg>
-        <span>Chefes</span>
-        <span id="badge-tab-chefes" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-800/90 text-amber-300">0</span>
-      </button>
-
-      <button type="button" data-tab="tab-amigo"
-        class="tab-btn flex-1 min-w-[180px] px-4 py-2.5 rounded-xl border border-transparent text-xs sm:text-sm font-bold text-slate-300 hover:text-white flex items-center justify-center gap-2">
-        <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
-        </svg>
-        <span>Personagem de Amigo</span>
-        <span id="badge-tab-amigo" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-purple-950/90 text-purple-300">0/1</span>
-      </button>
-    </nav>
-
-    <!-- ABA 1: CHEFES -->
-    <section id="tab-chefes" class="tab-panel space-y-5">
-
-      <!-- Banner Sazonal -->
-      <div class="glass-panel rounded-2xl p-4 border-l-4 border-l-amber-400 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-        <div class="space-y-1">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded bg-amber-400/15 text-amber-300 border border-amber-400/30">
-              Regras Sazonais Ativas
-            </span>
-            <span class="text-xs font-bold text-red-300">
-              Banidos: Caminho Caça + Elemento Imaginário
-            </span>
-            <span class="text-[11px] text-slate-400">
-              (Exceções: Silver Wolf LV.999, Silver Wolf LV.999-1, Boothill, Rappa, Ashveil)
-            </span>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+        <!-- Banidos -->
+        <div class="rounded-xl border border-red-500/30 bg-red-950/20 p-3">
+          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-red-300 mb-1.5">
+            <span class="w-2 h-2 rounded-full bg-red-400"></span>
+            Banidos
           </div>
-          <p class="text-xs text-slate-300">
-            Personagens <strong class="text-red-300">Banidos</strong> continuam visíveis em vermelho e não podem entrar nos chefes. <strong class="text-amber-300">Buffada</strong>, <strong class="text-sky-300">Teste</strong> e <strong class="text-purple-300">Amigo</strong> estão liberados!
+          <p class="text-xs text-slate-200 leading-relaxed">
+            Caminho <strong class="text-red-200">Caça</strong> e elemento <strong class="text-red-200">Imaginário</strong>.
           </p>
         </div>
 
-        <div class="flex flex-wrap gap-2 text-[11px] font-bold shrink-0">
-          <span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-300">
-            Alocados: <span id="summaryChefesCount" class="text-amber-400">0</span>
-          </span>
-          <span class="px-2.5 py-1 rounded-lg bg-red-950/70 border border-red-800/60 text-red-300">
-            Banidos: <span id="summaryBanCount">0</span>
-          </span>
-          <span class="px-2.5 py-1 rounded-lg bg-amber-950/70 border border-amber-700/60 text-amber-300">
-            Buffados: <span id="summaryBuffCount">0</span>
-          </span>
-          <span class="px-2.5 py-1 rounded-lg bg-sky-950/70 border border-sky-700/60 text-sky-300">
-            Teste: <span id="summaryTrialCount">0</span>
-          </span>
-        </div>
-      </div>
-
-      <!-- Grade Chefes + Banco -->
-      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-
-        <!-- Chefes (8 colunas) -->
-        <div class="xl:col-span-8 space-y-5">
-          <div id="bossGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <!-- Gerado via JS -->
+        <!-- Exceções -->
+        <div class="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3">
+          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300 mb-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            Exceções Liberadas
           </div>
-
-          <!-- Resumos Sazonais Abaixo dos Chefes -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <!-- Banidos -->
-            <div class="glass-panel rounded-2xl p-4 border border-red-900/60 bg-red-950/15 space-y-2.5">
-              <div class="flex items-center justify-between">
-                <h3 class="text-xs font-black uppercase tracking-wider text-red-300">Personagens Banidos (com exceções)</h3>
-                <span id="countSummaryBanned" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-red-950 text-red-300">0</span>
-              </div>
-              <div id="summaryBannedList" class="summary-zone flex flex-wrap gap-2 min-h-[70px]"></div>
-            </div>
-
-            <!-- Buffados -->
-            <div class="glass-panel rounded-2xl p-4 border border-amber-600/40 bg-amber-950/10 space-y-2.5">
-              <div class="flex items-center justify-between">
-                <h3 class="text-xs font-black uppercase tracking-wider text-amber-300">Personagens Buffados</h3>
-                <span id="countSummaryBuffed" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-amber-950 text-amber-300">0</span>
-              </div>
-              <div id="summaryBuffedList" class="summary-zone flex flex-wrap gap-2 min-h-[70px]"></div>
-            </div>
-
-            <!-- Teste -->
-            <div class="glass-panel rounded-2xl p-4 border border-sky-600/40 bg-sky-950/10 space-y-2.5">
-              <div class="flex items-center justify-between">
-                <h3 class="text-xs font-black uppercase tracking-wider text-sky-300">Personagens de Teste</h3>
-                <span id="countSummaryTrial" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-sky-950 text-sky-300">0</span>
-              </div>
-              <div id="summaryTrialList" class="summary-zone flex flex-wrap gap-2 min-h-[70px]"></div>
-            </div>
-
-            <!-- Amigo (Preview + atalho) -->
-            <div class="glass-panel rounded-2xl p-4 border border-purple-600/40 bg-purple-950/10 space-y-2.5">
-              <div class="flex items-center justify-between">
-                <h3 class="text-xs font-black uppercase tracking-wider text-purple-300">Personagem de Amigo (1/1)</h3>
-                <button type="button" id="btnGoFriendTab" class="text-[11px] font-bold text-purple-300 hover:text-purple-200 underline">
-                  Alterar na aba →
-                </button>
-              </div>
-              <div id="summaryFriendList" class="summary-zone flex items-center gap-2 min-h-[70px]"></div>
-            </div>
-          </div>
+          <p class="text-xs text-slate-200 leading-relaxed">
+            Silver Wolf LV.999, Boothill, Rappa e Ashveil.
+          </p>
         </div>
 
-        <!-- Banco de Personagens (4 colunas) -->
-        <aside class="xl:col-span-4 xl:sticky xl:top-20">
-          <div class="glass-panel rounded-2xl p-4 space-y-3 border border-slate-700/70">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <h2 class="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
-                  Banco de Personagens
-                  <span id="count-zone-bank" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-slate-800 text-amber-300">0</span>
-                </h2>
-                <p class="text-[11px] text-slate-400">Arraste para os slots dos chefes (máx. 4)</p>
-              </div>
-            </div>
-
-            <!-- Checkbox Modo Emprestado -->
-            <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-teal-950/35 border border-teal-500/40 cursor-pointer select-none">
-              <input id="borrowModeCheckbox" type="checkbox" class="mt-0.5 w-4 h-4 accent-teal-400 rounded cursor-pointer" />
-              <div class="text-[11px] leading-snug">
-                <span class="font-extrabold text-teal-300 block">Modo Emprestado</span>
-                <span class="text-teal-100/75">
-                  Marca os visíveis com <strong>EMPRESTADO</strong>. Se arrastar para um chefe marcado, ele mantém a tag permanentemente mesmo após desmarcar.
-                </span>
-              </div>
-            </label>
-
-            <!-- Busca -->
-            <input id="searchChar" type="text" placeholder="Buscar personagem por nome..."
-              class="w-full px-3 py-2 rounded-xl text-xs bg-slate-950/80 border border-slate-700 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-400" />
-
-            <!-- Filtro por Elemento -->
-            <div>
-              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Elemento</span>
-              <div id="elementFilters" class="flex flex-wrap gap-1.5"></div>
-            </div>
-
-            <!-- Filtro por Caminho -->
-            <div>
-              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Caminho</span>
-              <div id="pathFilters" class="flex flex-wrap gap-1.5"></div>
-            </div>
-
-            <!-- Filtro por Função -->
-            <div>
-              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Função</span>
-              <div id="roleFilters" class="flex flex-wrap gap-1.5">
-                <button type="button" data-role="Todos" class="filter-chip role-chip active px-2 py-1 rounded-lg text-[10px] font-bold border border-slate-700 bg-slate-900 text-slate-300">Todas</button>
-                <button type="button" data-role="DPS" class="filter-chip role-chip px-2 py-1 rounded-lg text-[10px] font-bold border border-slate-700 bg-slate-900 text-slate-300">DPS</button>
-                <button type="button" data-role="Suporte" class="filter-chip role-chip px-2 py-1 rounded-lg text-[10px] font-bold border border-slate-700 bg-slate-900 text-slate-300">Suporte</button>
-                <button type="button" data-role="Sustentação" class="filter-chip role-chip px-2 py-1 rounded-lg text-[10px] font-bold border border-slate-700 bg-slate-900 text-slate-300">Sustentação</button>
-              </div>
-            </div>
-
-            <!-- Lista arrastável do Banco -->
-            <div id="zone-bank" data-zone-name="BANCO" data-limit="0"
-              class="drop-zone bank-zone max-h-[540px] overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/70 p-2.5 flex flex-wrap gap-2.5 content-start">
-            </div>
+        <!-- Personagens de Teste -->
+        <div class="rounded-xl border border-cyan-500/30 bg-cyan-950/20 p-3">
+          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-cyan-300 mb-1.5">
+            <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+            Personagens de Teste
           </div>
-        </aside>
+          <p class="text-xs text-slate-200 leading-relaxed">
+            Phainon, Saber, Lingsha e Robin.
+          </p>
+        </div>
 
+        <!-- Personagens Buffados -->
+        <div class="rounded-xl border border-amber-500/30 bg-amber-950/20 p-3">
+          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300 mb-1.5">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            Personagens Buffados
+          </div>
+          <p class="text-xs text-slate-200 leading-relaxed">
+            Himeko • Nova, Castorice, The Herta, Lingsha, Yunli, Jingliu, Jing Yuan, Bronya, Bailu e Hanya.
+          </p>
+        </div>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <!-- ABA 2: PERSONAGEM DE AMIGO (LIMITE ESTRITO DE 1 SLOT) -->
-    <section id="tab-amigo" class="tab-panel hidden space-y-5">
-      <div class="glass-panel rounded-2xl p-5 border border-purple-500/40 bg-purple-950/10 space-y-4">
-        <div class="flex items-start justify-between gap-3">
+  <!-- MAIN WORKSPACE (Item 8: Fixed height independent scroll columns on desktop so bank & bosses are ALWAYS visible together) -->
+  <main class="max-w-[1600px] w-full mx-auto px-4 py-4 flex-1">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+      <!-- LEFT: BOSSES AREA -->
+      <section id="export-area" class="lg:col-span-8 xl:col-span-8 flex flex-col gap-3 rounded-2xl border border-slate-800/80 bg-slate-950/40 p-3 sm:p-4 lg:max-h-[calc(100vh-96px)] lg:overflow-y-auto">
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-800/80">
           <div>
-            <h2 class="text-base font-black text-purple-300 uppercase tracking-wide">Personagem de Amigo</h2>
-            <p class="text-xs text-purple-100/75 mt-0.5">
-              Escolha <strong>somente 1 personagem</strong> de amigo. Ele continuará aparecendo na aba <strong>Chefes</strong> com a tag <strong>AMIGO</strong> para você encaixar nos times.
-            </p>
+            <h2 class="text-base font-extrabold text-white tracking-tight">Chefes</h2>
+            <p class="text-[11px] text-slate-400">Arraste até <strong class="text-slate-200">4 personagens</strong> por chefe. Cada personagem pode ser usado apenas uma vez.</p>
           </div>
-          <span id="badge-friend-slot" class="text-xs font-extrabold px-3 py-1 rounded-full bg-purple-950 border border-purple-500/50 text-purple-300">0/1</span>
+          <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+            9 Chefes
+          </span>
         </div>
 
-        <div class="flex justify-center py-4">
-          <div id="zone-amigo" data-zone-name="PERSONAGEM DE AMIGO" data-limit="1" data-replace="true"
-            class="drop-zone w-full max-w-xs min-h-[155px] rounded-2xl border-2 border-dashed border-purple-400/60 bg-purple-950/25 p-5 flex flex-col items-center justify-center gap-2 relative">
-            <span class="empty-hint text-xs font-semibold text-purple-300/75 pointer-events-none text-center">
-              Arraste 1 personagem da lista abaixo para cá
-            </span>
+        <div id="bosses-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <!-- Boss cards injected by JS -->
+        </div>
+      </section>
+
+      <!-- RIGHT: CHARACTER BANK (STICKY + INDEPENDENT SCROLL) -->
+      <aside class="lg:col-span-4 xl:col-span-4 lg:sticky lg:top-[76px] lg:max-h-[calc(100vh-92px)] flex flex-col rounded-2xl border border-slate-800 bg-slate-900/90 backdrop-blur-md shadow-2xl overflow-hidden">
+        <!-- Bank header + controls (non-scrolling) -->
+        <div class="p-3.5 border-b border-slate-800 bg-slate-950/60 shrink-0 flex flex-col gap-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <h2 class="text-sm font-extrabold uppercase tracking-wider text-white">Banco de Personagens</h2>
+              <span id="bank-count" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-amber-300 border border-slate-700">0</span>
+            </div>
+          </div>
+
+          <!-- Modo Emprestado Checkbox (Item 1 & Item 2) -->
+          <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-cyan-500/30 bg-cyan-950/25 cursor-pointer hover:bg-cyan-950/35 transition">
+            <input id="chk-borrowed-mode" type="checkbox" class="mt-0.5 w-4 h-4 rounded accent-cyan-400 cursor-pointer shrink-0" />
+            <div class="text-[11px] leading-snug">
+              <span class="font-bold text-cyan-300 block">Modo Emprestado</span>
+              <span class="text-slate-300">Marca os personagens disponíveis como <strong class="text-cyan-200">EMPRESTADO</strong>. Se arrastar para um chefe e desmarcar depois, ele mantém a tag no chefe (se voltar pro banco, segue o estado do checkbox).</span>
+            </div>
+          </label>
+
+          <!-- Search -->
+          <input id="search-input" type="text" placeholder="Buscar personagem por nome..."
+            class="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 transition" />
+
+          <!-- Compact filters -->
+          <div class="flex flex-col gap-2">
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Elemento</div>
+              <div id="filter-elements" class="flex flex-wrap gap-1"></div>
+            </div>
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Caminho</div>
+              <div id="filter-paths" class="flex flex-wrap gap-1"></div>
+            </div>
           </div>
         </div>
 
-        <div>
-          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-300 mb-2">Selecionar personagem de amigo</h3>
-          <div id="friendPickerGrid" class="rounded-xl border border-slate-800 bg-slate-950/70 p-3 flex flex-wrap gap-2.5 max-h-[420px] overflow-y-auto"></div>
+        <!-- Scrollable character list -->
+        <div id="bank-list" class="p-3 overflow-y-auto flex-1 grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 gap-2 content-start min-h-[260px]">
+          <!-- Character cards injected by JS -->
         </div>
-      </div>
-    </section>
+      </aside>
 
+    </div>
   </main>
 
-  <!-- Container offscreen para Exportar PNG -->
-  <div id="exportSnapshot" class="fixed -left-[9999px] top-0 w-[1140px] bg-[#070b14] text-slate-100 p-6 space-y-5 border border-slate-800"></div>
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-white shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
 
-  <!-- Modal Reset -->
-  <div id="resetModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="glass-panel rounded-2xl p-6 max-w-sm w-full border border-slate-700 shadow-2xl space-y-4">
-      <h3 class="text-base font-extrabold text-white">Resetar times e emprestados?</h3>
-      <p class="text-xs text-slate-300 leading-relaxed">
-        Isso limpa os times alocados nos chefes, o personagem de amigo e as tags permanentes de emprestado. As regras sazonais continuam ativas.
+  <!-- RESET CONFIRM MODAL -->
+  <div id="reset-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl">
+      <h3 class="text-base font-bold text-white mb-1.5">Resetar todo o planejamento?</h3>
+      <p class="text-xs text-slate-300 leading-relaxed mb-4">
+        Todos os personagens alocados nos chefes serão devolvidos ao Banco de Personagens.
       </p>
-      <div class="flex justify-end gap-2 pt-2">
-        <button id="cancelResetBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">Cancelar</button>
-        <button id="confirmResetBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-500 text-white">Sim, resetar</button>
+      <div class="flex justify-end gap-2">
+        <button id="btn-cancel-reset" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Cancelar</button>
+        <button id="btn-confirm-reset" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-600 hover:bg-red-500 text-white transition">Sim, resetar</button>
       </div>
     </div>
   </div>
 
   <script>
     // =========================================================================
-    // 1. CONFIGURAÇÃO SAZONAL (fácil de atualizar a cada temporada)
+    // 1. METADATA (Elementos e Caminhos)
     // =========================================================================
-    const SEASON_CONFIG = {
-      bannedPath: 'Caça',
-      bannedElement: 'Imaginário',
-      exceptions: [
-        'silver-wolf-lv999',
-        'silver-wolf-lv999-1',
-        'boothill',
-        'rappa',
-        'ashveil'
-      ],
-      trialIds: ['phainon', 'saber', 'lingsha', 'robin'],
-      buffedIds: [
-        'himeko-nova',
-        'castorice',
-        'the-herta',
-        'lingsha',
-        'yunli',
-        'jingliu',
-        'jing-yuan',
-        'bronya',
-        'bailu',
-        'hanya'
-      ]
+    const ELEMENTS = ["Todos", "Físico", "Fogo", "Gelo", "Raio", "Vento", "Quântico", "Imaginário"];
+    const PATHS = ["Todos", "Preservação", "Erudição", "Abundância", "Caça", "Harmonia", "Iniquidade", "Destruição", "Recordação", "Euforia"];
+
+    const ELEMENT_COLORS = {
+      "Físico":     { dot: "#cbd5e1", bg: "rgba(148,163,184,0.16)", text: "#e2e8f0", border: "rgba(148,163,184,0.35)" },
+      "Fogo":       { dot: "#f87171", bg: "rgba(239,68,68,0.16)",   text: "#fca5a5", border: "rgba(239,68,68,0.35)" },
+      "Gelo":       { dot: "#38bdf8", bg: "rgba(56,189,248,0.16)",  text: "#7dd3fc", border: "rgba(56,189,248,0.35)" },
+      "Raio":       { dot: "#c084fc", bg: "rgba(168,85,247,0.16)",  text: "#d8b4fe", border: "rgba(168,85,247,0.35)" },
+      "Vento":      { dot: "#34d399", bg: "rgba(16,185,129,0.16)",  text: "#6ee7b7", border: "rgba(16,185,129,0.35)" },
+      "Quântico":   { dot: "#818cf8", bg: "rgba(99,102,241,0.16)",  text: "#a5b4fc", border: "rgba(99,102,241,0.35)" },
+      "Imaginário": { dot: "#facc15", bg: "rgba(234,179,8,0.16)",   text: "#fde047", border: "rgba(234,179,8,0.35)" }
     };
 
-    const ELEMENTS = {
-      'Físico':     { color: '#cbd5e1', bg: 'from-slate-400 to-slate-600' },
-      'Fogo':       { color: '#f97316', bg: 'from-orange-500 to-red-600' },
-      'Gelo':       { color: '#38bdf8', bg: 'from-sky-400 to-cyan-600' },
-      'Raio':       { color: '#c084fc', bg: 'from-purple-500 to-fuchsia-600' },
-      'Vento':      { color: '#34d399', bg: 'from-emerald-400 to-teal-600' },
-      'Quântico':   { color: '#818cf8', bg: 'from-indigo-500 to-violet-700' },
-      'Imaginário': { color: '#facc15', bg: 'from-amber-400 to-yellow-600' }
-    };
+    // =========================================================================
+    // 2. REGRAS SAZONAIS
+    // =========================================================================
+    const SEASONAL_BANNED_PATHS = new Set(["Caça"]);
+    const SEASONAL_BANNED_ELEMENTS = new Set(["Imaginário"]);
+    const SEASONAL_EXCEPTIONS = new Set(["silver-wolf-lv999", "boothill", "rappa", "ashveil"]);
+    const SEASONAL_TRIAL = new Set(["phainon", "saber", "lingsha", "robin"]);
+    const SEASONAL_BUFFED = new Set([
+      "himeko-nova", "castorice", "the-herta", "lingsha", "yunli",
+      "jingliu", "jing-yuan", "bronya", "bailu", "hanya"
+    ]);
 
-    const PATHS = [
-      'Preservação',
-      'Erudição',
-      'Abundância',
-      'Caça',
-      'Harmonia',
-      'Iniquidade',
-      'Destruição',
-      'Recordação',
-      'Euforia'
-    ];
+    function isCharBanned(char) {
+      if (SEASONAL_EXCEPTIONS.has(char.id)) return false;
+      return SEASONAL_BANNED_PATHS.has(char.path) || SEASONAL_BANNED_ELEMENTS.has(char.element);
+    }
 
     // =========================================================================
-    // 2. CHEFES (com imagens na raiz e fraquezas do image_0b0fc2.jpg)
+    // 3. CHEFES (Sem asteriscos "***" nos nomes - Item 4)
     // =========================================================================
     const BOSSES = [
-      { id: 'argenti',  name: 'Argenti',  stars: '**',  img: 'argenti-boss.png', weaknesses: ['Físico', 'Fogo', 'Gelo'],          tags: ['Invocações', 'Eidolons'] },
-      { id: 'letargia', name: 'Letargia', stars: '*',   img: 'letargia.png',     weaknesses: ['Fogo', 'Imaginário', 'Vento'],     tags: ['DoT ou Ataque em Área'] },
-      { id: 'yabuli',   name: 'Yabuli',   stars: '**',  img: 'yabuli.png',       weaknesses: ['Gelo', 'Imaginário', 'Quântico'],  tags: ['Eidolons', 'Euforia'] },
-      { id: 'sam',      name: 'Sam',      stars: '',    img: 'sam.png',          weaknesses: ['Raio', 'Imaginário', 'Quântico'],  tags: ['Ponto de Perícia'] },
-      { id: 'cocolia',  name: 'Cocolia',  stars: '',    img: 'cocolia.png',      weaknesses: ['Fogo', 'Raio', 'Quântico'],        tags: ['Invocações'] },
-      { id: 'icor',     name: 'Icor',     stars: '***', img: 'icor.png',         weaknesses: ['Gelo', 'Físico', 'Imaginário'],    tags: ['Escudo e Tenacidade'] },
-      { id: 'servo',    name: 'Servo',    stars: '*',   img: 'servo.png',        weaknesses: ['Fogo', 'Gelo', 'Quântico'],        tags: ['+ Invocações', '+ Piadas'] },
-      { id: 'pom-pom',  name: 'Pom - Pom',stars: '*',   img: 'pom-pom.png',      weaknesses: ['Fogo', 'Imaginário', 'Raio'],      tags: ['Chefe'] },
-      { id: 'arauto',   name: 'Arauto',   stars: '*',   img: 'arauto.png',       weaknesses: ['Físico', 'Fogo', 'Vento'],         tags: ['+ Invocações'] }
+      { id: "argenti",  name: "Argenti",   tags: ["Invocações", "Eidolons"],          weaknesses: ["Físico", "Fogo", "Gelo"],          img: "argenti-boss.png", maxSlots: 4 },
+      { id: "letargia", name: "Letargia",  tags: ["DoT ou Ataque em Área"],           weaknesses: ["Fogo", "Imaginário", "Vento"],     img: "letargia.png",     maxSlots: 4 },
+      { id: "yabuli",   name: "Yabuli",    tags: ["Eidolons", "Euforia"],             weaknesses: ["Gelo", "Imaginário", "Quântico"],  img: "yabuli.png",       maxSlots: 4 },
+      { id: "sam",      name: "Sam",       tags: ["Ponto de Perícia"],                weaknesses: ["Raio", "Imaginário", "Quântico"],  img: "sam.png",          maxSlots: 4 },
+      { id: "cocolia",  name: "Cocolia",   tags: ["Invocações"],                      weaknesses: ["Fogo", "Raio", "Quântico"],        img: "cocolia.png",      maxSlots: 4 },
+      { id: "icor",     name: "Icor",      tags: ["Escudo e Tenacidade"],             weaknesses: ["Gelo", "Físico", "Imaginário"],    img: "icor.png",         maxSlots: 4 },
+      { id: "servo",    name: "Servo",     tags: ["+ Invocações", "+ Piadas"],        weaknesses: ["Fogo", "Gelo", "Quântico"],        img: "servo.png",        maxSlots: 4 },
+      { id: "pom-pom",  name: "Pom - Pom", tags: ["Chefe"],                           weaknesses: ["Fogo", "Imaginário", "Raio"],      img: "pom-pom.png",      maxSlots: 4 },
+      { id: "arauto",   name: "Arauto",    tags: ["+ Invocações"],                    weaknesses: ["Físico", "Fogo", "Vento"],         img: "arauto.png",       maxSlots: 4 }
     ];
 
     // =========================================================================
-    // 3. TODOS OS 99 PERSONAGENS (caminhos e elementos atualizados)
+    // 4. PERSONAGENS (Deduplicados: sem Silver Wolf LV.999-1 e sem Welt-1 - Item 5)
     // =========================================================================
     const CHARACTERS = [
       // Preservação
-      { id: 'dan-heng-pt', name: 'Dan Heng • Permansor Terrae', element: 'Imaginário', path: 'Preservação', role: 'Sustentação', rarity: 5, img: 'Dan Heng • Permansor Terrae.png' },
-      { id: 'aventurine', name: 'Aventurine', element: 'Imaginário', path: 'Preservação', role: 'Sustentação', rarity: 5, img: 'Aventurine.png' },
-      { id: 'fu-xuan', name: 'Fu Xuan', element: 'Quântico', path: 'Preservação', role: 'Sustentação', rarity: 5, img: 'Fu Xuan.png' },
-      { id: 'march-7th-preservacao', name: 'March 7th (Preservação)', element: 'Gelo', path: 'Preservação', role: 'Sustentação', rarity: 4, img: 'March 7th (Preservação).png' },
-      { id: 'gepard', name: 'Gepard', element: 'Gelo', path: 'Preservação', role: 'Sustentação', rarity: 5, img: 'Gepard.png' },
-      { id: 'caelus-preservacao', name: 'Caelus (Preservação)', element: 'Fogo', path: 'Preservação', role: 'Sustentação', rarity: 5, img: 'Caelus (Preservação).png' },
+      { id: "dan-heng-pt",          name: "Dan Heng • Permansor Terrae", element: "Físico",     path: "Preservação", rarity: 5, img: "Dan Heng • Permansor Terrae.png" },
+      { id: "aventurine",           name: "Aventurine",                  element: "Imaginário", path: "Preservação", rarity: 5, img: "Aventurine.png" },
+      { id: "fu-xuan",              name: "Fu Xuan",                     element: "Quântico",   path: "Preservação", rarity: 5, img: "Fu Xuan.png" },
+      { id: "march-7th-preservacao",name: "March 7th (Preservação)",     element: "Gelo",       path: "Preservação", rarity: 4, img: "March 7th (Preservação).png" },
+      { id: "gepard",               name: "Gepard",                      element: "Gelo",       path: "Preservação", rarity: 5, img: "Gepard.png" },
+      { id: "caelus-preservacao",   name: "Caelus (Preservação)",        element: "Fogo",       path: "Preservação", rarity: 5, img: "Caelus (Preservação).png" },
 
       // Erudição
-      { id: 'rin-tohsaka', name: 'Rin Tohsaka', element: 'Quântico', path: 'Erudição', role: 'DPS', rarity: 5, img: 'Rin Tohsaka.png' },
-      { id: 'himeko-nova', name: 'Himeko • Nova', element: 'Fogo', path: 'Erudição', role: 'DPS', rarity: 5, img: 'Himeko • Nova.png' },
-      { id: 'anaxa', name: 'Anaxa', element: 'Vento', path: 'Erudição', role: 'DPS', rarity: 5, img: 'Anaxa.png' },
-      { id: 'the-herta', name: 'The Herta', element: 'Gelo', path: 'Erudição', role: 'DPS', rarity: 5, img: 'The Herta.png' },
-      { id: 'rappa', name: 'Rappa', element: 'Imaginário', path: 'Erudição', role: 'DPS', rarity: 5, img: 'Rappa.png' },
-      { id: 'jade', name: 'Jade', element: 'Quântico', path: 'Erudição', role: 'DPS', rarity: 5, img: 'Jade.png' },
-      { id: 'argenti', name: 'Argenti', element: 'Físico', path: 'Erudição', role: 'DPS', rarity: 5, img: 'Argenti.png' },
-      { id: 'jing-yuan', name: 'Jing Yuan', element: 'Raio', path: 'Erudição', role: 'DPS', rarity: 5, img: 'Jing Yuan.png' },
-      { id: 'himeko', name: 'Himeko', element: 'Fogo', path: 'Erudição', role: 'DPS', rarity: 5, img: 'Himeko.png' },
-      { id: 'herta', name: 'Herta', element: 'Gelo', path: 'Erudição', role: 'DPS', rarity: 4, img: 'Herta.png' },
-      { id: 'serval', name: 'Serval', element: 'Raio', path: 'Erudição', role: 'DPS', rarity: 4, img: 'Serval.png' },
-      { id: 'qingque', name: 'Qingque', element: 'Quântico', path: 'Erudição', role: 'DPS', rarity: 4, img: 'Qingque.png' },
+      { id: "rin-tohsaka",          name: "Rin Tohsaka",                 element: "Quântico",   path: "Erudição",    rarity: 5, img: "Rin Tohsaka.png" },
+      { id: "himeko-nova",          name: "Himeko • Nova",               element: "Fogo",       path: "Erudição",    rarity: 5, img: "Himeko • Nova.png" },
+      { id: "anaxa",                name: "Anaxa",                       element: "Vento",      path: "Erudição",    rarity: 5, img: "Anaxa.png" },
+      { id: "the-herta",            name: "The Herta",                   element: "Gelo",       path: "Erudição",    rarity: 5, img: "The Herta.png" },
+      { id: "rappa",                name: "Rappa",                       element: "Imaginário", path: "Erudição",    rarity: 5, img: "Rappa.png" },
+      { id: "jade",                 name: "Jade",                        element: "Quântico",   path: "Erudição",    rarity: 5, img: "Jade.png" },
+      { id: "argenti",              name: "Argenti",                     element: "Físico",     path: "Erudição",    rarity: 5, img: "Argenti.png" },
+      { id: "jing-yuan",            name: "Jing Yuan",                   element: "Raio",       path: "Erudição",    rarity: 5, img: "Jing Yuan.png" },
+      { id: "himeko",               name: "Himeko",                      element: "Fogo",       path: "Erudição",    rarity: 5, img: "Himeko.png" },
+      { id: "herta",                name: "Herta",                       element: "Gelo",       path: "Erudição",    rarity: 4, img: "Herta.png" },
+      { id: "serval",               name: "Serval",                      element: "Raio",       path: "Erudição",    rarity: 4, img: "Serval.png" },
+      { id: "qingque",              name: "Qingque",                     element: "Quântico",   path: "Erudição",    rarity: 4, img: "Qingque.png" },
 
       // Abundância
-      { id: 'lingsha', name: 'Lingsha', element: 'Fogo', path: 'Abundância', role: 'Sustentação', rarity: 5, img: 'Lingsha.png' },
-      { id: 'gallagher', name: 'Gallagher', element: 'Fogo', path: 'Abundância', role: 'Sustentação', rarity: 4, img: 'Gallagher.png' },
-      { id: 'huohuo', name: 'Huohuo', element: 'Vento', path: 'Abundância', role: 'Sustentação', rarity: 5, img: 'Huohuo.png' },
-      { id: 'lynx', name: 'Lynx', element: 'Quântico', path: 'Abundância', role: 'Sustentação', rarity: 4, img: 'Lynx.png' },
-      { id: 'luocha', name: 'Luocha', element: 'Imaginário', path: 'Abundância', role: 'Sustentação', rarity: 5, img: 'Luocha.png' },
-      { id: 'natasha', name: 'Natasha', element: 'Físico', path: 'Abundância', role: 'Sustentação', rarity: 4, img: 'Natasha.png' },
-      { id: 'bailu', name: 'Bailu', element: 'Raio', path: 'Abundância', role: 'Sustentação', rarity: 5, img: 'Bailu.png' },
+      { id: "lingsha",              name: "Lingsha",                     element: "Fogo",       path: "Abundância",  rarity: 5, img: "Lingsha.png" },
+      { id: "gallagher",            name: "Gallagher",                   element: "Fogo",       path: "Abundância",  rarity: 4, img: "Gallagher.png" },
+      { id: "huohuo",               name: "Huohuo",                      element: "Vento",      path: "Abundância",  rarity: 5, img: "Huohuo.png" },
+      { id: "lynx",                 name: "Lynx",                        element: "Quântico",   path: "Abundância",  rarity: 4, img: "Lynx.png" },
+      { id: "luocha",               name: "Luocha",                      element: "Imaginário", path: "Abundância",  rarity: 5, img: "Luocha.png" },
+      { id: "natasha",              name: "Natasha",                     element: "Físico",     path: "Abundância",  rarity: 4, img: "Natasha.png" },
+      { id: "bailu",                name: "Bailu",                       element: "Raio",       path: "Abundância",  rarity: 5, img: "Bailu.png" },
 
       // Caça
-      { id: 'ashveil', name: 'Ashveil', element: 'Raio', path: 'Caça', role: 'DPS', rarity: 5, img: 'Ashveil.png' },
-      { id: 'archer', name: 'Archer', element: 'Quântico', path: 'Caça', role: 'DPS', rarity: 5, img: 'Archer.png' },
-      { id: 'feixiao', name: 'Feixiao', element: 'Vento', path: 'Caça', role: 'DPS', rarity: 5, img: 'Feixiao.png' },
-      { id: 'moze', name: 'Moze', element: 'Raio', path: 'Caça', role: 'DPS', rarity: 4, img: 'Moze.png' },
-      { id: 'march-7th-caca', name: 'March 7th (Caça)', element: 'Imaginário', path: 'Caça', role: 'DPS', rarity: 4, img: 'March 7th (Caça).png' },
-      { id: 'boothill', name: 'Boothill', element: 'Físico', path: 'Caça', role: 'DPS', rarity: 5, img: 'Boothill.png' },
-      { id: 'dr-ratio', name: 'Dr. Ratio', element: 'Imaginário', path: 'Caça', role: 'DPS', rarity: 5, img: 'Dr. Ratio.png' },
-      { id: 'topaz-numby', name: 'Topaz & Numby', element: 'Fogo', path: 'Caça', role: 'DPS', rarity: 5, img: 'Topaz & Numby.png' },
-      { id: 'dan-heng', name: 'Dan Heng', element: 'Vento', path: 'Caça', role: 'DPS', rarity: 4, img: 'Dan Heng.png' },
-      { id: 'seele', name: 'Seele', element: 'Quântico', path: 'Caça', role: 'DPS', rarity: 5, img: 'Seele.png' },
-      { id: 'sushang', name: 'Sushang', element: 'Físico', path: 'Caça', role: 'DPS', rarity: 4, img: 'Sushang.png' },
-      { id: 'yanqing', name: 'Yanqing', element: 'Gelo', path: 'Caça', role: 'DPS', rarity: 4, img: 'Yanqing.png' },
+      { id: "ashveil",              name: "Ashveil",                     element: "Raio",       path: "Caça",        rarity: 5, img: "Ashveil.png" },
+      { id: "archer",               name: "Archer",                      element: "Quântico",   path: "Caça",        rarity: 5, img: "Archer.png" },
+      { id: "feixiao",              name: "Feixiao",                     element: "Vento",      path: "Caça",        rarity: 5, img: "Feixiao.png" },
+      { id: "moze",                 name: "Moze",                        element: "Raio",       path: "Caça",        rarity: 4, img: "Moze.png" },
+      { id: "march-7th-caca",       name: "March 7th (Caça)",            element: "Imaginário", path: "Caça",        rarity: 4, img: "March 7th (Caça).png" },
+      { id: "boothill",             name: "Boothill",                    element: "Físico",     path: "Caça",        rarity: 5, img: "Boothill.png" },
+      { id: "dr-ratio",             name: "Dr. Ratio",                   element: "Imaginário", path: "Caça",        rarity: 5, img: "Dr. Ratio.png" },
+      { id: "topaz-numby",          name: "Topaz & Numby",               element: "Fogo",       path: "Caça",        rarity: 5, img: "Topaz & Numby.png" },
+      { id: "dan-heng",             name: "Dan Heng",                    element: "Vento",      path: "Caça",        rarity: 4, img: "Dan Heng.png" },
+      { id: "seele",                name: "Seele",                       element: "Quântico",   path: "Caça",        rarity: 5, img: "Seele.png" },
+      { id: "sushang",              name: "Sushang",                     element: "Físico",     path: "Caça",        rarity: 4, img: "Sushang.png" },
+      { id: "yanqing",              name: "Yanqing",                     element: "Gelo",       path: "Caça",        rarity: 5, img: "Yanqing.png" },
 
       // Harmonia
-      { id: 'astra-yao', name: 'Astra Yao', element: 'Quântico', path: 'Harmonia', role: 'Suporte', rarity: 5, img: 'Astra Yao.png' },
-      { id: 'cerydra', name: 'Cerydra', element: 'Vento', path: 'Harmonia', role: 'Suporte', rarity: 5, img: 'Cerydra.png' },
-      { id: 'tribbie', name: 'Tribbie', element: 'Quântico', path: 'Harmonia', role: 'Suporte', rarity: 5, img: 'Tribbie.png' },
-      { id: 'sunday', name: 'Sunday', element: 'Imaginário', path: 'Harmonia', role: 'Suporte', rarity: 5, img: 'Sunday.png' },
-      { id: 'robin', name: 'Robin', element: 'Físico', path: 'Harmonia', role: 'Suporte', rarity: 5, img: 'Robin.png' },
-      { id: 'caelus-harmonia', name: 'Caelus (Harmonia)', element: 'Imaginário', path: 'Harmonia', role: 'Suporte', rarity: 5, img: 'Caelus (Harmonia).png' },
-      { id: 'sparkle', name: 'Sparkle', element: 'Quântico', path: 'Harmonia', role: 'Suporte', rarity: 5, img: 'Sparkle.png' },
-      { id: 'ruan-mei', name: 'Ruan Mei', element: 'Gelo', path: 'Harmonia', role: 'Suporte', rarity: 5, img: 'Ruan Mei.png' },
-      { id: 'hanya', name: 'Hanya', element: 'Físico', path: 'Harmonia', role: 'Suporte', rarity: 4, img: 'Hanya.png' },
-      { id: 'yukong', name: 'Yukong', element: 'Imaginário', path: 'Harmonia', role: 'Suporte', rarity: 4, img: 'Yukong.png' },
-      { id: 'asta', name: 'Asta', element: 'Fogo', path: 'Harmonia', role: 'Suporte', rarity: 4, img: 'Asta.png' },
-      { id: 'bronya', name: 'Bronya', element: 'Vento', path: 'Harmonia', role: 'Suporte', rarity: 5, img: 'Bronya.png' },
-      { id: 'tingyun', name: 'Tingyun', element: 'Raio', path: 'Harmonia', role: 'Suporte', rarity: 4, img: 'Tingyun.png' },
+      { id: "astra-yao",            name: "Astra Yao",                   element: "Quântico",   path: "Harmonia",    rarity: 5, img: "Astra Yao.png" },
+      { id: "cerydra",              name: "Cerydra",                     element: "Vento",      path: "Harmonia",    rarity: 5, img: "Cerydra.png" },
+      { id: "tribbie",              name: "Tribbie",                     element: "Quântico",   path: "Harmonia",    rarity: 5, img: "Tribbie.png" },
+      { id: "sunday",               name: "Sunday",                      element: "Imaginário", path: "Harmonia",    rarity: 5, img: "Sunday.png" },
+      { id: "robin",                name: "Robin",                       element: "Físico",     path: "Harmonia",    rarity: 5, img: "Robin.png" },
+      { id: "caelus-harmonia",      name: "Caelus (Harmonia)",           element: "Imaginário", path: "Harmonia",    rarity: 5, img: "Caelus (Harmonia).png" },
+      { id: "sparkle",              name: "Sparkle",                     element: "Quântico",   path: "Harmonia",    rarity: 5, img: "Sparkle.png" },
+      { id: "ruan-mei",             name: "Ruan Mei",                    element: "Gelo",       path: "Harmonia",    rarity: 5, img: "Ruan Mei.png" },
+      { id: "hanya",                name: "Hanya",                       element: "Físico",     path: "Harmonia",    rarity: 4, img: "Hanya.png" },
+      { id: "yukong",               name: "Yukong",                      element: "Imaginário", path: "Harmonia",    rarity: 4, img: "Yukong.png" },
+      { id: "asta",                 name: "Asta",                        element: "Fogo",       path: "Harmonia",    rarity: 4, img: "Asta.png" },
+      { id: "bronya",               name: "Bronya",                      element: "Vento",      path: "Harmonia",    rarity: 5, img: "Bronya.png" },
+      { id: "tingyun",              name: "Tingyun",                     element: "Raio",       path: "Harmonia",    rarity: 4, img: "Tingyun.png" },
 
       // Iniquidade
-      { id: 'mortenax-blade', name: 'Mortenax Blade', element: 'Fogo', path: 'Iniquidade', role: 'DPS', rarity: 5, img: 'Mortenax Blade.png' },
-      { id: 'the-dahlia', name: 'The Dahlia', element: 'Fogo', path: 'Iniquidade', role: 'Suporte', rarity: 5, img: 'The Dahlia.png' },
-      { id: 'hysilens', name: 'Hysilens', element: 'Físico', path: 'Iniquidade', role: 'DPS', rarity: 5, img: 'Hysilens.png' },
-      { id: 'cipher', name: 'Cipher', element: 'Quântico', path: 'Iniquidade', role: 'Suporte', rarity: 5, img: 'Cipher.png' },
-      { id: 'fugue', name: 'Fugue', element: 'Fogo', path: 'Iniquidade', role: 'Suporte', rarity: 5, img: 'Fugue.png' },
-      { id: 'jiaoqiu', name: 'Jiaoqiu', element: 'Fogo', path: 'Iniquidade', role: 'Suporte', rarity: 5, img: 'Jiaoqiu.png' },
-      { id: 'acheron', name: 'Acheron', element: 'Raio', path: 'Iniquidade', role: 'DPS', rarity: 5, img: 'Acheron.png' },
-      { id: 'black-swan', name: 'Black Swan', element: 'Vento', path: 'Iniquidade', role: 'DPS', rarity: 5, img: 'Black Swan.png' },
-      { id: 'guinaifen', name: 'Guinaifen', element: 'Fogo', path: 'Iniquidade', role: 'Suporte', rarity: 4, img: 'Guinaifen.png' },
-      { id: 'kafka', name: 'Kafka', element: 'Raio', path: 'Iniquidade', role: 'DPS', rarity: 5, img: 'Kafka.png' },
-      { id: 'luka', name: 'Luka', element: 'Físico', path: 'Iniquidade', role: 'DPS', rarity: 4, img: 'Luka.png' },
-      { id: 'silver-wolf', name: 'Silver Wolf', element: 'Quântico', path: 'Iniquidade', role: 'Suporte', rarity: 5, img: 'Silver Wolf.png' },
-      { id: 'welt', name: 'Welt', element: 'Imaginário', path: 'Iniquidade', role: 'Suporte', rarity: 5, img: 'Welt.png' },
-      { id: 'pela', name: 'Pela', element: 'Gelo', path: 'Iniquidade', role: 'Suporte', rarity: 4, img: 'Pela.png' },
-      { id: 'sampo', name: 'Sampo', element: 'Vento', path: 'Iniquidade', role: 'DPS', rarity: 4, img: 'Sampo.png' },
+      { id: "mortenax-blade",       name: "Mortenax Blade",              element: "Fogo",       path: "Iniquidade",  rarity: 5, img: "Mortenax Blade.png" },
+      { id: "the-dahlia",           name: "The Dahlia",                  element: "Fogo",       path: "Iniquidade",  rarity: 5, img: "The Dahlia.png" },
+      { id: "hysilens",             name: "Hysilens",                    element: "Físico",     path: "Iniquidade",  rarity: 5, img: "Hysilens.png" },
+      { id: "cipher",               name: "Cipher",                      element: "Quântico",   path: "Iniquidade",  rarity: 5, img: "Cipher.png" },
+      { id: "fugue",                name: "Fugue",                       element: "Fogo",       path: "Iniquidade",  rarity: 5, img: "Fugue.png" },
+      { id: "jiaoqiu",              name: "Jiaoqiu",                     element: "Fogo",       path: "Iniquidade",  rarity: 5, img: "Jiaoqiu.png" },
+      { id: "acheron",              name: "Acheron",                     element: "Raio",       path: "Iniquidade",  rarity: 5, img: "Acheron.png" },
+      { id: "black-swan",           name: "Black Swan",                  element: "Vento",      path: "Iniquidade",  rarity: 5, img: "Black Swan.png" },
+      { id: "guinaifen",            name: "Guinaifen",                   element: "Fogo",       path: "Iniquidade",  rarity: 4, img: "Guinaifen.png" },
+      { id: "kafka",                name: "Kafka",                       element: "Raio",       path: "Iniquidade",  rarity: 5, img: "Kafka.png" },
+      { id: "luka",                 name: "Luka",                        element: "Físico",     path: "Iniquidade",  rarity: 4, img: "Luka.png" },
+      { id: "silver-wolf",          name: "Silver Wolf",                 element: "Quântico",   path: "Iniquidade",  rarity: 5, img: "Silver Wolf.png" },
+      { id: "welt",                 name: "Welt",                        element: "Imaginário", path: "Iniquidade",  rarity: 5, img: "Welt.png" },
+      { id: "pela",                 name: "Pela",                        element: "Gelo",       path: "Iniquidade",  rarity: 4, img: "Pela.png" },
+      { id: "sampo",                name: "Sampo",                       element: "Vento",      path: "Iniquidade",  rarity: 4, img: "Sampo.png" },
 
       // Destruição
-      { id: 'ellen', name: 'Ellen', element: 'Gelo', path: 'Destruição', role: 'DPS', rarity: 5, img: 'Ellen.png' },
-      { id: 'gilgamesh', name: 'Gilgamesh', element: 'Raio', path: 'Destruição', role: 'DPS', rarity: 5, img: 'Gilgamesh.png' },
-      { id: 'saber', name: 'Saber', element: 'Vento', path: 'Destruição', role: 'DPS', rarity: 5, img: 'Saber.png' },
-      { id: 'phainon', name: 'Phainon', element: 'Físico', path: 'Destruição', role: 'DPS', rarity: 5, img: 'Phainon.png' },
-      { id: 'mydei', name: 'Mydei', element: 'Imaginário', path: 'Destruição', role: 'DPS', rarity: 5, img: 'Mydei.png' },
-      { id: 'yunli', name: 'Yunli', element: 'Físico', path: 'Destruição', role: 'DPS', rarity: 5, img: 'Yunli.png' },
-      { id: 'firefly', name: 'Firefly', element: 'Fogo', path: 'Destruição', role: 'DPS', rarity: 5, img: 'Firefly.png' },
-      { id: 'misha', name: 'Misha', element: 'Gelo', path: 'Destruição', role: 'DPS', rarity: 4, img: 'Misha.png' },
-      { id: 'xueyi', name: 'Xueyi', element: 'Quântico', path: 'Destruição', role: 'DPS', rarity: 4, img: 'Xueyi.png' },
-      { id: 'jingliu', name: 'Jingliu', element: 'Gelo', path: 'Destruição', role: 'DPS', rarity: 5, img: 'Jingliu.png' },
-      { id: 'dan-heng-il', name: 'Dan Heng • Imbibitor Lunae', element: 'Imaginário', path: 'Destruição', role: 'DPS', rarity: 5, img: 'Dan Heng • Imbibitor Lunae.png' },
-      { id: 'blade', name: 'Blade', element: 'Vento', path: 'Destruição', role: 'DPS', rarity: 5, img: 'Blade.png' },
-      { id: 'arlan', name: 'Arlan', element: 'Raio', path: 'Destruição', role: 'DPS', rarity: 4, img: 'Arlan.png' },
-      { id: 'clara', name: 'Clara', element: 'Físico', path: 'Destruição', role: 'DPS', rarity: 5, img: 'Clara.png' },
-      { id: 'hook', name: 'Hook', element: 'Fogo', path: 'Destruição', role: 'DPS', rarity: 4, img: 'Hook.png' },
-      { id: 'caelus-destruicao', name: 'Caelus (Destruição)', element: 'Físico', path: 'Destruição', role: 'DPS', rarity: 5, img: 'Caelus (Destruição).png' },
+      { id: "ellen",                name: "Ellen",                       element: "Gelo",       path: "Destruição",  rarity: 5, img: "Ellen.png" },
+      { id: "gilgamesh",            name: "Gilgamesh",                   element: "Raio",       path: "Destruição",  rarity: 5, img: "Gilgamesh.png" },
+      { id: "saber",                name: "Saber",                       element: "Vento",      path: "Destruição",  rarity: 5, img: "Saber.png" },
+      { id: "phainon",              name: "Phainon",                     element: "Físico",     path: "Destruição",  rarity: 5, img: "Phainon.png" },
+      { id: "mydei",                name: "Mydei",                       element: "Imaginário", path: "Destruição",  rarity: 5, img: "Mydei.png" },
+      { id: "yunli",                name: "Yunli",                       element: "Físico",     path: "Destruição",  rarity: 5, img: "Yunli.png" },
+      { id: "firefly",              name: "Firefly",                     element: "Fogo",       path: "Destruição",  rarity: 5, img: "Firefly.png" },
+      { id: "misha",                name: "Misha",                       element: "Gelo",       path: "Destruição",  rarity: 4, img: "Misha.png" },
+      { id: "xueyi",                name: "Xueyi",                       element: "Quântico",   path: "Destruição",  rarity: 4, img: "Xueyi.png" },
+      { id: "jingliu",              name: "Jingliu",                     element: "Gelo",       path: "Destruição",  rarity: 5, img: "Jingliu.png" },
+      { id: "dan-heng-il",          name: "Dan Heng • Imbibitor Lunae",  element: "Imaginário", path: "Destruição",  rarity: 5, img: "Dan Heng • Imbibitor Lunae.png" },
+      { id: "blade",                name: "Blade",                       element: "Vento",      path: "Destruição",  rarity: 5, img: "Blade.png" },
+      { id: "arlan",                name: "Arlan",                       element: "Raio",       path: "Destruição",  rarity: 4, img: "Arlan.png" },
+      { id: "clara",                name: "Clara",                       element: "Físico",     path: "Destruição",  rarity: 5, img: "Clara.png" },
+      { id: "hook",                 name: "Hook",                        element: "Fogo",       path: "Destruição",  rarity: 4, img: "Hook.png" },
+      { id: "caelus-destruicao",    name: "Caelus (Destruição)",         element: "Físico",     path: "Destruição",  rarity: 5, img: "Caelus (Destruição).png" },
 
       // Recordação
-      { id: 'robin-summeretto', name: 'Robin • Summeretto', element: 'Vento', path: 'Recordação', role: 'Suporte', rarity: 5, img: 'Robin • Summeretto.png' },
-      { id: 'cyrene', name: 'Cyrene', element: 'Gelo', path: 'Recordação', role: 'Suporte', rarity: 5, img: 'Cyrene.png' },
-      { id: 'evernight', name: 'Evernight', element: 'Gelo', path: 'Recordação', role: 'Suporte', rarity: 5, img: 'Evernight.png' },
-      { id: 'hyacine', name: 'Hyacine', element: 'Vento', path: 'Recordação', role: 'Sustentação', rarity: 5, img: 'Hyacine.png' },
-      { id: 'castorice', name: 'Castorice', element: 'Quântico', path: 'Recordação', role: 'DPS', rarity: 5, img: 'Castorice.png' },
-      { id: 'aglaea', name: 'Aglaea', element: 'Raio', path: 'Recordação', role: 'DPS', rarity: 5, img: 'Aglaea.png' },
-      { id: 'caelus-recordacao', name: 'Caelus (Recordação)', element: 'Gelo', path: 'Recordação', role: 'Suporte', rarity: 5, img: 'Caelus (Recordação).png' },
+      { id: "robin-summeretto",     name: "Robin • Summeretto",          element: "Vento",      path: "Recordação",  rarity: 5, img: "Robin • Summeretto.png" },
+      { id: "cyrene",               name: "Cyrene",                      element: "Gelo",       path: "Recordação",  rarity: 5, img: "Cyrene.png" },
+      { id: "evernight",            name: "Evernight",                   element: "Gelo",       path: "Recordação",  rarity: 5, img: "Evernight.png" },
+      { id: "hyacine",              name: "Hyacine",                     element: "Vento",      path: "Recordação",  rarity: 5, img: "Hyacine.png" },
+      { id: "castorice",            name: "Castorice",                   element: "Quântico",   path: "Recordação",  rarity: 5, img: "Castorice.png" },
+      { id: "aglaea",               name: "Aglaea",                      element: "Raio",       path: "Recordação",  rarity: 5, img: "Aglaea.png" },
+      { id: "caelus-recordacao",    name: "Caelus (Recordação)",         element: "Gelo",       path: "Recordação",  rarity: 5, img: "Caelus (Recordação).png" },
 
       // Euforia
-      { id: 'aeon-aha', name: 'Aeon ★ Aha', element: 'Quântico', path: 'Euforia', role: 'Suporte', rarity: 5, img: 'Aeon ★ Aha.png' },
-      { id: 'pearl', name: 'Pearl', element: 'Gelo', path: 'Euforia', role: 'Suporte', rarity: 5, img: 'Pearl.png' },
-      { id: 'aventurine-waveflair', name: 'Aventurine • Waveflair', element: 'Quântico', path: 'Euforia', role: 'Sustentação', rarity: 5, img: 'Aventurine • Waveflair.png' },
-      { id: 'evanescia', name: 'Evanescia', element: 'Físico', path: 'Euforia', role: 'DPS', rarity: 5, img: 'Evanescia.png' },
-      { id: 'silver-wolf-lv999', name: 'Silver Wolf LV.999', element: 'Imaginário', path: 'Euforia', role: 'Suporte', rarity: 5, img: 'Silver Wolf LV.999.png' },
-      { id: 'silver-wolf-lv999-1', name: 'Silver Wolf LV.999-1', element: 'Imaginário', path: 'Euforia', role: 'Suporte', rarity: 5, img: 'Silver Wolf LV.999-1.png' },
-      { id: 'caelus-euforia', name: 'Caelus (Euforia)', element: 'Raio', path: 'Euforia', role: 'Suporte', rarity: 5, img: 'Caelus (Euforia).png' },
-      { id: 'sparxie', name: 'Sparxie', element: 'Fogo', path: 'Euforia', role: 'Suporte', rarity: 5, img: 'Sparxie.png' },
-      { id: 'yao-guang', name: 'Yao Guang', element: 'Quântico', path: 'Euforia', role: 'Suporte', rarity: 5, img: 'Yao Guang.png' },
-      { id: 'welt-1', name: 'Welt-1', element: 'Imaginário', path: 'Euforia', role: 'Suporte', rarity: 5, img: 'Welt-1.png' }
+      { id: "aeon-aha",             name: "Aeon ★ Aha",                  element: "Quântico",   path: "Euforia",     rarity: 5, img: "Aeon ★ Aha.png" },
+      { id: "pearl",                name: "Pearl",                       element: "Gelo",       path: "Euforia",     rarity: 5, img: "Pearl.png" },
+      { id: "aventurine-waveflair", name: "Aventurine • Waveflair",      element: "Quântico",   path: "Euforia",     rarity: 5, img: "Aventurine • Waveflair.png" },
+      { id: "evanescia",            name: "Evanescia",                   element: "Físico",     path: "Euforia",     rarity: 5, img: "Evanescia.png" },
+      { id: "silver-wolf-lv999",    name: "Silver Wolf LV.999",          element: "Imaginário", path: "Euforia",     rarity: 5, img: "Silver Wolf LV.999.png" },
+      { id: "caelus-euforia",       name: "Caelus (Euforia)",            element: "Raio",       path: "Euforia",     rarity: 5, img: "Caelus (Euforia).png" },
+      { id: "sparxie",              name: "Sparxie",                     element: "Fogo",       path: "Euforia",     rarity: 5, img: "Sparxie.png" },
+      { id: "yao-guang",            name: "Yao Guang",                   element: "Físico",     path: "Euforia",     rarity: 5, img: "Yao Guang.png" }
     ];
 
+    const CHAR_MAP = Object.fromEntries(CHARACTERS.map(c => [c.id, c]));
+
     // =========================================================================
-    // 4. ESTADO GLOBAL & PERSISTÊNCIA
+    // 5. STATE & PERSISTENCE
     // =========================================================================
-    const STORAGE_KEY = 'mimzy_hsr_planner_v1';
-    const charMap = new Map(CHARACTERS.map(c => [c.id, c]));
+    const STORAGE_KEY = "mimzy_hsr_planner_v3";
 
-    const state = {
-      bossTeams: {},      // bossId -> [charId, ...]
-      friendId: null,     // 1 personagem de amigo
-      borrowedIds: []     // personagens que ganharam tag EMPRESTADO permanentemente ao ir p/ chefe
-    };
-    BOSSES.forEach(b => { state.bossTeams[b.id] = []; });
-
-    let activeElement = 'Todos';
-    let activePath = 'Todos';
-    let activeRole = 'Todos';
-    let borrowModeEnabled = false;
-    let visibleBankIds = new Set();
-
-    function isCharBanned(char) {
-      if (!char) return false;
-      if (SEASON_CONFIG.exceptions.includes(char.id)) return false;
-      return char.path === SEASON_CONFIG.bannedPath || char.element === SEASON_CONFIG.bannedElement;
-    }
-
-    function isCharBuffed(charId) {
-      return SEASON_CONFIG.buffedIds.includes(charId);
-    }
-
-    function isCharTrial(charId) {
-      return SEASON_CONFIG.trialIds.includes(charId);
-    }
-
-    function isCharFriend(charId) {
-      return state.friendId === charId;
-    }
-
-    function isCharBorrowedPermanent(charId) {
-      return state.borrowedIds.includes(charId);
-    }
-
-    let toastTimer = null;
-    function showToast(msg, type = 'info') {
-      const el = document.getElementById('toast');
-      const map = {
-        info: 'bg-slate-900 border-sky-500/60 text-sky-200',
-        success: 'bg-emerald-950 border-emerald-500/60 text-emerald-200',
-        warn: 'bg-amber-950 border-amber-500/60 text-amber-200',
-        error: 'bg-red-950 border-red-500/60 text-red-200'
+    function createEmptyState() {
+      const bosses = {};
+      BOSSES.forEach(b => { bosses[b.id] = []; });
+      return {
+        bosses,             // { bossId: [charId, ...] }
+        borrowedAssigned: {}, // { charId: true } -> keeps EMPRESTADO tag while inside a boss
+        borrowedMode: false
       };
-      el.className = `fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold border transition-all duration-200 max-w-sm ${map[type] || map.info}`;
-      el.textContent = msg;
-      el.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    let state = loadState();
+    let filterElement = "Todos";
+    let filterPath = "Todos";
+    let searchTerm = "";
+    let sortableInstances = [];
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createEmptyState();
+        const parsed = JSON.parse(raw);
+        const base = createEmptyState();
+        if (parsed && parsed.bosses) {
+          BOSSES.forEach(b => {
+            if (Array.isArray(parsed.bosses[b.id])) {
+              base.bosses[b.id] = parsed.bosses[b.id].filter(id => CHAR_MAP[id]).slice(0, b.maxSlots);
+            }
+          });
+        }
+        if (parsed && parsed.borrowedAssigned && typeof parsed.borrowedAssigned === "object") {
+          base.borrowedAssigned = parsed.borrowedAssigned;
+        }
+        base.borrowedMode = Boolean(parsed && parsed.borrowedMode);
+        return base;
+      } catch {
+        return createEmptyState();
+      }
     }
 
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        document.getElementById('saveStatusBadge').textContent = '● Salvo automaticamente';
-      } catch (err) {
-        console.warn('Falha ao salvar no localStorage:', err);
+      } catch (e) {
+        console.warn("Falha ao salvar no localStorage:", e);
       }
     }
 
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') {
-          BOSSES.forEach(b => {
-            const arr = Array.isArray(parsed.bossTeams?.[b.id]) ? parsed.bossTeams[b.id] : [];
-            state.bossTeams[b.id] = arr.filter(id => charMap.has(id) && !isCharBanned(charMap.get(id))).slice(0, 4);
-          });
-          state.friendId = parsed.friendId && charMap.has(parsed.friendId) ? parsed.friendId : null;
-          state.borrowedIds = Array.isArray(parsed.borrowedIds)
-            ? parsed.borrowedIds.filter(id => charMap.has(id))
-            : [];
-        }
-      } catch (err) {
-        console.warn('Falha ao carregar estado:', err);
-      }
+    function getAssignedSet() {
+      const set = new Set();
+      Object.values(state.bosses).forEach(list => list.forEach(id => set.add(id)));
+      return set;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove("opacity-0");
+      el.classList.add("opacity-100");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        el.classList.remove("opacity-100");
+        el.classList.add("opacity-0");
+      }, 2200);
     }
 
     // =========================================================================
-    // 5. COMPONENTES DE CARD
+    // 6. RENDER HELPERS (Tags positioned cleanly without covering face - Item 3)
     // =========================================================================
-    function getInitials(name) {
-      const parts = name.replace(/[•★()]/g, ' ').trim().split(/\s+/).filter(Boolean);
-      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-      return (parts[0][0] + parts[1][0]).toUpperCase();
-    }
-
-    function createCharCard(char, options = {}) {
-      const { context = 'bank', bossId = null } = options;
+    function buildTagsHtml(char, location) {
+      const tags = [];
       const banned = isCharBanned(char);
-      const buffed = isCharBuffed(char.id);
-      const trial = isCharTrial(char.id);
-      const friend = isCharFriend(char.id);
-      const borrowedPermanent = isCharBorrowedPermanent(char.id);
-      const borrowedTemp = (context === 'bank' && borrowModeEnabled && visibleBankIds.has(char.id));
-      const borrowed = borrowedPermanent || borrowedTemp;
+      const isBuffed = SEASONAL_BUFFED.has(char.id);
+      const isTrial = SEASONAL_TRIAL.has(char.id);
+      const isBorrowed = location === "boss"
+        ? Boolean(state.borrowedAssigned[char.id])
+        : Boolean(state.borrowedMode);
 
-      const elemMeta = ELEMENTS[char.element] || ELEMENTS['Imaginário'];
-      const rarityClass = char.rarity === 5 ? 'rarity-5' : 'rarity-4';
+      if (banned) {
+        tags.push(`<span class="px-1.5 py-[1px] rounded text-[8.5px] font-black uppercase tracking-wide bg-red-600 text-white leading-tight">Banido</span>`);
+      }
+      if (isBuffed) {
+        tags.push(`<span class="px-1.5 py-[1px] rounded text-[8.5px] font-black uppercase tracking-wide bg-amber-400 text-slate-950 leading-tight">Buffada</span>`);
+      }
+      if (isTrial) {
+        tags.push(`<span class="px-1.5 py-[1px] rounded text-[8.5px] font-black uppercase tracking-wide bg-sky-400 text-slate-950 leading-tight">Teste</span>`);
+      }
+      if (isBorrowed) {
+        tags.push(`<span class="px-1.5 py-[1px] rounded text-[8.5px] font-black uppercase tracking-wide bg-teal-400 text-slate-950 leading-tight">Emprestado</span>`);
+      }
 
-      const card = document.createElement('div');
-      card.className = `char-card ${rarityClass} ${banned ? 'is-banned' : ''} w-[80px] sm:w-[86px] rounded-xl border p-1.5 pt-3 flex flex-col items-center gap-1 shadow-sm`;
+      if (!tags.length) return "";
+      return `<div class="flex flex-wrap justify-center gap-1 mt-1 px-0.5">${tags.join("")}</div>`;
+    }
+
+    function createCharCard(char, location, bossId = null) {
+      const banned = isCharBanned(char);
+      const elemMeta = ELEMENT_COLORS[char.element] || ELEMENT_COLORS["Físico"];
+      const rarityBorder = char.rarity === 5 ? "border-amber-500/45" : "border-purple-400/40";
+      const safeSrc = encodeURI(char.img);
+
+      const card = document.createElement("div");
       card.dataset.charId = char.id;
-      card.dataset.context = context;
-      if (bossId) card.dataset.bossId = bossId;
+      card.dataset.banned = banned ? "1" : "0";
+      card.className = `char-card flex flex-col items-center p-1.5 rounded-xl border bg-slate-950/90 ${rarityBorder} ${banned ? "is-banned" : "cursor-grab active:cursor-grabbing hover:border-amber-400/80"}`;
 
-      const badges = [];
-      if (banned) badges.push(`<span class="status-pill pill-ban">Banido</span>`);
-      if (buffed) badges.push(`<span class="status-pill pill-buff">Buffada</span>`);
-      if (trial)  badges.push(`<span class="status-pill pill-trial">Teste</span>`);
-      if (friend) badges.push(`<span class="status-pill pill-friend">Amigo</span>`);
-      if (borrowed) badges.push(`<span class="status-pill pill-borrow">Emprestado</span>`);
-
-      const imgSrc = char.img ? encodeURI(char.img) : '';
-      const fallbackHtml = `<div class="w-full h-full rounded-lg bg-gradient-to-br ${elemMeta.bg} flex items-center justify-center text-white font-black text-xs tracking-tight">${getInitials(char.name)}</div>`;
+      const removeBtn = location === "boss" && bossId
+        ? `<button type="button" data-remove-char="${char.id}" data-remove-boss="${bossId}" title="Devolver ao banco"
+             class="absolute -top-1.5 -right-1.5 z-10 w-5 h-5 rounded-full bg-slate-900 hover:bg-red-600 text-slate-300 hover:text-white border border-slate-600 flex items-center justify-center text-[10px] font-bold shadow transition">×</button>`
+        : "";
 
       card.innerHTML = `
-        <div class="status-badges">${badges.join('')}</div>
-        <button type="button" title="Remover do chefe" class="char-remove-btn absolute -top-1.5 -right-1.5 z-20 w-5 h-5 rounded-full bg-red-600 hover:bg-red-500 text-white text-[10px] font-black flex items-center justify-center shadow-md border border-slate-950">×</button>
-        <div class="relative w-12 h-12 rounded-lg overflow-hidden border border-white/15 shrink-0">
-          ${imgSrc ? `<img src="${imgSrc}" alt="${char.name}" class="w-full h-full object-cover rounded-lg pointer-events-none" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" /><div class="hidden w-full h-full">${fallbackHtml}</div>` : fallbackHtml}
-          <span title="${char.element} • ${char.path}" style="background:${elemMeta.color}" class="absolute bottom-0.5 right-0.5 w-2.5 h-2.5 rounded-full border border-slate-950"></span>
+        ${removeBtn}
+        <div class="relative w-14 h-14 sm:w-16 sm:h-16 rounded-lg overflow-hidden bg-slate-900 shrink-0">
+          <img src="${safeSrc}" alt="${char.name}" loading="lazy"
+               class="w-full h-full object-cover object-top pointer-events-none"
+               onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+          <div style="display:none; background:${elemMeta.bg}; color:${elemMeta.text};"
+               class="w-full h-full items-center justify-center font-black text-xs">
+            ${char.name.slice(0, 2).toUpperCase()}
+          </div>
+          <span title="${char.element}"
+                style="background:${elemMeta.dot};"
+                class="absolute bottom-1 right-1 w-2.5 h-2.5 rounded-full ring-2 ring-slate-950"></span>
         </div>
-        <span class="text-[9.5px] font-bold text-slate-100 text-center leading-tight line-clamp-2 w-full">${char.name}</span>
-        <span class="text-[8px] font-semibold text-slate-400 truncate w-full text-center">${char.path}</span>
+        ${buildTagsHtml(char, location)}
+        <div class="mt-1 text-[10px] font-bold text-slate-100 text-center leading-tight line-clamp-2 w-full">
+          ${char.name}
+        </div>
+        <div class="text-[9px] text-slate-400 text-center leading-tight mt-0.5 truncate w-full">
+          ${char.path}
+        </div>
       `;
-
-      if (context === 'boss' && bossId) {
-        card.querySelector('.char-remove-btn').addEventListener('click', (e) => {
-          e.stopPropagation();
-          state.bossTeams[bossId] = state.bossTeams[bossId].filter(id => id !== char.id);
-          saveState();
-          renderAll();
-          showToast(`${char.name} removido do chefe.`, 'info');
-        });
-      }
-
-      if (context === 'friend-slot') {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'mt-1 px-2 py-0.5 rounded bg-red-900/80 hover:bg-red-800 text-[9px] font-bold text-red-100';
-        btn.textContent = 'Remover';
-        btn.addEventListener('click', () => {
-          state.friendId = null;
-          saveState();
-          renderAll();
-        });
-        card.appendChild(btn);
-      }
 
       return card;
     }
 
     // =========================================================================
-    // 6. RENDERIZAÇÃO DE CHEFES, FILTROS, BANCO E RESUMOS
+    // 7. RENDER FILTERS, BOSSES & BANK
     // =========================================================================
+    function renderFilters() {
+      const elemWrap = document.getElementById("filter-elements");
+      const pathWrap = document.getElementById("filter-paths");
+
+      elemWrap.innerHTML = ELEMENTS.map(el => `
+        <button type="button" data-filter-element="${el}"
+          class="filter-pill px-2 py-0.5 rounded-md text-[10px] font-semibold border border-slate-700 bg-slate-950/70 text-slate-300 hover:border-slate-500 transition ${filterElement === el ? "active" : ""}">
+          ${el}
+        </button>
+      `).join("");
+
+      pathWrap.innerHTML = PATHS.map(p => `
+        <button type="button" data-filter-path="${p}"
+          class="filter-pill px-2 py-0.5 rounded-md text-[10px] font-semibold border border-slate-700 bg-slate-950/70 text-slate-300 hover:border-slate-500 transition ${filterPath === p ? "active" : ""}">
+          ${p}
+        </button>
+      `).join("");
+    }
+
     function renderBosses() {
-      const grid = document.getElementById('bossGrid');
-      grid.innerHTML = '';
+      const grid = document.getElementById("bosses-grid");
+      grid.innerHTML = "";
 
       BOSSES.forEach(boss => {
-        const team = state.bossTeams[boss.id] || [];
+        const list = state.bosses[boss.id] || [];
+        const card = document.createElement("div");
+        card.className = "rounded-2xl border border-slate-800 bg-slate-900/75 p-3 flex flex-col gap-2.5 shadow-md";
+
         const weaknessesHtml = boss.weaknesses.map(w => {
-          const meta = ELEMENTS[w] || ELEMENTS['Imaginário'];
-          return `<span class="inline-flex items-center gap-1 text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-slate-900/90 border border-slate-700 text-slate-200"><span class="w-2 h-2 rounded-full" style="background:${meta.color}"></span>${w}</span>`;
-        }).join('');
+          const meta = ELEMENT_COLORS[w] || ELEMENT_COLORS["Físico"];
+          return `<span style="background:${meta.bg}; color:${meta.text}; border-color:${meta.border};"
+                        class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[9.5px] font-bold">
+                    <span style="background:${meta.dot};" class="w-1.5 h-1.5 rounded-full"></span>${w}
+                  </span>`;
+        }).join("");
 
         const tagsHtml = boss.tags.map(t =>
-          `<span class="text-[9.5px] font-semibold px-2 py-0.5 rounded-md bg-sky-950/70 text-sky-300 border border-sky-500/25">${t}</span>`
-        ).join('');
+          `<span class="px-1.5 py-0.5 rounded-md bg-slate-800 text-sky-300 border border-slate-700 text-[9.5px] font-semibold">${t}</span>`
+        ).join("");
 
-        const card = document.createElement('div');
-        card.className = 'glass-panel rounded-2xl p-3.5 flex flex-col gap-3 border border-slate-800/90';
         card.innerHTML = `
-          <div class="flex items-start gap-3">
-            <div class="w-14 h-14 rounded-xl overflow-hidden border border-slate-700 bg-slate-950 shrink-0 flex items-center justify-center">
-              <img src="${encodeURI(boss.img)}" alt="${boss.name}" class="w-full h-full object-cover" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
-              <span class="hidden text-xs font-black text-amber-300">${getInitials(boss.name)}</span>
-            </div>
+          <div class="flex items-start gap-2.5">
+            <img src="${encodeURI(boss.img)}" alt="${boss.name}"
+                 class="w-12 h-12 rounded-xl object-cover border border-slate-700 bg-slate-950 shrink-0" />
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between gap-2">
-                <h3 class="text-sm font-black text-white truncate">
-                  ${boss.name} <span class="text-amber-400 text-xs">${boss.stars}</span>
-                </h3>
-                <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-slate-800 text-amber-300 shrink-0">${team.length}/4</span>
+                <h3 class="text-sm font-extrabold text-white truncate">${boss.name}</h3>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${list.length >= boss.maxSlots ? "bg-amber-500/20 text-amber-300 border border-amber-500/40" : "bg-slate-800 text-slate-300 border border-slate-700"}">
+                  ${list.length}/${boss.maxSlots}
+                </span>
               </div>
               <div class="flex flex-wrap gap-1 mt-1">${tagsHtml}</div>
-              <div class="flex flex-wrap gap-1 mt-1.5">${weaknessesHtml}</div>
+              <div class="flex flex-wrap gap-1 mt-1">${weaknessesHtml}</div>
             </div>
           </div>
-
-          <div id="boss-zone-${boss.id}" data-boss-id="${boss.id}" data-limit="4"
-            class="drop-zone boss-drop-zone rounded-xl border border-dashed border-slate-600/65 bg-slate-950/55 p-2 min-h-[116px] flex flex-wrap gap-2 content-start">
+          <div data-boss-id="${boss.id}"
+               class="boss-dropzone min-h-[118px] p-2 rounded-xl border border-dashed border-slate-700 bg-slate-950/60 grid grid-cols-4 gap-2 content-start transition">
           </div>
         `;
 
-        const zone = card.querySelector(`#boss-zone-${boss.id}`);
-        team.forEach(charId => {
-          const ch = charMap.get(charId);
-          if (ch) zone.appendChild(createCharCard(ch, { context: 'boss', bossId: boss.id }));
+        const zone = card.querySelector(".boss-dropzone");
+        list.forEach(charId => {
+          const char = CHAR_MAP[charId];
+          if (char) zone.appendChild(createCharCard(char, "boss", boss.id));
         });
 
         grid.appendChild(card);
       });
     }
 
-    function renderFilters() {
-      const elemContainer = document.getElementById('elementFilters');
-      elemContainer.innerHTML = '';
-      ['Todos', ...Object.keys(ELEMENTS)].forEach(el => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `filter-chip elem-chip ${activeElement === el ? 'active' : ''} px-2 py-1 rounded-lg text-[10px] font-bold border border-slate-700 bg-slate-900 text-slate-300`;
-        btn.textContent = el;
-        btn.addEventListener('click', () => {
-          activeElement = el;
-          renderAll();
-        });
-        elemContainer.appendChild(btn);
-      });
-
-      const pathContainer = document.getElementById('pathFilters');
-      pathContainer.innerHTML = '';
-      ['Todos', ...PATHS].forEach(p => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `filter-chip path-chip ${activePath === p ? 'active' : ''} px-2 py-1 rounded-lg text-[10px] font-bold border border-slate-700 bg-slate-900 text-slate-300`;
-        btn.textContent = p;
-        btn.addEventListener('click', () => {
-          activePath = p;
-          renderAll();
-        });
-        pathContainer.appendChild(btn);
-      });
-    }
-
     function renderBank() {
-      const bank = document.getElementById('zone-bank');
-      const term = (document.getElementById('searchChar').value || '').trim().toLowerCase();
+      const bankList = document.getElementById("bank-list");
+      const assigned = getAssignedSet();
+      const term = searchTerm.trim().toLowerCase();
 
-      const filtered = CHARACTERS.filter(ch => {
-        const matchName = ch.name.toLowerCase().includes(term);
-        const matchElem = activeElement === 'Todos' || ch.element === activeElement;
-        const matchPath = activePath === 'Todos' || ch.path === activePath;
-        const matchRole = activeRole === 'Todos' || ch.role === activeRole;
-        return matchName && matchElem && matchPath && matchRole;
+      // Item 6: Once dragged into ANY boss, character disappears from bank!
+      const available = CHARACTERS.filter(char => {
+        if (assigned.has(char.id)) return false;
+        if (filterElement !== "Todos" && char.element !== filterElement) return false;
+        if (filterPath !== "Todos" && char.path !== filterPath) return false;
+        if (term && !char.name.toLowerCase().includes(term)) return false;
+        return true;
       });
 
-      visibleBankIds = new Set(filtered.map(c => c.id));
-      bank.innerHTML = '';
-      filtered.forEach(ch => bank.appendChild(createCharCard(ch, { context: 'bank' })));
-      document.getElementById('count-zone-bank').textContent = filtered.length;
-    }
+      document.getElementById("bank-count").textContent = available.length;
+      document.getElementById("summary-counts").innerHTML =
+        `Alocados: <strong class="text-amber-300">${assigned.size}</strong>`;
 
-    function renderSummariesAndFriendTab() {
-      const bannedChars = CHARACTERS.filter(isCharBanned);
-      const buffedChars = CHARACTERS.filter(c => isCharBuffed(c.id));
-      const trialChars  = CHARACTERS.filter(c => isCharTrial(c.id));
-
-      const bannedEl = document.getElementById('summaryBannedList');
-      const buffedEl = document.getElementById('summaryBuffedList');
-      const trialEl  = document.getElementById('summaryTrialList');
-      const friendSummaryEl = document.getElementById('summaryFriendList');
-
-      bannedEl.innerHTML = '';
-      bannedChars.forEach(c => bannedEl.appendChild(createCharCard(c, { context: 'summary' })));
-
-      buffedEl.innerHTML = '';
-      buffedChars.forEach(c => buffedEl.appendChild(createCharCard(c, { context: 'summary' })));
-
-      trialEl.innerHTML = '';
-      trialChars.forEach(c => trialEl.appendChild(createCharCard(c, { context: 'summary' })));
-
-      friendSummaryEl.innerHTML = '';
-      const friendSlotZone = document.getElementById('zone-amigo');
-      Array.from(friendSlotZone.querySelectorAll('.char-card')).forEach(n => n.remove());
-
-      if (state.friendId && charMap.has(state.friendId)) {
-        const fChar = charMap.get(state.friendId);
-        friendSummaryEl.appendChild(createCharCard(fChar, { context: 'summary' }));
-        friendSlotZone.appendChild(createCharCard(fChar, { context: 'friend-slot' }));
-        document.getElementById('badge-tab-amigo').textContent = '1/1';
-        document.getElementById('badge-friend-slot').textContent = '1/1';
-      } else {
-        friendSummaryEl.innerHTML = `<span class="text-xs text-slate-500 italic">Nenhum selecionado</span>`;
-        document.getElementById('badge-tab-amigo').textContent = '0/1';
-        document.getElementById('badge-friend-slot').textContent = '0/1';
+      bankList.innerHTML = "";
+      if (!available.length) {
+        bankList.innerHTML = `
+          <div class="col-span-full text-center py-8 text-xs text-slate-500">
+            Nenhum personagem disponível com esses filtros.
+          </div>
+        `;
+        return;
       }
 
-      const hint = friendSlotZone.querySelector('.empty-hint');
-      if (hint) hint.style.display = state.friendId ? 'none' : 'block';
+      available.forEach(char => {
+        bankList.appendChild(createCharCard(char, "bank"));
+      });
+    }
 
-      // Picker da aba Amigo
-      const picker = document.getElementById('friendPickerGrid');
-      picker.innerHTML = '';
-      CHARACTERS.forEach(ch => {
-        const item = createCharCard(ch, { context: 'friend-picker' });
-        item.addEventListener('click', () => {
-          state.friendId = ch.id;
+    function destroySortables() {
+      sortableInstances.forEach(s => s.destroy());
+      sortableInstances = [];
+    }
+
+    function initSortables() {
+      destroySortables();
+      const bankEl = document.getElementById("bank-list");
+
+      // Bank Sortable
+      sortableInstances.push(new Sortable(bankEl, {
+        group: { name: "hsr-teams", pull: true, put: true },
+        sort: false,
+        animation: 140,
+        filter: ".is-banned",
+        preventOnFilter: true,
+        onMove: (evt) => {
+          if (evt.dragged.dataset.banned === "1") return false;
+          const targetBossId = evt.to.dataset.bossId;
+          if (targetBossId) {
+            const boss = BOSSES.find(b => b.id === targetBossId);
+            if (boss && state.bosses[targetBossId].length >= boss.maxSlots && evt.from !== evt.to) {
+              return false;
+            }
+          }
+          return true;
+        },
+        onAdd: (evt) => {
+          const charId = evt.item.dataset.charId;
+          const fromBossId = evt.from.dataset.bossId;
+          if (fromBossId && state.bosses[fromBossId]) {
+            state.bosses[fromBossId] = state.bosses[fromBossId].filter(id => id !== charId);
+          }
+          // Item 2: When returned to bank, clear persistent borrowed flag so it follows checkbox state
+          delete state.borrowedAssigned[charId];
           saveState();
           renderAll();
-          showToast(`${ch.name} definido como Personagem de Amigo.`, 'success');
-        });
-        picker.appendChild(item);
-      });
+        }
+      }));
 
-      // Contadores
-      const totalAssigned = Object.values(state.bossTeams).reduce((acc, arr) => acc + arr.length, 0);
-      document.getElementById('badge-tab-chefes').textContent = totalAssigned;
-      document.getElementById('summaryChefesCount').textContent = totalAssigned;
-      document.getElementById('summaryBanCount').textContent = bannedChars.length;
-      document.getElementById('summaryBuffCount').textContent = buffedChars.length;
-      document.getElementById('summaryTrialCount').textContent = trialChars.length;
-      document.getElementById('countSummaryBanned').textContent = bannedChars.length;
-      document.getElementById('countSummaryBuffed').textContent = buffedChars.length;
-      document.getElementById('countSummaryTrial').textContent = trialChars.length;
+      // Boss Dropzone Sortables
+      document.querySelectorAll(".boss-dropzone").forEach(zone => {
+        const bossId = zone.dataset.bossId;
+        sortableInstances.push(new Sortable(zone, {
+          group: { name: "hsr-teams", pull: true, put: true },
+          animation: 140,
+          filter: ".is-banned",
+          preventOnFilter: true,
+          onMove: (evt) => {
+            if (evt.dragged.dataset.banned === "1") return false;
+            const targetBossId = evt.to.dataset.bossId;
+            if (targetBossId) {
+              const boss = BOSSES.find(b => b.id === targetBossId);
+              if (boss && state.bosses[targetBossId].length >= boss.maxSlots && evt.from !== evt.to) {
+                return false;
+              }
+            }
+            return true;
+          },
+          onAdd: (evt) => {
+            const charId = evt.item.dataset.charId;
+            const char = CHAR_MAP[charId];
+            if (!char || isCharBanned(char)) {
+              showToast("Personagem banido não pode entrar em times de chefe.");
+              renderAll();
+              return;
+            }
+
+            const boss = BOSSES.find(b => b.id === bossId);
+            const fromBossId = evt.from.dataset.bossId;
+
+            if (fromBossId && fromBossId !== bossId) {
+              state.bosses[fromBossId] = state.bosses[fromBossId].filter(id => id !== charId);
+            }
+
+            if (state.bosses[bossId].length >= boss.maxSlots) {
+              showToast(`${boss.name} já está com 4 personagens.`);
+              renderAll();
+              return;
+            }
+
+            // Guarantee uniqueness globally
+            Object.keys(state.bosses).forEach(k => {
+              state.bosses[k] = state.bosses[k].filter(id => id !== charId);
+            });
+            state.bosses[bossId].push(charId);
+
+            // If coming from bank while Modo Emprestado is checked, mark permanently while on boss
+            if (!fromBossId && state.borrowedMode) {
+              state.borrowedAssigned[charId] = true;
+            }
+
+            saveState();
+            renderAll();
+          },
+          onUpdate: () => {
+            const ids = Array.from(zone.querySelectorAll(".char-card")).map(el => el.dataset.charId);
+            state.bosses[bossId] = ids;
+            saveState();
+          }
+        }));
+      });
     }
 
     function renderAll() {
       renderFilters();
       renderBosses();
       renderBank();
-      renderSummariesAndFriendTab();
       initSortables();
     }
 
     // =========================================================================
-    // 7. SORTABLEJS (com bloqueio de Banidos e persistência do Modo Emprestado)
+    // 8. EVENTS
     // =========================================================================
-    let sortableInstances = [];
-    function initSortables() {
-      sortableInstances.forEach(s => { try { s.destroy(); } catch {} });
-      sortableInstances = [];
-
-      if (typeof Sortable === 'undefined') return;
-
-      // Banco (origem apenas, não recebe cartas de chefe)
-      const bankZone = document.getElementById('zone-bank');
-      if (bankZone) {
-        sortableInstances.push(new Sortable(bankZone, {
-          group: { name: 'mimzy-hsr', pull: 'clone', put: false },
-          sort: false,
-          animation: 150,
-          ghostClass: 'sortable-ghost',
-          filter: '.is-banned',
-          onMove: (evt) => !evt.dragged.classList.contains('is-banned')
-        }));
-      }
-
-      // Slots dos Chefes
-      document.querySelectorAll('.boss-drop-zone').forEach(zone => {
-        const bossId = zone.dataset.bossId;
-        sortableInstances.push(new Sortable(zone, {
-          group: { name: 'mimzy-hsr', pull: true, put: true },
-          animation: 150,
-          ghostClass: 'sortable-ghost',
-          filter: '.char-remove-btn',
-          onAdd: (evt) => {
-            const charId = evt.item?.dataset?.charId;
-            const ch = charMap.get(charId);
-            if (!ch) return;
-
-            if (isCharBanned(ch)) {
-              evt.item.remove();
-              zone.classList.add('drag-ban-flash');
-              setTimeout(() => zone.classList.remove('drag-ban-flash'), 450);
-              showToast(`${ch.name} está BANIDO nesta temporada e não pode entrar nos chefes.`, 'error');
-              return;
-            }
-
-            const current = state.bossTeams[bossId] || [];
-            if (current.includes(charId)) {
-              evt.item.remove();
-              showToast(`${ch.name} já está nesse chefe.`, 'warn');
-              return;
-            }
-            if (current.length >= 4) {
-              evt.item.remove();
-              zone.classList.add('drag-limit-flash');
-              setTimeout(() => zone.classList.remove('drag-limit-flash'), 450);
-              showToast('Limite de 4 personagens atingido neste chefe.', 'warn');
-              return;
-            }
-
-            if (borrowModeEnabled && visibleBankIds.has(charId) && !state.borrowedIds.includes(charId)) {
-              state.borrowedIds.push(charId);
-            }
-
-            state.bossTeams[bossId] = Array.from(zone.querySelectorAll('.char-card')).map(c => c.dataset.charId).slice(0, 4);
-            saveState();
-            renderAll();
-          },
-          onUpdate: () => {
-            state.bossTeams[bossId] = Array.from(zone.querySelectorAll('.char-card')).map(c => c.dataset.charId).slice(0, 4);
-            saveState();
-          }
-        }));
-      });
-
-      // Slot de Amigo
-      const friendZone = document.getElementById('zone-amigo');
-      if (friendZone) {
-        sortableInstances.push(new Sortable(friendZone, {
-          group: { name: 'mimzy-hsr', pull: false, put: true },
-          sort: false,
-          filter: '.empty-hint, button',
-          onAdd: (evt) => {
-            const charId = evt.item?.dataset?.charId;
-            if (!charMap.has(charId)) return;
-            state.friendId = charId;
-            evt.item.remove();
-            saveState();
-            renderAll();
-            showToast(`${charMap.get(charId).name} definido como Personagem de Amigo.`, 'success');
-          }
-        }));
-      }
-    }
-
-    // =========================================================================
-    // 8. ABAS RESILIENTES & EXPORTAR PNG
-    // =========================================================================
-    function initTabs() {
-      const buttons = document.querySelectorAll('.tab-btn');
-      const panels = document.querySelectorAll('.tab-panel');
-
-      const activate = (tabId) => {
-        buttons.forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
-        panels.forEach(p => p.classList.toggle('hidden', p.id !== tabId));
-      };
-
-      buttons.forEach(btn => btn.addEventListener('click', () => activate(btn.dataset.tab)));
-      document.getElementById('btnGoFriendTab')?.addEventListener('click', () => activate('tab-amigo'));
-    }
-
-    async function exportSummaryPng() {
-      const btn = document.getElementById('btnExportPng');
-      const original = btn.innerHTML;
-      btn.disabled = true;
-      btn.textContent = 'Gerando PNG...';
-
-      try {
-        const snapshot = document.getElementById('exportSnapshot');
-        const renderChip = (charId, extra = '') => {
-          const ch = charMap.get(charId);
-          if (!ch) return '';
-          const tags = [];
-          if (isCharBanned(ch)) tags.push(`<span class="px-1 rounded text-[8px] font-black bg-red-600 text-white">BANIDO</span>`);
-          if (isCharBuffed(ch.id)) tags.push(`<span class="px-1 rounded text-[8px] font-black bg-amber-400 text-slate-950">BUFFADA</span>`);
-          if (isCharTrial(ch.id)) tags.push(`<span class="px-1 rounded text-[8px] font-black bg-sky-400 text-slate-950">TESTE</span>`);
-          if (isCharFriend(ch.id)) tags.push(`<span class="px-1 rounded text-[8px] font-black bg-purple-500 text-white">AMIGO</span>`);
-          if (isCharBorrowedPermanent(ch.id)) tags.push(`<span class="px-1 rounded text-[8px] font-black bg-teal-400 text-slate-950">EMPRESTADO</span>`);
-          return `
-            <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-900 border ${isCharBanned(ch) ? 'border-red-500/70' : 'border-slate-700'} ${extra}">
-              <img src="${encodeURI(ch.img)}" class="w-5 h-5 rounded object-cover" onerror="this.style.display='none'" />
-              <span class="text-[11px] font-bold text-slate-100">${ch.name}</span>
-              ${tags.join('')}
-            </div>
-          `;
-        };
-
-        const bossesHtml = BOSSES.map(b => {
-          const team = state.bossTeams[b.id] || [];
-          return `
-            <div class="rounded-xl bg-[#0f1626] border border-slate-800 p-3 space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-sm font-black text-white">${b.name} <span class="text-amber-400 text-xs">${b.stars}</span></span>
-                <span class="text-[10px] text-sky-300 font-semibold">Fraquezas: ${b.weaknesses.join(', ')}</span>
-              </div>
-              <div class="flex flex-wrap gap-1.5">
-                ${team.length ? team.map(id => renderChip(id)).join('') : '<span class="text-xs text-slate-500 italic">Sem time alocado</span>'}
-              </div>
-            </div>
-          `;
-        }).join('');
-
-        snapshot.innerHTML = `
-          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-            <div>
-              <h1 class="text-2xl font-black text-white">MIMZY! - <span class="text-amber-400">HSR Team Planner</span></h1>
-              <p class="text-xs text-slate-400">Esse planejador foi feito pelo canal MIMZY!</p>
-            </div>
-            <div class="text-xs font-bold text-red-300">Banido: ${SEASON_CONFIG.bannedPath} + ${SEASON_CONFIG.bannedElement}</div>
-          </div>
-          <div class="grid grid-cols-3 gap-3">
-            <div class="rounded-xl bg-amber-950/25 border border-amber-600/40 p-3 space-y-1.5">
-              <h2 class="text-xs font-extrabold uppercase text-amber-300">Buffadas</h2>
-              <div class="flex flex-wrap gap-1">${SEASON_CONFIG.buffedIds.map(id => renderChip(id)).join('')}</div>
-            </div>
-            <div class="rounded-xl bg-sky-950/25 border border-sky-600/40 p-3 space-y-1.5">
-              <h2 class="text-xs font-extrabold uppercase text-sky-300">Teste</h2>
-              <div class="flex flex-wrap gap-1">${SEASON_CONFIG.trialIds.map(id => renderChip(id)).join('')}</div>
-            </div>
-            <div class="rounded-xl bg-purple-950/25 border border-purple-600/40 p-3 space-y-1.5">
-              <h2 class="text-xs font-extrabold uppercase text-purple-300">Personagem de Amigo</h2>
-              <div class="flex flex-wrap gap-1">${state.friendId ? renderChip(state.friendId) : '<span class="text-xs text-slate-500 italic">Nenhum</span>'}</div>
-            </div>
-          </div>
-          <div class="grid grid-cols-2 gap-3">${bossesHtml}</div>
-        `;
-
-        const canvas = await html2canvas(snapshot, { backgroundColor: '#070b14', scale: 2, logging: false });
-        const link = document.createElement('a');
-        link.download = 'mimzy-hsr-team-planner.png';
-        link.href = canvas.toDataURL('image/png');
-        link.click();
-        showToast('PNG exportado com sucesso!', 'success');
-      } catch (err) {
-        console.error(err);
-        showToast('Erro ao exportar PNG.', 'error');
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = original;
-      }
-    }
-
-    // =========================================================================
-    // 9. INICIALIZAÇÃO
-    // =========================================================================
-    window.addEventListener('DOMContentLoaded', () => {
-      initTabs();
-      loadState();
-      try {
-        renderAll();
-      } catch (err) {
-        console.error('Erro ao renderizar planejador:', err);
-      }
-
-      document.getElementById('searchChar')?.addEventListener('input', renderBank);
-
-      document.getElementById('borrowModeCheckbox')?.addEventListener('change', (e) => {
-        borrowModeEnabled = e.target.checked;
+    document.addEventListener("click", (e) => {
+      // Element filter
+      const elBtn = e.target.closest("[data-filter-element]");
+      if (elBtn) {
+        filterElement = elBtn.dataset.filterElement;
+        renderFilters();
         renderBank();
-      });
+        initSortables();
+        return;
+      }
 
-      document.querySelectorAll('.role-chip').forEach(btn => {
-        btn.addEventListener('click', () => {
-          activeRole = btn.dataset.role;
-          document.querySelectorAll('.role-chip').forEach(b => b.classList.toggle('active', b === btn));
-          renderAll();
-        });
-      });
+      // Path filter
+      const pathBtn = e.target.closest("[data-filter-path]");
+      if (pathBtn) {
+        filterPath = pathBtn.dataset.filterPath;
+        renderFilters();
+        renderBank();
+        initSortables();
+        return;
+      }
 
-      document.getElementById('btnExportPng')?.addEventListener('click', exportSummaryPng);
-
-      const modal = document.getElementById('resetModal');
-      document.getElementById('btnResetAll')?.addEventListener('click', () => modal.classList.remove('hidden'));
-      document.getElementById('cancelResetBtn')?.addEventListener('click', () => modal.classList.add('hidden'));
-      document.getElementById('confirmResetBtn')?.addEventListener('click', () => {
-        BOSSES.forEach(b => { state.bossTeams[b.id] = []; });
-        state.friendId = null;
-        state.borrowedIds = [];
-        borrowModeEnabled = false;
-        const cb = document.getElementById('borrowModeCheckbox');
-        if (cb) cb.checked = false;
+      // Remove character from boss (Item 2: returns to bank and drops persistent borrowed tag)
+      const rmBtn = e.target.closest("[data-remove-char]");
+      if (rmBtn) {
+        const charId = rmBtn.dataset.removeChar;
+        const bossId = rmBtn.dataset.removeBoss;
+        if (bossId && state.bosses[bossId]) {
+          state.bosses[bossId] = state.bosses[bossId].filter(id => id !== charId);
+        }
+        delete state.borrowedAssigned[charId];
         saveState();
         renderAll();
-        modal.classList.add('hidden');
-        showToast('Times e emprestados resetados.', 'info');
-      });
+        return;
+      }
     });
+
+    document.getElementById("search-input").addEventListener("input", (e) => {
+      searchTerm = e.target.value;
+      renderBank();
+      initSortables();
+    });
+
+    const borrowedChk = document.getElementById("chk-borrowed-mode");
+    borrowedChk.checked = state.borrowedMode;
+    borrowedChk.addEventListener("change", (e) => {
+      state.borrowedMode = e.target.checked;
+      saveState();
+      renderBank();
+      initSortables();
+    });
+
+    // Reset Modal
+    const resetModal = document.getElementById("reset-modal");
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      resetModal.classList.remove("hidden");
+      resetModal.classList.add("flex");
+    });
+    document.getElementById("btn-cancel-reset").addEventListener("click", () => {
+      resetModal.classList.add("hidden");
+      resetModal.classList.remove("flex");
+    });
+    document.getElementById("btn-confirm-reset").addEventListener("click", () => {
+      state = createEmptyState();
+      borrowedChk.checked = false;
+      saveState();
+      renderAll();
+      resetModal.classList.add("hidden");
+      resetModal.classList.remove("flex");
+      showToast("Planejamento resetado!");
+    });
+
+    // Export PNG
+    document.getElementById("btn-export").addEventListener("click", async () => {
+      const area = document.getElementById("export-area");
+      const prevMaxH = area.style.maxHeight;
+      const prevOverflow = area.style.overflow;
+      try {
+        showToast("Gerando imagem PNG...");
+        area.style.maxHeight = "none";
+        area.style.overflow = "visible";
+        const canvas = await html2canvas(area, {
+          backgroundColor: "#0b0f1d",
+          scale: 2,
+          useCORS: true
+        });
+        const link = document.createElement("a");
+        link.download = "mimzy-hsr-team-planner.png";
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+        showToast("Imagem exportada!");
+      } catch (err) {
+        console.error(err);
+        showToast("Erro ao exportar imagem.");
+      } finally {
+        area.style.maxHeight = prevMaxH;
+        area.style.overflow = prevOverflow;
+      }
+    });
+
+    // Initial render
+    renderAll();
   </script>
 </body>
 </html>
