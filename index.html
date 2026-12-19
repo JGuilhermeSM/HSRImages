@@ -4,6 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MIMZY! - HSR Team Planner (Odisseia de Isee)</title>
+  <meta name="description" content="Planejador interativo de times para a Odisseia de Isee em Honkai: Star Rail — criado pelo canal MIMZY! com integração para Discord." />
+  <meta name="theme-color" content="#f59e0b" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="MIMZY! - HSR Team Planner (Odisseia de Isee)" />
+  <meta property="og:description" content="Monte seus 12 estágios da Odisseia de Isee, respeite banimentos, limite de 2 usos e exporte em PNG ou compartilhe direto no Discord." />
+  <meta property="og:url" content="https://jguilhermesm.github.io/HSRImages/" />
+  <meta property="og:image" content="https://jguilhermesm.github.io/HSRImages/preview.png" />
+  <meta name="twitter:card" content="summary_large_image" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
@@ -65,7 +73,7 @@
             MIMZY! - HSR Team Planner
           </h1>
           <p class="text-xs text-slate-400">
-            Odisseia de Isee (12 estágios • máx. 2 usos por personagem) — feito pelo canal <a href="https://www.youtube.com/@mimzy_official" target="_blank" rel="noopener noreferrer" class="text-amber-300 hover:text-amber-200 font-semibold underline decoration-amber-400/50 hover:decoration-amber-300 underline-offset-2 transition">MIMZY!</a>
+            <span id="header-subtitle">Odisseia de Isee (12 estágios • máx. 2 usos por personagem)</span> — feito pelo canal <a href="https://www.youtube.com/@mimzy_official" target="_blank" rel="noopener noreferrer" class="text-amber-300 hover:text-amber-200 font-semibold underline decoration-amber-400/50 hover:decoration-amber-300 underline-offset-2 transition">MIMZY!</a>
           </p>
         </div>
       </div>
@@ -78,6 +86,10 @@
         <button id="btn-export" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition shadow-sm">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/></svg>
           Exportar PNG
+        </button>
+        <button id="btn-copy-discord" title="Copiar código compacto dos seus times para colar no bot do Discord" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition shadow-sm">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+          Copiar p/ Discord
         </button>
         <button id="btn-reset" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-red-900/60 text-slate-200 hover:text-red-200 border border-slate-700 hover:border-red-500/50 transition">
           Resetar Tudo
@@ -94,7 +106,7 @@
           <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30">
             Regras Sazonais
           </span>
-          <h2 class="text-sm font-bold text-slate-100">Resumo desta rotação — Dificuldade 4</h2>
+          <h2 id="seasonal-title" class="text-sm font-bold text-slate-100">Resumo desta rotação — Dificuldade 4</h2>
         </div>
         <div id="summary-counts" class="flex flex-wrap items-center gap-2 text-[11px] font-medium"></div>
       </div>
@@ -105,7 +117,7 @@
             <span class="w-2 h-2 rounded-full bg-red-400"></span>
             Banidos
           </div>
-          <p class="text-xs text-slate-200 leading-relaxed">
+          <p id="seasonal-banned-text" class="text-xs text-slate-200 leading-relaxed">
             Caminho <strong class="text-red-200">Caça</strong> e elemento <strong class="inline-flex items-center gap-1 text-red-200"><span style="background:#facc15;" class="w-1.5 h-1.5 rounded-full"></span>Imaginário</strong>.
           </p>
         </div>
@@ -176,6 +188,23 @@
             </label>
           </div>
 
+          <!-- Conta Sincronizada do Discord (visível apenas quando aberto via link do bot) -->
+          <div id="account-sync-banner" class="hidden flex-col gap-1.5 p-2.5 rounded-xl border border-indigo-500/40 bg-indigo-950/35">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="w-2 h-2 rounded-full bg-indigo-400 shrink-0"></span>
+                <span id="account-sync-label" class="text-[11px] font-bold text-indigo-200 truncate">Conta sincronizada</span>
+              </div>
+              <button id="btn-clear-account" type="button" title="Desativar filtro da conta" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800/80 hover:bg-slate-700 text-slate-300 transition shrink-0">
+                Limpar
+              </button>
+            </div>
+            <label class="inline-flex items-center gap-2 text-[11px] text-slate-200 cursor-pointer">
+              <input id="chk-only-owned" type="checkbox" class="w-3.5 h-3.5 rounded accent-indigo-400 cursor-pointer" checked />
+              <span>Mostrar apenas personagens da minha conta <span class="text-slate-400">(+ Teste)</span></span>
+            </label>
+          </div>
+
           <!-- Modo Emprestado Checkbox -->
           <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-cyan-500/30 bg-cyan-950/25 cursor-pointer hover:bg-cyan-950/35 transition">
             <input id="chk-borrowed-mode" type="checkbox" class="mt-0.5 w-4 h-4 rounded accent-cyan-400 cursor-pointer shrink-0" />
@@ -216,6 +245,23 @@
   <!-- TOAST -->
   <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-white shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
 
+  <!-- DISCORD CODE FALLBACK MODAL -->
+  <div id="discord-code-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl border border-indigo-500/40 bg-slate-900 p-5 shadow-2xl">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <h3 class="text-base font-bold text-white">Código para o Discord</h3>
+        <button id="btn-close-discord-modal" type="button" class="text-slate-400 hover:text-white text-sm font-bold px-2 py-0.5 rounded bg-slate-800">×</button>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed mb-3">
+        Copie o código abaixo e cole no bot usando o comando <strong class="text-indigo-300">/odisseia_compartilhar</strong>:
+      </p>
+      <textarea id="discord-code-textarea" readonly rows="4" class="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-[11px] font-mono text-indigo-200 focus:outline-none focus:border-indigo-400 mb-3"></textarea>
+      <div class="flex justify-end gap-2">
+        <button id="btn-select-copy-discord" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">Copiar Código</button>
+      </div>
+    </div>
+  </div>
+
   <!-- RESET CONFIRM MODAL -->
   <div id="reset-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl">
@@ -248,20 +294,299 @@
       "Imaginário": { dot: "#facc15", bg: "rgba(234,179,8,0.16)",   text: "#fde047", border: "rgba(234,179,8,0.35)" }
     };
 
-    const MAX_USES_PER_CHAR = 2;
-    const ROSTER_LIMIT = 24;
+    const DEFAULT_ROTATION = {
+  "versao": "5.0",
+  "ciclo_id": "5.0-isee-1",
+  "titulo": "Resumo desta rotação — Dificuldade 4",
+  "subtitulo_header": "Odisseia de Isee (12 estágios • máx. 2 usos por personagem)",
+  "max_usos_por_personagem": 2,
+  "limite_elenco": 24,
+  "regras": {
+    "banidos_caminhos": [
+      "Caça"
+    ],
+    "banidos_elementos": [
+      "Imaginário"
+    ],
+    "excecoes": [
+      "silver-wolf-lv999",
+      "boothill",
+      "rappa",
+      "ashveil"
+    ],
+    "teste": [
+      "phainon",
+      "saber",
+      "lingsha",
+      "robin"
+    ],
+    "buffados": [
+      "himeko-nova",
+      "castorice",
+      "the-herta",
+      "lingsha",
+      "yunli",
+      "jingliu",
+      "jing-yuan",
+      "bronya",
+      "bailu",
+      "hanya"
+    ]
+  },
+  "bifurcacao": [
+    [
+      "s7",
+      "s8"
+    ]
+  ],
+  "blocos": [
+    {
+      "title": "Bloco 1 — Nódulos Iniciais (Elites)",
+      "subtitle": "Fases mais tranquilas para poupar seus times mais fortes",
+      "badgeClass": "bg-sky-500/15 text-sky-300 border-sky-500/30",
+      "stages": [
+        {
+          "id": "s1",
+          "num": 1,
+          "name": "Elite 1",
+          "tier": "elite",
+          "tags": [
+            "Sem mecânicas no momento"
+          ],
+          "weaknesses": [],
+          "img": null,
+          "maxSlots": 4
+        },
+        {
+          "id": "s2",
+          "num": 2,
+          "name": "Elite 2",
+          "tier": "elite",
+          "tags": [
+            "Sem mecânicas no momento"
+          ],
+          "weaknesses": [],
+          "img": null,
+          "maxSlots": 4
+        }
+      ]
+    },
+    {
+      "title": "Bloco 2 — Argenti + Elite",
+      "subtitle": "Primeiro chefe da corrida seguido por um estágio de elite",
+      "badgeClass": "bg-purple-500/15 text-purple-300 border-purple-500/30",
+      "stages": [
+        {
+          "id": "s3",
+          "num": 3,
+          "name": "Argenti",
+          "tier": "boss",
+          "tags": [
+            "Invocações - Dano e Escudo"
+          ],
+          "weaknesses": [
+            "Físico",
+            "Fogo",
+            "Gelo"
+          ],
+          "img": "argenti-boss.png",
+          "maxSlots": 4
+        },
+        {
+          "id": "s4",
+          "num": 4,
+          "name": "Elite 3",
+          "tier": "elite",
+          "tags": [
+            "Sem mecânicas no momento"
+          ],
+          "weaknesses": [],
+          "img": null,
+          "maxSlots": 4
+        }
+      ]
+    },
+    {
+      "title": "Bloco 3 — Letargia + Elite",
+      "subtitle": "DoT ou ataques em área ajudam bastante aqui",
+      "badgeClass": "bg-purple-500/15 text-purple-300 border-purple-500/30",
+      "stages": [
+        {
+          "id": "s5",
+          "num": 5,
+          "name": "Letargia",
+          "tier": "boss",
+          "tags": [
+            "DoT",
+            "Ataque em Área",
+            "Ataque Extra"
+          ],
+          "weaknesses": [
+            "Fogo",
+            "Imaginário",
+            "Vento"
+          ],
+          "img": "letargia.png",
+          "maxSlots": 4
+        },
+        {
+          "id": "s6",
+          "num": 6,
+          "name": "Elite 4",
+          "tier": "elite",
+          "tags": [
+            "Sem mecânicas no momento"
+          ],
+          "weaknesses": [],
+          "img": null,
+          "maxSlots": 4
+        }
+      ]
+    },
+    {
+      "title": "Bloco 4 — Bifurcação de Chefes (Miolo)",
+      "subtitle": "Escolha uma rota: Yabuli + Cocolia OU Sam + Cocolia",
+      "badgeClass": "bg-purple-500/15 text-purple-300 border-purple-500/30",
+      "stages": [
+        {
+          "id": "s7",
+          "num": 7,
+          "name": "Yabuli",
+          "tier": "boss",
+          "tags": [
+            "Dano Verdadeiro Especial",
+            "Euforia"
+          ],
+          "weaknesses": [
+            "Gelo",
+            "Imaginário",
+            "Quântico"
+          ],
+          "img": "yabuli.png",
+          "maxSlots": 4
+        },
+        {
+          "id": "s8",
+          "num": 8,
+          "name": "Sam",
+          "tier": "boss",
+          "tags": [
+            "Ponto de Perícia"
+          ],
+          "weaknesses": [
+            "Raio",
+            "Imaginário",
+            "Quântico"
+          ],
+          "img": "sam.png",
+          "maxSlots": 4
+        },
+        {
+          "id": "s9",
+          "num": 9,
+          "name": "Cocolia",
+          "tier": "boss",
+          "tags": [
+            "Invoca a Bronya e Pilares"
+          ],
+          "weaknesses": [
+            "Fogo",
+            "Raio",
+            "Quântico"
+          ],
+          "img": "cocolia.png",
+          "maxSlots": 4
+        }
+      ]
+    },
+    {
+      "title": "Bloco 5 — Reta Final (Chefes Fortes)",
+      "subtitle": "Ordem exata ainda não confirmada oficialmente — trate como estimativa",
+      "badgeClass": "bg-red-500/15 text-red-300 border-red-500/30",
+      "stages": [
+        {
+          "id": "s10",
+          "num": 10,
+          "name": "Icor",
+          "tier": "strong",
+          "tags": [
+            "Escudo",
+            "Tenacidade"
+          ],
+          "weaknesses": [
+            "Gelo",
+            "Físico",
+            "Imaginário"
+          ],
+          "img": "icor.png",
+          "maxSlots": 4
+        },
+        {
+          "id": "s11",
+          "num": 11,
+          "name": "Servo",
+          "tier": "strong",
+          "tags": [
+            "Invocações - Galhos"
+          ],
+          "weaknesses": [
+            "Fogo",
+            "Gelo",
+            "Quântico"
+          ],
+          "img": "servo.png",
+          "maxSlots": 4
+        },
+        {
+          "id": "s12",
+          "num": 12,
+          "name": "Pom - Pom",
+          "tier": "strong",
+          "tags": [
+            "Gerar Piadas"
+          ],
+          "weaknesses": [
+            "Fogo",
+            "Imaginário",
+            "Raio"
+          ],
+          "img": "pom-pom.png",
+          "maxSlots": 4
+        },
+        {
+          "id": "s13",
+          "num": 13,
+          "name": "Arauto",
+          "tier": "strong",
+          "tags": [
+            "Invocar Besouros"
+          ],
+          "weaknesses": [
+            "Físico",
+            "Fogo",
+            "Vento"
+          ],
+          "img": "arauto.png",
+          "maxSlots": 4
+        }
+      ]
+    }
+  ]
+};
+
+    let CURRENT_ROTATION = DEFAULT_ROTATION;
+    let MAX_USES_PER_CHAR = DEFAULT_ROTATION.max_usos_por_personagem || 2;
+    let ROSTER_LIMIT = DEFAULT_ROTATION.limite_elenco || 24;
 
     // =========================================================================
-    // 2. REGRAS SAZONAIS
+    // 2. REGRAS SAZONAIS (alimentadas por rotacao_atual.json com fallback local)
     // =========================================================================
-    const SEASONAL_BANNED_PATHS = new Set(["Caça"]);
-    const SEASONAL_BANNED_ELEMENTS = new Set(["Imaginário"]);
-    const SEASONAL_EXCEPTIONS = new Set(["silver-wolf-lv999", "boothill", "rappa", "ashveil"]);
-    const SEASONAL_TRIAL = new Set(["phainon", "saber", "lingsha", "robin"]);
-    const SEASONAL_BUFFED = new Set([
-      "himeko-nova", "castorice", "the-herta", "lingsha", "yunli",
-      "jingliu", "jing-yuan", "bronya", "bailu", "hanya"
-    ]);
+    let SEASONAL_BANNED_PATHS = new Set(DEFAULT_ROTATION.regras.banidos_caminhos || []);
+    let SEASONAL_BANNED_ELEMENTS = new Set(DEFAULT_ROTATION.regras.banidos_elementos || []);
+    let SEASONAL_EXCEPTIONS = new Set(DEFAULT_ROTATION.regras.excecoes || []);
+    let SEASONAL_TRIAL = new Set(DEFAULT_ROTATION.regras.teste || []);
+    let SEASONAL_BUFFED = new Set(DEFAULT_ROTATION.regras.buffados || []);
+    let BRANCH_PAIRS = Array.isArray(DEFAULT_ROTATION.bifurcacao) ? DEFAULT_ROTATION.bifurcacao : [["s7", "s8"]];
 
     function isCharBanned(char) {
       if (SEASONAL_EXCEPTIONS.has(char.id)) return false;
@@ -283,61 +608,37 @@
     }
 
     // =========================================================================
-    // 3. OS 12 ESTÁGIOS DA ODISSEIA DE ISEE
+    // 3. OS ESTÁGIOS DA ODISSEIA DE ISEE (carregados de rotacao_atual.json)
     // =========================================================================
-    const STAGE_GROUPS = [
-      {
-        title: "Bloco 1 — Nódulos Iniciais (Elites)",
-        subtitle: "Fases mais tranquilas para poupar seus times mais fortes",
-        badgeClass: "bg-sky-500/15 text-sky-300 border-sky-500/30",
-        stages: [
-          { id: "s1", num: 1, name: "Elite 1", tier: "elite", tags: ["Sem mecânicas no momento"], weaknesses: [], img: null, maxSlots: 4 },
-          { id: "s2", num: 2, name: "Elite 2", tier: "elite", tags: ["Sem mecânicas no momento"], weaknesses: [], img: null, maxSlots: 4 }
-        ]
-      },
-      {
-        title: "Bloco 2 — Argenti + Elite",
-        subtitle: "Primeiro chefe da corrida seguido por um estágio de elite",
-        badgeClass: "bg-purple-500/15 text-purple-300 border-purple-500/30",
-        stages: [
-          { id: "s3", num: 3, name: "Argenti", tier: "boss", tags: ["Invocações - Dano e Escudo"], weaknesses: ["Físico", "Fogo", "Gelo"], img: "argenti-boss.png", maxSlots: 4 },
-          { id: "s4", num: 4, name: "Elite 3", tier: "elite", tags: ["Sem mecânicas no momento"], weaknesses: [], img: null, maxSlots: 4 }
-        ]
-      },
-      {
-        title: "Bloco 3 — Letargia + Elite",
-        subtitle: "DoT ou ataques em área ajudam bastante aqui",
-        badgeClass: "bg-purple-500/15 text-purple-300 border-purple-500/30",
-        stages: [
-          { id: "s5", num: 5, name: "Letargia", tier: "boss", tags: ["DoT", "Ataque em Área", "Ataque Extra"], weaknesses: ["Fogo", "Imaginário", "Vento"], img: "letargia.png", maxSlots: 4 },
-          { id: "s6", num: 6, name: "Elite 4",  tier: "elite", tags: ["Sem mecânicas no momento"], weaknesses: [], img: null, maxSlots: 4 }
-        ]
-      },
-      {
-        title: "Bloco 4 — Bifurcação de Chefes (Miolo)",
-        subtitle: "Escolha uma rota: Yabuli + Cocolia OU Sam + Cocolia",
-        badgeClass: "bg-purple-500/15 text-purple-300 border-purple-500/30",
-        stages: [
-          { id: "s7", num: 7, name: "Yabuli",  tier: "boss", tags: ["Dano Verdadeiro Especial", "Euforia"], weaknesses: ["Gelo", "Imaginário", "Quântico"], img: "yabuli.png",  maxSlots: 4 },
-          { id: "s8", num: 8, name: "Sam",     tier: "boss", tags: ["Ponto de Perícia"],    weaknesses: ["Raio", "Imaginário", "Quântico"], img: "sam.png",     maxSlots: 4 },
-          { id: "s9", num: 9, name: "Cocolia", tier: "boss", tags: ["Invoca a Bronya e Pilares"],          weaknesses: ["Fogo", "Raio", "Quântico"],       img: "cocolia.png", maxSlots: 4 }
-        ]
-      },
-      {
-        title: "Bloco 5 — Reta Final (Chefes Fortes)",
-        subtitle: "Ordem exata ainda não confirmada oficialmente — trate como estimativa",
-        badgeClass: "bg-red-500/15 text-red-300 border-red-500/30",
-        stages: [
-          { id: "s10", num: 10, name: "Icor",      tier: "strong", tags: ["Escudo", "Tenacidade"],      weaknesses: ["Gelo", "Físico", "Imaginário"], img: "icor.png",    maxSlots: 4 },
-          { id: "s11", num: 11, name: "Servo",     tier: "strong", tags: ["Invocações - Galhos"], weaknesses: ["Fogo", "Gelo", "Quântico"],     img: "servo.png",   maxSlots: 4 },
-          { id: "s12", num: 12, name: "Pom - Pom", tier: "strong", tags: ["Gerar Piadas"],              weaknesses: ["Fogo", "Imaginário", "Raio"],   img: "pom-pom.png", maxSlots: 4 },
-          { id: "s13", num: 13, name: "Arauto",    tier: "strong", tags: ["Invocar Besouros"],             weaknesses: ["Físico", "Fogo", "Vento"],      img: "arauto.png",  maxSlots: 4 }
-        ]
-      }
-    ];
+    let STAGE_GROUPS = DEFAULT_ROTATION.blocos || [];
+    let ALL_STAGES = STAGE_GROUPS.flatMap(g => g.stages);
+    let STAGE_MAP = Object.fromEntries(ALL_STAGES.map(s => [s.id, s]));
 
-    const ALL_STAGES = STAGE_GROUPS.flatMap(g => g.stages);
-    const STAGE_MAP = Object.fromEntries(ALL_STAGES.map(s => [s.id, s]));
+    function applyRotationData(rot) {
+      if (!rot || typeof rot !== "object") return;
+      CURRENT_ROTATION = rot;
+      MAX_USES_PER_CHAR = Number(rot.max_usos_por_personagem) > 0 ? Number(rot.max_usos_por_personagem) : 2;
+      ROSTER_LIMIT = Number(rot.limite_elenco) > 0 ? Number(rot.limite_elenco) : 24;
+
+      const reg = rot.regras || {};
+      SEASONAL_BANNED_PATHS = new Set(Array.isArray(reg.banidos_caminhos) ? reg.banidos_caminhos : []);
+      SEASONAL_BANNED_ELEMENTS = new Set(Array.isArray(reg.banidos_elementos) ? reg.banidos_elementos : []);
+      SEASONAL_EXCEPTIONS = new Set(Array.isArray(reg.excecoes) ? reg.excecoes : []);
+      SEASONAL_TRIAL = new Set(Array.isArray(reg.teste) ? reg.teste : []);
+      SEASONAL_BUFFED = new Set(Array.isArray(reg.buffados) ? reg.buffados : []);
+      BRANCH_PAIRS = Array.isArray(rot.bifurcacao) ? rot.bifurcacao : [["s7", "s8"]];
+
+      if (Array.isArray(rot.blocos) && rot.blocos.length) {
+        STAGE_GROUPS = rot.blocos;
+        ALL_STAGES = STAGE_GROUPS.flatMap(g => g.stages || []);
+        STAGE_MAP = Object.fromEntries(ALL_STAGES.map(s => [s.id, s]));
+      }
+
+      const subEl = document.getElementById("header-subtitle");
+      if (subEl && rot.subtitulo_header) subEl.textContent = rot.subtitulo_header;
+      const titleEl = document.getElementById("seasonal-title");
+      if (titleEl && rot.titulo) titleEl.textContent = rot.titulo;
+    }
 
     // =========================================================================
     // 4. PERSONAGENS
@@ -521,12 +822,162 @@
       return counts;
     }
 
+    // =========================================================================
+    // 5B. INTEGRAÇÃO BOT <-> SITE (URL ?m= / ?elenco= / ?u= / ?plano= e Código Discord)
+    // =========================================================================
+    let syncedRosterSet = null;   // Set<string> de slugs quando aberto pelo bot
+    let syncedUserName = "";
+    let onlyOwnedFilter = false;
+
+    function decodeBase64UrlToBytes(b64u) {
+      let b64 = String(b64u || "").replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4 !== 0) b64 += "=";
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+
+    function encodeUtf8ToBase64Url(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = "";
+      bytes.forEach(b => { bin += String.fromCharCode(b); });
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function decodeBase64UrlToUtf8(b64u) {
+      const bytes = decodeBase64UrlToBytes(b64u);
+      return new TextDecoder().decode(bytes);
+    }
+
+    function encodePlanForDiscord() {
+      const stagesOut = {};
+      let total = 0;
+      ALL_STAGES.forEach(s => {
+        const list = state.stages[s.id] || [];
+        if (list.length) {
+          stagesOut[s.id] = list.map(e => (e.borrowed ? `${e.id}*` : e.id));
+          total += list.length;
+        }
+      });
+      if (total === 0) return null;
+      const payload = {
+        v: 1,
+        c: (CURRENT_ROTATION && CURRENT_ROTATION.ciclo_id) || "5.0-isee-1",
+        s: stagesOut
+      };
+      return "ISEE1:" + encodeUtf8ToBase64Url(JSON.stringify(payload));
+    }
+
+    function decodePlanFromCode(codeStr) {
+      try {
+        const raw = String(codeStr || "").trim();
+        if (!raw.startsWith("ISEE1:")) return null;
+        const parsed = JSON.parse(decodeBase64UrlToUtf8(raw.slice(6)));
+        if (!parsed || typeof parsed !== "object" || !parsed.s) return null;
+        return parsed;
+      } catch {
+        return null;
+      }
+    }
+
+    function applyUrlParams() {
+      const params = new URLSearchParams(window.location.search);
+      const uParam = (params.get("u") || params.get("usuario") || "").trim();
+      if (uParam) syncedUserName = uParam.slice(0, 40);
+
+      const maskParam = (params.get("m") || "").trim();
+      const elencoParam = (params.get("elenco") || "").trim();
+      const parsedSet = new Set();
+
+      if (maskParam) {
+        try {
+          const bytes = decodeBase64UrlToBytes(maskParam);
+          CHARACTERS.forEach((ch, idx) => {
+            const byteIdx = Math.floor(idx / 8);
+            const bitIdx = idx % 8;
+            if (byteIdx < bytes.length && ((bytes[byteIdx] >> bitIdx) & 1) === 1) {
+              parsedSet.add(ch.id);
+            }
+          });
+        } catch (err) {
+          console.warn("Falha ao ler máscara de elenco:", err);
+        }
+      }
+
+      if (elencoParam) {
+        elencoParam.split(",").forEach(slug => {
+          const clean = slug.trim().toLowerCase();
+          if (CHAR_MAP[clean]) parsedSet.add(clean);
+        });
+      }
+
+      if (parsedSet.size > 0) {
+        syncedRosterSet = parsedSet;
+        onlyOwnedFilter = true;
+      }
+
+      // Opcional: carregar um plano compartilhado via ?plano=ISEE1:...
+      const planoParam = (params.get("plano") || "").trim();
+      if (planoParam) {
+        const decoded = decodePlanFromCode(planoParam);
+        if (decoded && decoded.s) {
+          const novo = createEmptyState();
+          ALL_STAGES.forEach(s => {
+            const arr = decoded.s[s.id];
+            if (Array.isArray(arr)) {
+              novo.stages[s.id] = arr.slice(0, s.maxSlots).map(item => {
+                const rawItem = String(item || "");
+                const borrowed = rawItem.endsWith("*");
+                const cid = borrowed ? rawItem.slice(0, -1) : rawItem;
+                return CHAR_MAP[cid] ? { id: cid, borrowed } : null;
+              }).filter(Boolean);
+            }
+          });
+          state.stages = novo.stages;
+          saveState();
+          setTimeout(() => showToast("Planejamento compartilhado carregado!"), 350);
+        }
+      }
+
+      updateAccountSyncUI();
+    }
+
+    function updateAccountSyncUI() {
+      const banner = document.getElementById("account-sync-banner");
+      const label = document.getElementById("account-sync-label");
+      const chk = document.getElementById("chk-only-owned");
+      if (!banner || !label || !chk) return;
+
+      if (syncedRosterSet && syncedRosterSet.size > 0) {
+        banner.classList.remove("hidden");
+        banner.classList.add("flex");
+        const prefix = syncedUserName ? `Conta: ${syncedUserName}` : "Conta sincronizada";
+        label.textContent = `${prefix} (${syncedRosterSet.size} pers.)`;
+        chk.checked = onlyOwnedFilter;
+      } else {
+        banner.classList.add("hidden");
+        banner.classList.remove("flex");
+      }
+    }
+
+    function getDisabledStagesMap() {
+      const disabledMap = {};
+      BRANCH_PAIRS.forEach(pair => {
+        if (!Array.isArray(pair) || pair.length < 2) return;
+        const [a, b] = pair;
+        const hasA = (state.stages[a] || []).length > 0;
+        const hasB = (state.stages[b] || []).length > 0;
+        if (hasA && !hasB) disabledMap[b] = STAGE_MAP[a] ? STAGE_MAP[a].name : a;
+        if (hasB && !hasA) disabledMap[a] = STAGE_MAP[b] ? STAGE_MAP[b].name : b;
+      });
+      return disabledMap;
+    }
+
     function getDisabledStageId() {
-      const hasYabuli = (state.stages["s7"] || []).length > 0;
-      const hasSam = (state.stages["s8"] || []).length > 0;
-      if (hasYabuli && !hasSam) return "s8";
-      if (hasSam && !hasYabuli) return "s7";
-      return null;
+      const map = getDisabledStagesMap();
+      const keys = Object.keys(map);
+      return keys.length ? keys[0] : null;
     }
 
     function showToast(msg) {
@@ -648,6 +1099,25 @@
     }
 
     function renderSeasonalBanner() {
+      const bannedEl = document.getElementById("seasonal-banned-text");
+      if (bannedEl) {
+        const partes = [];
+        if (SEASONAL_BANNED_PATHS.size) {
+          const pHtml = Array.from(SEASONAL_BANNED_PATHS)
+            .map(p => `<strong class="text-red-200">${p}</strong>`).join(", ");
+          partes.push((SEASONAL_BANNED_PATHS.size > 1 ? "Caminhos " : "Caminho ") + pHtml);
+        }
+        if (SEASONAL_BANNED_ELEMENTS.size) {
+          const eHtml = Array.from(SEASONAL_BANNED_ELEMENTS).map(el => {
+            const meta = ELEMENT_COLORS[el] || ELEMENT_COLORS["Físico"];
+            return `<strong class="inline-flex items-center gap-1 text-red-200"><span style="background:${meta.dot};" class="w-1.5 h-1.5 rounded-full"></span>${el}</strong>`;
+          }).join(", ");
+          partes.push((SEASONAL_BANNED_ELEMENTS.size > 1 ? "elementos " : "elemento ") + eHtml);
+        }
+        bannedEl.innerHTML = partes.length
+          ? partes.join(" e ") + "."
+          : `<span class="text-slate-400">Nenhum banimento nesta rotação.</span>`;
+      }
       renderSeasonalChips("seasonal-exceptions", SEASONAL_EXCEPTIONS, "border-emerald-500/35");
       renderSeasonalChips("seasonal-trial", SEASONAL_TRIAL, "border-cyan-500/35");
       renderSeasonalChips("seasonal-buffed", SEASONAL_BUFFED, "border-amber-500/35");
@@ -705,11 +1175,12 @@
         `;
 
         const grid = section.querySelector(".group-grid");
-        const disabledStageId = getDisabledStageId();
+        const disabledMap = getDisabledStagesMap();
 
         group.stages.forEach(stage => {
           const list = state.stages[stage.id] || [];
-          const isBranchDisabled = stage.id === disabledStageId;
+          const isBranchDisabled = Boolean(disabledMap[stage.id]);
+          const chosenBranchName = disabledMap[stage.id] || "";
           const tierBorder = stage.tier === "elite"
             ? "stage-tier-elite"
             : stage.tier === "boss"
@@ -761,7 +1232,7 @@
             </div>
             <div data-stage-id="${stage.id}" data-disabled="${isBranchDisabled ? "1" : "0"}"
                  class="stage-dropzone min-h-[118px] p-2 rounded-xl border border-dashed ${isBranchDisabled ? "border-red-500/40 bg-slate-950/30 cursor-not-allowed" : "border-slate-700 bg-slate-950/60"} grid grid-cols-4 gap-2 content-start transition">
-              ${isBranchDisabled ? `<div class="col-span-4 flex items-center justify-center text-center py-6 px-2 text-[11px] font-bold text-red-300/90">Desabilitado — rota alternativa escolhida (${stage.id === "s8" ? "Yabuli" : "Sam"}). Remova os personagens da outra rota para liberar.</div>` : ""}
+              ${isBranchDisabled ? `<div class="col-span-4 flex items-center justify-center text-center py-6 px-2 text-[11px] font-bold text-red-300/90">Desabilitado — rota alternativa escolhida (${chosenBranchName}). Remova os personagens da outra rota para liberar.</div>` : ""}
             </div>
           `;
 
@@ -788,6 +1259,11 @@
       const available = CHARACTERS.filter(char => {
         const used = usage[char.id] || 0;
         if (state.hideMaxed && used >= MAX_USES_PER_CHAR) return false;
+        if (syncedRosterSet && onlyOwnedFilter && !state.borrowedMode) {
+          const owned = syncedRosterSet.has(char.id);
+          const isTrial = SEASONAL_TRIAL.has(char.id);
+          if (!owned && !isTrial) return false;
+        }
         if (filterElement !== "Todos" && char.element !== filterElement) return false;
         if (filterPath !== "Todos" && char.path !== filterPath) return false;
         if (!matchesStatus(char, filterStatus)) return false;
@@ -859,7 +1335,7 @@
               return;
             }
 
-            if (stageId === getDisabledStageId()) {
+            if (getDisabledStagesMap()[stageId]) {
               showToast("Este chefe está desabilitado pela escolha da bifurcação.");
               renderAll();
               return;
@@ -1084,7 +1560,99 @@
       }
     });
 
-    renderAll();
+    // Conta sincronizada (checkbox e limpar)
+    const onlyOwnedChk = document.getElementById("chk-only-owned");
+    if (onlyOwnedChk) {
+      onlyOwnedChk.addEventListener("change", (e) => {
+        onlyOwnedFilter = e.target.checked;
+        renderBank();
+        initSortables();
+      });
+    }
+    const clearAccBtn = document.getElementById("btn-clear-account");
+    if (clearAccBtn) {
+      clearAccBtn.addEventListener("click", () => {
+        syncedRosterSet = null;
+        syncedUserName = "";
+        onlyOwnedFilter = false;
+        updateAccountSyncUI();
+        renderBank();
+        initSortables();
+        showToast("Filtro da conta removido — exibindo todos os personagens.");
+      });
+    }
+
+    // Copiar Código para Discord
+    const discordModal = document.getElementById("discord-code-modal");
+    const discordTextarea = document.getElementById("discord-code-textarea");
+    const closeDiscordModal = () => {
+      if (!discordModal) return;
+      discordModal.classList.add("hidden");
+      discordModal.classList.remove("flex");
+    };
+    const openDiscordModal = (code) => {
+      if (!discordModal || !discordTextarea) return;
+      discordTextarea.value = code;
+      discordModal.classList.remove("hidden");
+      discordModal.classList.add("flex");
+      discordTextarea.focus();
+      discordTextarea.select();
+    };
+
+    document.getElementById("btn-close-discord-modal").addEventListener("click", closeDiscordModal);
+    document.getElementById("btn-select-copy-discord").addEventListener("click", async () => {
+      const code = discordTextarea.value;
+      try {
+        await navigator.clipboard.writeText(code);
+        showToast("Código copiado! Cole no Discord com /odisseia_compartilhar");
+        closeDiscordModal();
+      } catch {
+        discordTextarea.select();
+        document.execCommand("copy");
+        showToast("Código copiado! Cole no Discord com /odisseia_compartilhar");
+        closeDiscordModal();
+      }
+    });
+
+    document.getElementById("btn-copy-discord").addEventListener("click", async () => {
+      const code = encodePlanForDiscord();
+      if (!code) {
+        showToast("Adicione pelo menos 1 personagem nos estágios antes de copiar.");
+        return;
+      }
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(code);
+          showToast("Código copiado! Cole no Discord com /odisseia_compartilhar");
+        } else {
+          openDiscordModal(code);
+        }
+      } catch {
+        openDiscordModal(code);
+      }
+    });
+
+    // Inicialização: aplica parâmetros da URL, renderiza imediatamente com fallback e busca rotacao_atual.json
+    async function initApp() {
+      applyUrlParams();
+      renderAll();
+
+      try {
+        const res = await fetch(`./rotacao_atual.json?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-store" });
+        if (res.ok) {
+          const rotData = await res.json();
+          applyRotationData(rotData);
+          ALL_STAGES.forEach(s => {
+            if (!Array.isArray(state.stages[s.id])) state.stages[s.id] = [];
+          });
+          renderAll();
+        }
+      } catch (err) {
+        console.info("Usando rotação padrão embutida:", err);
+      }
+    }
+
+    initApp();
   </script>
 </body>
 </html>
