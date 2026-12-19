@@ -199,6 +199,10 @@
               <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Caminho</div>
               <div id="filter-paths" class="flex flex-wrap gap-1"></div>
             </div>
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Status</div>
+              <div id="filter-status" class="flex flex-wrap gap-1"></div>
+            </div>
           </div>
         </div>
 
@@ -262,6 +266,20 @@
     function isCharBanned(char) {
       if (SEASONAL_EXCEPTIONS.has(char.id)) return false;
       return SEASONAL_BANNED_PATHS.has(char.path) || SEASONAL_BANNED_ELEMENTS.has(char.element);
+    }
+
+    const STATUS_FILTERS = [
+      { id: "Todos", dot: null },
+      { id: "Buffado", dot: "#fbbf24" },
+      { id: "Teste", dot: "#38bdf8" },
+      { id: "Banido", dot: "#dc2626" }
+    ];
+
+    function matchesStatus(char, status) {
+      if (status === "Buffado") return SEASONAL_BUFFED.has(char.id);
+      if (status === "Teste") return SEASONAL_TRIAL.has(char.id);
+      if (status === "Banido") return isCharBanned(char);
+      return true;
     }
 
     // =========================================================================
@@ -460,6 +478,7 @@
     let state = loadState();
     let filterElement = "Todos";
     let filterPath = "Todos";
+    let filterStatus = "Todos";
     let searchTerm = "";
     let sortableInstances = [];
 
@@ -637,6 +656,7 @@
     function renderFilters() {
       const elemWrap = document.getElementById("filter-elements");
       const pathWrap = document.getElementById("filter-paths");
+      const statusWrap = document.getElementById("filter-status");
 
       elemWrap.innerHTML = ELEMENTS.map(el => {
         const meta = ELEMENT_COLORS[el];
@@ -655,6 +675,16 @@
           ${p}
         </button>
       `).join("");
+
+      statusWrap.innerHTML = STATUS_FILTERS.map(s => {
+        const dot = s.dot ? `<span style="background:${s.dot};" class="w-1.5 h-1.5 rounded-full shrink-0"></span>` : "";
+        return `
+          <button type="button" data-filter-status="${s.id}"
+            class="filter-pill inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border border-slate-700 bg-slate-950/70 text-slate-300 hover:border-slate-500 transition ${filterStatus === s.id ? "active" : ""}">
+            ${dot}<span>${s.id}</span>
+          </button>
+        `;
+      }).join("");
     }
 
     function renderStages() {
@@ -760,6 +790,7 @@
         if (state.hideMaxed && used >= MAX_USES_PER_CHAR) return false;
         if (filterElement !== "Todos" && char.element !== filterElement) return false;
         if (filterPath !== "Todos" && char.path !== filterPath) return false;
+        if (!matchesStatus(char, filterStatus)) return false;
         if (term && !char.name.toLowerCase().includes(term)) return false;
         return true;
       });
@@ -908,6 +939,15 @@
       const pathBtn = e.target.closest("[data-filter-path]");
       if (pathBtn) {
         filterPath = pathBtn.dataset.filterPath;
+        renderFilters();
+        renderBank();
+        initSortables();
+        return;
+      }
+
+      const statusBtn = e.target.closest("[data-filter-status]");
+      if (statusBtn) {
+        filterStatus = statusBtn.dataset.filterStatus;
         renderFilters();
         renderBank();
         initSortables();
