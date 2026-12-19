@@ -408,8 +408,41 @@
     </div>
   </div>
 
+  <!-- EXPORT PNG PREVIEW MODAL (Garante salvar/compartilhar no iPhone/Safari e mobile) -->
+  <div id="export-preview-modal" class="fixed inset-0 z-[65] hidden sheet-hidden flex items-end sm:items-center justify-center sm:p-4" aria-hidden="true">
+    <div id="export-preview-backdrop" class="sheet-backdrop fixed inset-0 bg-black/80 backdrop-blur-sm"></div>
+    <div class="sheet-panel relative z-10 w-full sm:max-w-2xl max-h-[90dvh] flex flex-col rounded-t-3xl sm:rounded-2xl border-t sm:border border-slate-700 bg-slate-900 shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-800 bg-slate-950/90 flex items-center justify-between gap-2 shrink-0">
+        <div>
+          <h3 class="text-sm font-extrabold text-white">Imagem PNG pronta!</h3>
+          <p class="text-[11px] text-slate-400">Toque em Compartilhar/Salvar ou segure o dedo na imagem para salvar nas Fotos.</p>
+        </div>
+        <button id="btn-export-close-x" type="button" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold shrink-0">✕</button>
+      </div>
+      <div class="p-3 overflow-y-auto flex-1 bg-slate-950/70 flex items-start justify-center">
+        <img id="export-preview-img" alt="Planejamento Odisseia de Isee" class="w-full h-auto rounded-xl border border-slate-800 shadow-lg select-auto" />
+      </div>
+      <div class="px-4 pt-3 safe-pb border-t border-slate-800 bg-slate-950/95 flex flex-wrap items-center justify-end gap-2 shrink-0">
+        <button id="btn-export-share" type="button"
+          class="hidden flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 12v7a2 2 0 002 2h12a2 2 0 002-2v-7M16 6l-4-4m0 0L8 6m4-4v13"/></svg>
+          Compartilhar / Salvar
+        </button>
+        <button id="btn-export-download" type="button"
+          class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-100 border border-slate-700 transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/></svg>
+          Baixar PNG
+        </button>
+        <button id="btn-export-close" type="button"
+          class="px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/80 transition">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST -->
-  <div id="toast" class="fixed bottom-20 lg:bottom-4 left-1/2 -translate-x-1/2 z-[60] max-w-[90vw] text-center px-4 py-2 rounded-xl bg-slate-900/95 border border-amber-500/40 text-xs font-semibold text-white shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
+  <div id="toast" class="fixed bottom-20 lg:bottom-4 left-1/2 -translate-x-1/2 z-[70] max-w-[90vw] text-center px-4 py-2 rounded-xl bg-slate-900/95 border border-amber-500/40 text-xs font-semibold text-white shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
 
   <!-- RESET CONFIRM MODAL -->
   <div id="reset-modal" class="fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
@@ -760,8 +793,10 @@
       }, 2400);
     }
 
+    let exportPreviewOpen = false;
+
     function syncBodyScrollLock() {
-      const anyOpen = pickerMode !== null || activeSlotAction !== null || activeAssignCharId !== null;
+      const anyOpen = pickerMode !== null || activeSlotAction !== null || activeAssignCharId !== null || exportPreviewOpen;
       document.body.classList.toggle("sheet-open", anyOpen);
     }
 
@@ -2035,6 +2070,7 @@
     // Escape key closes active overlays
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
+      if (exportPreviewOpen) { closeExportPreviewModal(); return; }
       if (activeAssignCharId) { closeAssignStageSheet(); return; }
       if (activeSlotAction) { closeSlotActionSheet(); return; }
       if (pickerMode) { closePickerSheet(); return; }
@@ -2092,82 +2128,664 @@
       showToast("Planejamento resetado!");
     });
 
-    // Export PNG com html-to-image (funciona igual no desktop e no mobile)
+    // =========================================================================
+    // 13. EXPORT PNG (Compatível com Desktop, iPhone/iOS Safari e Android)
+    // =========================================================================
+    const EXPORT_FILENAME = "mimzy-hsr-odisseia-isee.png";
+    const exportDataUrlCache = new Map();
+    let currentExportBlob = null;
+    let currentExportObjectUrl = null;
+
+    function detectExportEnv() {
+      const ua = navigator.userAgent || "";
+      const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      const isSafari = /^((?!chrome|android|crios|fxios|edg).)*safari/i.test(ua) || isIOS;
+      const isMobile = window.innerWidth < 1024 || isIOS;
+      return { isIOS, isSafari, isMobile };
+    }
+
+    async function toDataUrlCached(src) {
+      if (!src) return null;
+      if (src.startsWith("data:")) return src;
+      if (exportDataUrlCache.has(src)) return exportDataUrlCache.get(src);
+
+      try {
+        const res = await fetch(src, { cache: "force-cache" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const blob = await res.blob();
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+        exportDataUrlCache.set(src, dataUrl);
+        return dataUrl;
+      } catch {
+        // Fallback via Image + Canvas (útil em file:// ou cache local)
+        try {
+          const img = await loadImageEl(src);
+          if (!img || !img.naturalWidth) return null;
+          const c = document.createElement("canvas");
+          c.width = img.naturalWidth;
+          c.height = img.naturalHeight;
+          c.getContext("2d").drawImage(img, 0, 0);
+          const dataUrl = c.toDataURL("image/png");
+          exportDataUrlCache.set(src, dataUrl);
+          return dataUrl;
+        } catch {
+          return null;
+        }
+      }
+    }
+
+    function loadImageEl(src) {
+      return new Promise((resolve) => {
+        if (!src) { resolve(null); return; }
+        const img = new Image();
+        img.decoding = "async";
+        img.onload = () => resolve(img.naturalWidth > 0 ? img : null);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    function isCanvasNonBlank(canvas) {
+      try {
+        if (!canvas || canvas.width < 10 || canvas.height < 10) return false;
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        if (!ctx) return false;
+        // Amostra pontos distribuídos para garantir que cards/textos realmente renderizaram
+        let nonBgSamples = 0;
+        const cols = 6;
+        const rows = 8;
+        for (let r = 1; r < rows; r++) {
+          for (let c = 1; c < cols; c++) {
+            const x = Math.floor((canvas.width * c) / cols);
+            const y = Math.floor((canvas.height * r) / rows);
+            const px = ctx.getImageData(x, y, 1, 1).data;
+            // Fundo é #0b0f1d => rgb(11, 15, 29)
+            if (px[3] > 0 && (Math.abs(px[0] - 11) > 12 || Math.abs(px[1] - 15) > 12 || Math.abs(px[2] - 29) > 12)) {
+              nonBgSamples++;
+            }
+          }
+        }
+        return nonBgSamples >= 3;
+      } catch {
+        return false;
+      }
+    }
+
+    function canvasToPngBlob(canvas) {
+      return new Promise((resolve, reject) => {
+        if (canvas.toBlob) {
+          canvas.toBlob((blob) => {
+            if (blob && blob.size > 0) resolve(blob);
+            else reject(new Error("Blob vazio ao converter canvas"));
+          }, "image/png");
+          return;
+        }
+        try {
+          const dataUrl = canvas.toDataURL("image/png");
+          const parts = dataUrl.split(",");
+          const bin = atob(parts[1]);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          resolve(new Blob([bytes], { type: "image/png" }));
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
+
+    // Desenho nativo em Canvas 2D (fallback 100% imune a bugs de SVG foreignObject no Safari/iOS)
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    function drawCoverImage(ctx, img, x, y, w, h, radius) {
+      ctx.save();
+      drawRoundRect(ctx, x, y, w, h, radius);
+      ctx.clip();
+      const imgRatio = img.naturalWidth / img.naturalHeight;
+      const boxRatio = w / h;
+      let dw = w, dh = h, dx = x, dy = y;
+      if (imgRatio > boxRatio) {
+        dh = h;
+        dw = h * imgRatio;
+        dx = x - (dw - w) / 2;
+      } else {
+        dw = w;
+        dh = w / imgRatio;
+        dy = y; // object-top para não cortar rosto
+      }
+      ctx.drawImage(img, dx, dy, dw, dh);
+      ctx.restore();
+    }
+
+    function wrapCanvasText(ctx, text, maxWidth, maxLines = 2) {
+      const words = String(text || "").split(/\s+/);
+      const lines = [];
+      let current = "";
+      for (const word of words) {
+        const test = current ? `${current} ${word}` : word;
+        if (ctx.measureText(test).width <= maxWidth) {
+          current = test;
+        } else {
+          if (current) lines.push(current);
+          current = word;
+          if (lines.length === maxLines - 1) break;
+        }
+      }
+      if (current && lines.length < maxLines) lines.push(current);
+      return lines;
+    }
+
+    async function renderExportCanvasFallback(scale = 1.5) {
+      const W = 1160;
+      const PAD = 28;
+      const COL_GAP = 14;
+      const CARD_W = (W - PAD * 2 - COL_GAP) / 2;
+      const CARD_H = 248;
+      const ROW_GAP = 14;
+      const GROUP_HEADER_H = 44;
+      const GROUP_GAP = 20;
+      const HEADER_H = 74;
+
+      // Calcula altura total antes de alocar o canvas
+      let totalH = PAD + HEADER_H + 14;
+      STAGE_GROUPS.forEach((group) => {
+        const rows = Math.ceil(group.stages.length / 2);
+        totalH += GROUP_HEADER_H + rows * CARD_H + Math.max(0, rows - 1) * ROW_GAP + GROUP_GAP;
+      });
+      totalH += PAD;
+
+      // Limita área de pixels no iOS Safari para nunca estourar memória de canvas
+      const maxPixels = 8_500_000;
+      const safeScale = Math.max(1, Math.min(scale, Math.floor(Math.sqrt(maxPixels / (W * totalH)) * 10) / 10));
+
+      // Pré-carrega apenas as imagens realmente usadas nos estágios
+      const imgUrls = new Set();
+      ALL_STAGES.forEach((s) => {
+        if (s.img) imgUrls.add(encodeURI(IMG_DIR + s.img));
+        (state.stages[s.id] || []).forEach((e) => {
+          const c = CHAR_MAP[e.id];
+          if (c && c.img) imgUrls.add(encodeURI(IMG_DIR + c.img));
+        });
+      });
+
+      const loadedMap = new Map();
+      await Promise.all(Array.from(imgUrls).map(async (url) => {
+        const dataUrl = await toDataUrlCached(url);
+        const img = await loadImageEl(dataUrl || url);
+        if (img) loadedMap.set(url, img);
+      }));
+
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(W * safeScale);
+      canvas.height = Math.round(totalH * safeScale);
+      const ctx = canvas.getContext("2d");
+      ctx.scale(safeScale, safeScale);
+
+      // Fundo
+      ctx.fillStyle = "#0b0f1d";
+      ctx.fillRect(0, 0, W, totalH);
+
+      const fontBase = '-apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif';
+      const usage = getUsageCounts();
+      const uniqueCount = Object.keys(usage).length;
+      const totalSlotsUsed = Object.values(usage).reduce((a, b) => a + b, 0);
+
+      // Cabeçalho
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `800 22px ${fontBase}`;
+      ctx.fillText("12 Estágios — Odisseia de Isee", PAD, PAD + 26);
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = `500 13px ${fontBase}`;
+      ctx.fillText(`MIMZY! HSR Team Planner • Personagens únicos: ${uniqueCount}/${ROSTER_LIMIT} • Vagas: ${totalSlotsUsed}/48`, PAD, PAD + 48);
+
+      ctx.strokeStyle = "rgba(51, 65, 85, 0.7)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(PAD, PAD + HEADER_H - 8);
+      ctx.lineTo(W - PAD, PAD + HEADER_H - 8);
+      ctx.stroke();
+
+      const disabledStageId = getDisabledStageId();
+      let cursorY = PAD + HEADER_H + 10;
+
+      STAGE_GROUPS.forEach((group) => {
+        // Título do bloco
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = `800 13px ${fontBase}`;
+        ctx.fillText(group.title.toUpperCase(), PAD, cursorY + 14);
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = `500 11.5px ${fontBase}`;
+        ctx.fillText(group.subtitle, PAD, cursorY + 32);
+        cursorY += GROUP_HEADER_H;
+
+        group.stages.forEach((stage, sIdx) => {
+          const col = sIdx % 2;
+          const row = Math.floor(sIdx / 2);
+          const x = PAD + col * (CARD_W + COL_GAP);
+          const y = cursorY + row * (CARD_H + ROW_GAP);
+          const list = state.stages[stage.id] || [];
+          const isDisabled = stage.id === disabledStageId;
+
+          const tierStroke = stage.tier === "elite"
+            ? "rgba(56, 189, 248, 0.35)"
+            : stage.tier === "boss"
+              ? "rgba(168, 85, 247, 0.45)"
+              : "rgba(239, 68, 68, 0.55)";
+
+          ctx.save();
+          if (isDisabled) ctx.globalAlpha = 0.48;
+
+          // Card do estágio
+          drawRoundRect(ctx, x, y, CARD_W, CARD_H, 16);
+          ctx.fillStyle = "#11182c";
+          ctx.fill();
+          ctx.strokeStyle = tierStroke;
+          ctx.lineWidth = 1.25;
+          ctx.stroke();
+
+          // Avatar do chefe
+          const avX = x + 12, avY = y + 12, avS = 46;
+          const stageImgUrl = stage.img ? encodeURI(IMG_DIR + stage.img) : null;
+          const stageImg = stageImgUrl ? loadedMap.get(stageImgUrl) : null;
+          if (stageImg) {
+            drawCoverImage(ctx, stageImg, avX, avY, avS, avS, 10);
+          } else {
+            drawRoundRect(ctx, avX, avY, avS, avS, 10);
+            ctx.fillStyle = "rgba(12, 74, 110, 0.45)";
+            ctx.fill();
+            ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
+            ctx.stroke();
+            ctx.fillStyle = "#7dd3fc";
+            ctx.font = `800 13px ${fontBase}`;
+            ctx.textAlign = "center";
+            ctx.fillText(`E${stage.num}`, avX + avS / 2, avY + avS / 2 + 5);
+            ctx.textAlign = "left";
+          }
+
+          // Nome do estágio + contador
+          ctx.fillStyle = "#ffffff";
+          ctx.font = `800 15px ${fontBase}`;
+          ctx.fillText(stage.name, avX + avS + 10, y + 28);
+
+          ctx.fillStyle = list.length >= stage.maxSlots ? "#fcd34d" : "#cbd5e1";
+          ctx.font = `700 12px ${fontBase}`;
+          ctx.textAlign = "right";
+          ctx.fillText(`${list.length}/${stage.maxSlots}`, x + CARD_W - 14, y + 28);
+          ctx.textAlign = "left";
+
+          // Fraquezas
+          let pillX = avX + avS + 10;
+          const pillY = y + 36;
+          if (stage.weaknesses.length) {
+            stage.weaknesses.forEach((w) => {
+              const meta = ELEMENT_COLORS[w] || ELEMENT_COLORS["Físico"];
+              ctx.font = `700 10px ${fontBase}`;
+              const tw = ctx.measureText(w).width + 20;
+              drawRoundRect(ctx, pillX, pillY, tw, 18, 6);
+              ctx.fillStyle = meta.bg;
+              ctx.fill();
+              ctx.strokeStyle = meta.border;
+              ctx.lineWidth = 1;
+              ctx.stroke();
+
+              ctx.beginPath();
+              ctx.arc(pillX + 8, pillY + 9, 3, 0, Math.PI * 2);
+              ctx.fillStyle = meta.dot;
+              ctx.fill();
+
+              ctx.fillStyle = meta.text;
+              ctx.fillText(w, pillX + 14, pillY + 12.5);
+              pillX += tw + 5;
+            });
+          } else {
+            ctx.fillStyle = "#64748b";
+            ctx.font = `italic 10.5px ${fontBase}`;
+            ctx.fillText("Fraquezas variáveis", pillX, pillY + 12);
+          }
+
+          // Área dos 4 personagens
+          const dzX = x + 12, dzY = y + 68, dzW = CARD_W - 24, dzH = CARD_H - 80;
+          drawRoundRect(ctx, dzX, dzY, dzW, dzH, 12);
+          ctx.fillStyle = "rgba(2, 6, 23, 0.72)";
+          ctx.fill();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = isDisabled ? "rgba(239, 68, 68, 0.45)" : "rgba(51, 65, 85, 0.85)";
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          if (isDisabled) {
+            ctx.fillStyle = "#fca5a5";
+            ctx.font = `700 12px ${fontBase}`;
+            ctx.textAlign = "center";
+            ctx.fillText(`Desabilitado — rota alternativa escolhida (${stage.id === "s8" ? "Yabuli" : "Sam"})`, dzX + dzW / 2, dzY + dzH / 2 + 4);
+            ctx.textAlign = "left";
+          } else {
+            const slotGap = 8;
+            const slotW = (dzW - 16 - slotGap * 3) / 4;
+            const slotH = dzH - 16;
+
+            list.forEach((entry, idx) => {
+              const char = CHAR_MAP[entry.id];
+              if (!char) return;
+              const sx = dzX + 8 + idx * (slotW + slotGap);
+              const sy = dzY + 8;
+              const elemMeta = ELEMENT_COLORS[char.element] || ELEMENT_COLORS["Físico"];
+
+              drawRoundRect(ctx, sx, sy, slotW, slotH, 10);
+              ctx.fillStyle = "#080d1a";
+              ctx.fill();
+              ctx.strokeStyle = char.rarity === 5 ? "rgba(245, 158, 11, 0.55)" : "rgba(192, 132, 252, 0.5)";
+              ctx.lineWidth = 1;
+              ctx.stroke();
+
+              // Retrato
+              const imgS = 58;
+              const imgX = sx + (slotW - imgS) / 2;
+              const imgY = sy + 8;
+              const cUrl = encodeURI(IMG_DIR + char.img);
+              const cImg = loadedMap.get(cUrl);
+              if (cImg) {
+                drawCoverImage(ctx, cImg, imgX, imgY, imgS, imgS, 8);
+              } else {
+                drawRoundRect(ctx, imgX, imgY, imgS, imgS, 8);
+                ctx.fillStyle = elemMeta.bg;
+                ctx.fill();
+                ctx.fillStyle = elemMeta.text;
+                ctx.font = `800 14px ${fontBase}`;
+                ctx.textAlign = "center";
+                ctx.fillText(char.name.slice(0, 2).toUpperCase(), imgX + imgS / 2, imgY + imgS / 2 + 5);
+              }
+
+              // Ponto do elemento
+              ctx.beginPath();
+              ctx.arc(imgX + imgS - 6, imgY + imgS - 6, 5, 0, Math.PI * 2);
+              ctx.fillStyle = elemMeta.dot;
+              ctx.fill();
+              ctx.strokeStyle = "#080d1a";
+              ctx.lineWidth = 2;
+              ctx.stroke();
+
+              // Badges (Buffada / Teste / Emprestado)
+              let badgeY = imgY + imgS + 5;
+              const badges = [];
+              if (SEASONAL_BUFFED.has(char.id)) badges.push({ label: "BUFFADA", bg: "#fbbf24", fg: "#020617" });
+              if (SEASONAL_TRIAL.has(char.id)) badges.push({ label: "TESTE", bg: "#38bdf8", fg: "#020617" });
+              if (entry.borrowed) badges.push({ label: "EMPRESTADO", bg: "#2dd4bf", fg: "#020617" });
+
+              if (badges.length) {
+                const b = badges[0];
+                ctx.font = `800 8.5px ${fontBase}`;
+                const bw = Math.min(slotW - 10, ctx.measureText(b.label).width + 10);
+                const bx = sx + (slotW - bw) / 2;
+                drawRoundRect(ctx, bx, badgeY, bw, 13, 3);
+                ctx.fillStyle = b.bg;
+                ctx.fill();
+                ctx.fillStyle = b.fg;
+                ctx.textAlign = "center";
+                ctx.fillText(b.label, sx + slotW / 2, badgeY + 9.5);
+                badgeY += 16;
+              }
+
+              // Nome do personagem
+              ctx.fillStyle = "#f1f5f9";
+              ctx.font = `700 10.5px ${fontBase}`;
+              ctx.textAlign = "center";
+              const lines = wrapCanvasText(ctx, char.name, slotW - 10, 2);
+              lines.forEach((line, lIdx) => {
+                ctx.fillText(line, sx + slotW / 2, badgeY + 12 + lIdx * 12);
+              });
+              ctx.textAlign = "left";
+            });
+          }
+
+          ctx.restore();
+        });
+
+        const rows = Math.ceil(group.stages.length / 2);
+        cursorY += rows * CARD_H + Math.max(0, rows - 1) * ROW_GAP + GROUP_GAP;
+      });
+
+      return canvas;
+    }
+
+    function triggerBlobDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      link.rel = "noopener";
+      link.style.display = "none";
+      document.body.appendChild(link);
+      link.click();
+      setTimeout(() => {
+        if (link.parentNode) link.parentNode.removeChild(link);
+        URL.revokeObjectURL(url);
+      }, 4000);
+    }
+
+    function openExportPreviewModal(blob, filename) {
+      if (currentExportObjectUrl) {
+        URL.revokeObjectURL(currentExportObjectUrl);
+      }
+      currentExportBlob = blob;
+      currentExportObjectUrl = URL.createObjectURL(blob);
+
+      const modal = document.getElementById("export-preview-modal");
+      const img = document.getElementById("export-preview-img");
+      const shareBtn = document.getElementById("btn-export-share");
+      img.src = currentExportObjectUrl;
+
+      // Exibe botão nativo de Compartilhar / Salvar no iPhone/Android quando suportado
+      let canNativeShare = false;
+      try {
+        if (navigator.share && navigator.canShare && typeof File !== "undefined") {
+          const testFile = new File([blob], filename, { type: "image/png" });
+          canNativeShare = navigator.canShare({ files: [testFile] });
+        }
+      } catch {
+        canNativeShare = false;
+      }
+      shareBtn.classList.toggle("hidden", !canNativeShare);
+
+      exportPreviewOpen = true;
+      modal.classList.remove("hidden");
+      modal.setAttribute("aria-hidden", "false");
+      syncBodyScrollLock();
+      requestAnimationFrame(() => {
+        modal.classList.remove("sheet-hidden");
+      });
+    }
+
+    function closeExportPreviewModal() {
+      const modal = document.getElementById("export-preview-modal");
+      modal.classList.add("sheet-hidden");
+      modal.setAttribute("aria-hidden", "true");
+      exportPreviewOpen = false;
+      syncBodyScrollLock();
+      setTimeout(() => {
+        if (!exportPreviewOpen) {
+          modal.classList.add("hidden");
+          const img = document.getElementById("export-preview-img");
+          if (img) img.removeAttribute("src");
+          if (currentExportObjectUrl) {
+            URL.revokeObjectURL(currentExportObjectUrl);
+            currentExportObjectUrl = null;
+          }
+          currentExportBlob = null;
+        }
+      }, 220);
+    }
+
+    document.getElementById("export-preview-backdrop").addEventListener("click", closeExportPreviewModal);
+    document.getElementById("btn-export-close-x").addEventListener("click", closeExportPreviewModal);
+    document.getElementById("btn-export-close").addEventListener("click", closeExportPreviewModal);
+
+    document.getElementById("btn-export-share").addEventListener("click", async () => {
+      if (!currentExportBlob) return;
+      try {
+        const file = new File([currentExportBlob], EXPORT_FILENAME, { type: "image/png" });
+        await navigator.share({
+          files: [file],
+          title: "MIMZY! - HSR Team Planner (Odisseia de Isee)"
+        });
+      } catch (err) {
+        if (err && err.name !== "AbortError") {
+          showToast("Não foi possível compartilhar. Use Baixar PNG ou segure na imagem.");
+        }
+      }
+    });
+
+    document.getElementById("btn-export-download").addEventListener("click", () => {
+      if (!currentExportBlob) return;
+      triggerBlobDownload(currentExportBlob, EXPORT_FILENAME);
+      showToast("Download iniciado!");
+    });
+
     document.getElementById("btn-export").addEventListener("click", async () => {
+      const btnExport = document.getElementById("btn-export");
       const area = document.getElementById("export-area");
+      const { isIOS, isSafari, isMobile } = detectExportEnv();
       let wrapper = null;
+
+      if (btnExport.disabled) return;
+      btnExport.disabled = true;
+      btnExport.classList.add("opacity-70", "cursor-wait");
+
       try {
         showToast("Gerando imagem PNG...");
+        let finalCanvas = null;
 
-        wrapper = document.createElement("div");
-        wrapper.style.position = "fixed";
-        wrapper.style.left = "-99999px";
-        wrapper.style.top = "0";
-        wrapper.style.width = "1160px";
-        wrapper.style.background = "#0b0f1d";
-        wrapper.style.zIndex = "-1";
+        // Tentativa 1: html-to-image otimizado para Safari/iOS
+        try {
+          wrapper = document.createElement("div");
+          wrapper.style.position = "fixed";
+          wrapper.style.left = "0";
+          wrapper.style.top = "0";
+          wrapper.style.width = "1160px";
+          wrapper.style.background = "#0b0f1d";
+          wrapper.style.opacity = "0.001";
+          wrapper.style.pointerEvents = "none";
+          wrapper.style.zIndex = "-1";
 
-        const clone = area.cloneNode(true);
-        clone.id = "export-area-clone";
-        clone.style.width = "1160px";
-        clone.style.maxHeight = "none";
-        clone.style.height = "auto";
-        clone.style.overflow = "visible";
-        clone.style.background = "#0b0f1d";
-        clone.style.padding = "24px";
+          const clone = area.cloneNode(true);
+          clone.id = "export-area-clone";
+          clone.style.width = "1160px";
+          clone.style.maxHeight = "none";
+          clone.style.height = "auto";
+          clone.style.overflow = "visible";
+          clone.style.background = "#0b0f1d";
+          clone.style.padding = "24px";
 
-        // Remove controles de UI / slots vazios / barra mobile do clone para a imagem ficar limpa
-        clone.querySelectorAll("[data-remove-stage], .export-hide").forEach((el) => el.remove());
+          // Remove controles de UI / slots vazios / barra mobile do clone para a imagem ficar limpa
+          clone.querySelectorAll("[data-remove-stage], .export-hide").forEach((el) => el.remove());
 
-        // Garante layout 2 colunas mesmo quando exportado a partir de uma tela mobile (<768px)
-        clone.querySelectorAll(".group-grid").forEach((grid) => {
-          grid.style.display = "grid";
-          grid.style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
-          grid.style.gap = "12px";
-        });
+          // Remove backdrop-blur no clone (WebKit costuma falhar com backdrop-filter em foreignObject)
+          clone.querySelectorAll("[class*='backdrop-blur']").forEach((el) => {
+            el.style.backdropFilter = "none";
+            el.style.webkitBackdropFilter = "none";
+          });
 
-        // Evita truncamento em nomes longos na imagem final
-        clone.querySelectorAll(".truncate, .line-clamp-2").forEach((el) => {
-          el.classList.remove("truncate", "line-clamp-2");
-          el.style.whiteSpace = "normal";
-          el.style.overflow = "visible";
-        });
+          // Garante layout 2 colunas mesmo quando exportado a partir de uma tela mobile (<768px)
+          clone.querySelectorAll(".group-grid").forEach((grid) => {
+            grid.style.display = "grid";
+            grid.style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
+            grid.style.gap = "12px";
+          });
 
-        wrapper.appendChild(clone);
-        document.body.appendChild(wrapper);
+          // Evita truncamento em nomes longos na imagem final
+          clone.querySelectorAll(".truncate, .line-clamp-2").forEach((el) => {
+            el.classList.remove("truncate", "line-clamp-2");
+            el.style.whiteSpace = "normal";
+            el.style.overflow = "visible";
+          });
 
-        if (document.fonts && document.fonts.ready) {
-          await document.fonts.ready;
+          wrapper.appendChild(clone);
+          document.body.appendChild(wrapper);
+
+          // Converte todas as imagens do clone para dataURL (evita bug de imagens vazias/lazy no Safari)
+          const imgs = Array.from(clone.querySelectorAll("img"));
+          await Promise.all(imgs.map(async (img) => {
+            img.removeAttribute("loading");
+            img.loading = "eager";
+            img.decoding = "sync";
+            const src = img.getAttribute("src");
+            const dataUrl = await toDataUrlCached(src);
+            if (dataUrl) {
+              img.src = dataUrl;
+              if (img.decode) {
+                try { await img.decode(); } catch {}
+              }
+            } else {
+              img.style.display = "none";
+              if (img.nextElementSibling) img.nextElementSibling.style.display = "flex";
+            }
+          }));
+
+          const exportW = 1160;
+          const exportH = Math.max(400, clone.scrollHeight);
+          const maxPixels = isIOS ? 8_000_000 : isSafari ? 10_000_000 : 16_000_000;
+          const safeRatio = Math.max(1, Math.min(isIOS ? 1.5 : 2, Math.floor(Math.sqrt(maxPixels / (exportW * exportH)) * 10) / 10));
+
+          const exportOpts = {
+            backgroundColor: "#0b0f1d",
+            pixelRatio: safeRatio,
+            width: exportW,
+            height: exportH,
+            skipFonts: true,
+            cacheBust: false
+          };
+
+          // Warm-up conhecido para WebKit/Safari antes da captura real
+          if (isSafari) {
+            await htmlToImage.toPng(clone, { ...exportOpts, pixelRatio: 1 }).catch(() => {});
+          }
+
+          const candidate = await htmlToImage.toCanvas(clone, exportOpts);
+          if (isCanvasNonBlank(candidate)) {
+            finalCanvas = candidate;
+          }
+        } catch (htiErr) {
+          console.warn("html-to-image falhou, ativando fallback Canvas 2D:", htiErr);
+        } finally {
+          if (wrapper && wrapper.parentNode) {
+            wrapper.parentNode.removeChild(wrapper);
+          }
         }
 
-        const imgs = Array.from(clone.querySelectorAll("img"));
-        await Promise.all(imgs.map((img) => {
-          if (img.complete) return Promise.resolve();
-          return new Promise((resolve) => {
-            img.onload = resolve;
-            img.onerror = resolve;
-          });
-        }));
+        // Tentativa 2 (Fallback nativo Canvas 2D — garantido em qualquer Safari/iOS)
+        if (!finalCanvas) {
+          finalCanvas = await renderExportCanvasFallback(isIOS ? 1.5 : 2);
+        }
 
-        const dataUrl = await htmlToImage.toPng(clone, {
-          backgroundColor: "#0b0f1d",
-          pixelRatio: 2,
-          width: 1160,
-          height: clone.scrollHeight
-        });
+        const blob = await canvasToPngBlob(finalCanvas);
 
-        const link = document.createElement("a");
-        link.download = "mimzy-hsr-odisseia-isee.png";
-        link.href = dataUrl;
-        link.click();
-        showToast("Imagem exportada!");
+        if (isIOS || isSafari || isMobile) {
+          openExportPreviewModal(blob, EXPORT_FILENAME);
+          showToast("Imagem pronta! Toque em Compartilhar ou Baixar.");
+        } else {
+          triggerBlobDownload(blob, EXPORT_FILENAME);
+          showToast("Imagem exportada!");
+        }
       } catch (err) {
         console.error(err);
         showToast("Erro ao exportar imagem.");
       } finally {
-        if (wrapper && wrapper.parentNode) {
-          wrapper.parentNode.removeChild(wrapper);
-        }
+        btnExport.disabled = false;
+        btnExport.classList.remove("opacity-70", "cursor-wait");
       }
     });
 
