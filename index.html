@@ -829,6 +829,14 @@
     let syncedUserName = "";
     let onlyOwnedFilter = false;
 
+    const CHAR_INDEX_MAP = Object.fromEntries(CHARACTERS.map((c, idx) => [c.id, idx]));
+
+    function encodeBytesToBase64Url(bytes) {
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
     function decodeBase64UrlToBytes(b64u) {
       let b64 = String(b64u || "").replace(/-/g, "+").replace(/_/g, "/");
       while (b64.length % 4 !== 0) b64 += "=";
@@ -839,10 +847,7 @@
     }
 
     function encodeUtf8ToBase64Url(str) {
-      const bytes = new TextEncoder().encode(str);
-      let bin = "";
-      bytes.forEach(b => { bin += String.fromCharCode(b); });
-      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      return encodeBytesToBase64Url(new TextEncoder().encode(str));
     }
 
     function decodeBase64UrlToUtf8(b64u) {
@@ -851,31 +856,97 @@
     }
 
     function encodePlanForDiscord() {
-      const stagesOut = {};
+      const cicloId = (CURRENT_ROTATION && CURRENT_ROTATION.ciclo_id) || "5.0-isee-1";
+      const stagesBin = [];
+      const stagesJson = {};
       let total = 0;
+      let canUseBinary = true;
+
       ALL_STAGES.forEach(s => {
         const list = state.stages[s.id] || [];
-        if (list.length) {
-          stagesOut[s.id] = list.map(e => (e.borrowed ? `${e.id}*` : e.id));
-          total += list.length;
+        if (!list.length) return;
+        stagesJson[s.id] = list.map(e => (e.borrowed ? `${e.id}*` : e.id));
+        total += list.length;
+
+        const m = /^s(\d+)$/i.exec(s.id);
+        if (!m) {
+          canUseBinary = false;
+          return;
+        }
+        const stNum = parseInt(m[1], 10);
+        const slotVals = [];
+        list.forEach(e => {
+          const idx = CHAR_INDEX_MAP[e.id];
+          if (idx === undefined || idx > 0x7fff) {
+            canUseBinary = false;
+          } else {
+            slotVals.push((e.borrowed ? 0x8000 : 0) | idx);
+          }
+        });
+        if (stNum >= 1 && stNum <= 255 && slotVals.length) {
+          stagesBin.push({ stNum, slotVals });
         }
       });
+
       if (total === 0) return null;
-      const payload = {
-        v: 1,
-        c: (CURRENT_ROTATION && CURRENT_ROTATION.ciclo_id) || "5.0-isee-1",
-        s: stagesOut
-      };
+
+      // Formato binário ultra-compacto ISEE2 (~184 chars mesmo com 12 estágios cheios!)
+      if (canUseBinary && stagesBin.length <= 255) {
+        const cicloBytes = new TextEncoder().encode(cicloId).slice(0, 255);
+        const out = [2, cicloBytes.length, ...cicloBytes, stagesBin.length];
+        stagesBin.sort((a, b) => a.stNum - b.stNum);
+        stagesBin.forEach(({ stNum, slotVals }) => {
+          out.push(stNum, slotVals.length);
+          slotVals.forEach(val => {
+            out.push((val >> 8) & 0xff, val & 0xff);
+          });
+        });
+        return "ISEE2:" + encodeBytesToBase64Url(new Uint8Array(out));
+      }
+
+      const payload = { v: 1, c: cicloId, s: stagesJson };
       return "ISEE1:" + encodeUtf8ToBase64Url(JSON.stringify(payload));
     }
 
     function decodePlanFromCode(codeStr) {
       try {
         const raw = String(codeStr || "").trim();
-        if (!raw.startsWith("ISEE1:")) return null;
-        const parsed = JSON.parse(decodeBase64UrlToUtf8(raw.slice(6)));
-        if (!parsed || typeof parsed !== "object" || !parsed.s) return null;
-        return parsed;
+        if (raw.startsWith("ISEE2:")) {
+          const bytes = decodeBase64UrlToBytes(raw.slice(6));
+          if (bytes.length < 3 || bytes[0] !== 2) return null;
+          let pos = 1;
+          const cicloLen = bytes[pos++];
+          if (pos + cicloLen + 1 > bytes.length) return null;
+          const cicloId = new TextDecoder().decode(bytes.slice(pos, pos + cicloLen));
+          pos += cicloLen;
+          const numStages = bytes[pos++];
+          const stagesOut = {};
+          for (let i = 0; i < numStages; i++) {
+            if (pos + 2 > bytes.length) return null;
+            const stNum = bytes[pos++];
+            const slotCount = bytes[pos++];
+            if (pos + slotCount * 2 > bytes.length) return null;
+            const arr = [];
+            for (let j = 0; j < slotCount; j++) {
+              const val = (bytes[pos] << 8) | bytes[pos + 1];
+              pos += 2;
+              const borrowed = Boolean(val & 0x8000);
+              const idx = val & 0x7fff;
+              if (idx >= 0 && idx < CHARACTERS.length) {
+                const slug = CHARACTERS[idx].id;
+                arr.push(borrowed ? `${slug}*` : slug);
+              }
+            }
+            if (arr.length) stagesOut[`s${stNum}`] = arr;
+          }
+          return { v: 2, c: cicloId, s: stagesOut };
+        }
+        if (raw.startsWith("ISEE1:")) {
+          const parsed = JSON.parse(decodeBase64UrlToUtf8(raw.slice(6)));
+          if (!parsed || typeof parsed !== "object" || !parsed.s) return null;
+          return parsed;
+        }
+        return null;
       } catch {
         return null;
       }
