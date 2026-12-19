@@ -230,6 +230,7 @@
     // =========================================================================
     // 1. METADATA
     // =========================================================================
+    const IMG_DIR = "images/";
     const ELEMENTS = ["Todos", "Físico", "Fogo", "Gelo", "Raio", "Vento", "Quântico", "Imaginário"];
     const PATHS = ["Todos", "Preservação", "Erudição", "Abundância", "Caça", "Harmonia", "Inexistência", "Destruição", "Recordação", "Euforia"];
 
@@ -564,7 +565,7 @@
       const blocked = banned || isMaxed;
       const elemMeta = ELEMENT_COLORS[char.element] || ELEMENT_COLORS["Físico"];
       const rarityBorder = char.rarity === 5 ? "border-amber-500/45" : "border-purple-400/40";
-      const safeSrc = encodeURI(char.img);
+      const safeSrc = encodeURI(IMG_DIR + char.img);
 
       const card = document.createElement("div");
       card.dataset.charId = char.id;
@@ -618,7 +619,7 @@
         const elemMeta = ELEMENT_COLORS[char.element] || ELEMENT_COLORS["Físico"];
         return `
           <div class="inline-flex items-center gap-1.5 pr-2 pl-1 py-1 rounded-lg bg-slate-950/80 border ${borderClass}">
-            <img src="${encodeURI(char.img)}" alt="${char.name}"
+            <img src="${encodeURI(IMG_DIR + char.img)}" alt="${char.name}"
                  class="w-6 h-6 rounded-md object-cover object-top bg-slate-900 shrink-0" />
             <span class="text-[10.5px] font-semibold text-slate-100 leading-none">${char.name}</span>
             <span title="${char.element}" style="background:${elemMeta.dot};" class="w-1.5 h-1.5 rounded-full shrink-0"></span>
@@ -692,7 +693,7 @@
               : `<span class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-red-500/20 text-red-300 border border-red-500/30">Chefe Forte</span>`;
 
           const avatarHtml = stage.img
-            ? `<img src="${encodeURI(stage.img)}" alt="${stage.name}" class="w-12 h-12 rounded-xl object-cover border border-slate-700 bg-slate-950 shrink-0" />`
+            ? `<img src="${encodeURI(IMG_DIR + stage.img)}" alt="${stage.name}" class="w-12 h-12 rounded-xl object-cover border border-slate-700 bg-slate-950 shrink-0" />`
             : `<div class="w-12 h-12 rounded-xl border border-sky-500/30 bg-sky-950/35 flex items-center justify-center font-black text-sky-300 text-xs shrink-0">E${stage.num}</div>`;
 
           const tagsHtml = stage.tags.map(t =>
