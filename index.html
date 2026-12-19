@@ -2,29 +2,46 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MIMZY! - HSR Team Planner (Odisseia de Isee)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
   <style>
     :root { color-scheme: dark; }
+    html {
+      scroll-behavior: smooth;
+      -webkit-tap-highlight-color: transparent;
+    }
     body {
       background: radial-gradient(circle at top, #181f38 0%, #0d111f 55%, #090c16 100%);
       font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overscroll-behavior-y: contain;
     }
+    body.sheet-open {
+      overflow: hidden;
+    }
+
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
     ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.55); }
 
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+
     .char-card {
       position: relative;
       user-select: none;
-      touch-action: manipulation;
+      -webkit-user-select: none;
+      touch-action: pan-y;
       transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
     }
     .char-card:hover { transform: translateY(-1px); }
+    .char-card:active { transform: scale(0.97); }
     .char-card.is-banned {
       border-color: rgba(239, 68, 68, 0.7) !important;
       background: rgba(127, 29, 29, 0.25) !important;
@@ -38,132 +55,220 @@
       cursor: not-allowed !important;
     }
     .char-card.is-maxed img { filter: grayscale(45%); }
+    .char-card.is-in-stage {
+      border-color: rgba(52, 211, 153, 0.85) !important;
+      background: rgba(6, 78, 59, 0.32) !important;
+      box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.35);
+      opacity: 1 !important;
+      cursor: pointer !important;
+    }
+    .char-card.is-in-stage img { filter: none !important; }
+
+    .empty-slot-btn {
+      user-select: none;
+      -webkit-user-select: none;
+      transition: transform 0.14s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .empty-slot-btn:active { transform: scale(0.96); }
 
     .sortable-ghost { opacity: 0.35; transform: scale(0.96); }
     .sortable-chosen { box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.85), 0 12px 24px rgba(0, 0, 0, 0.45); }
+
     .filter-pill.active {
       background: rgba(251, 191, 36, 0.18);
       border-color: rgba(251, 191, 36, 0.75);
       color: #fde68a;
     }
+    .filter-pill-cyan.active {
+      background: rgba(34, 211, 238, 0.2);
+      border-color: rgba(34, 211, 238, 0.8);
+      color: #a5f3fc;
+    }
+    .filter-pill-emerald.active {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: rgba(52, 211, 153, 0.8);
+      color: #a7f3d0;
+    }
+
     .stage-tier-elite { border-color: rgba(56, 189, 248, 0.28); }
     .stage-tier-boss { border-color: rgba(168, 85, 247, 0.35); }
     .stage-tier-strong { border-color: rgba(239, 68, 68, 0.45); }
+
+    .stage-group-anchor {
+      scroll-margin-top: 72px;
+    }
+
+    /* Bottom sheet animations */
+    .sheet-backdrop {
+      transition: opacity 0.2s ease;
+    }
+    .sheet-panel {
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+    .sheet-hidden .sheet-backdrop {
+      opacity: 0;
+    }
+    .sheet-hidden .sheet-panel {
+      transform: translateY(100%);
+      opacity: 0;
+    }
+    @media (min-width: 1024px) {
+      .sheet-hidden .sheet-panel {
+        transform: translateY(16px) scale(0.98);
+      }
+    }
+
+    .safe-pb {
+      padding-bottom: max(0.65rem, env(safe-area-inset-bottom));
+    }
   </style>
 </head>
-<body class="text-slate-100 min-h-screen flex flex-col">
+<body class="text-slate-100 min-h-screen flex flex-col pb-20 lg:pb-0">
 
-  <!-- TOP HEADER -->
-  <header class="border-b border-slate-800/90 bg-slate-950/85 backdrop-blur-md sticky top-0 z-30">
-    <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center font-black text-slate-950 text-sm shadow-lg shadow-amber-500/20">
+  <!-- TOP HEADER (Compact single-row on mobile, full on desktop) -->
+  <header class="border-b border-slate-800/90 bg-slate-950/90 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-4 py-2 sm:py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center font-black text-slate-950 text-xs sm:text-sm shadow-lg shadow-amber-500/20 shrink-0">
           HSR
         </div>
-        <div>
-          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white leading-tight">
-            MIMZY! - HSR Team Planner
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-xl font-extrabold tracking-tight text-white leading-tight truncate">
+            <span class="sm:hidden">MIMZY! Planner</span>
+            <span class="hidden sm:inline">MIMZY! - HSR Team Planner</span>
           </h1>
-          <p class="text-xs text-slate-400">
+          <p class="hidden sm:block text-xs text-slate-400">
             Odisseia de Isee (12 estágios • máx. 2 usos por personagem) — feito pelo canal <a href="https://www.youtube.com/@mimzy_official" target="_blank" rel="noopener noreferrer" class="text-amber-300 hover:text-amber-200 font-semibold underline decoration-amber-400/50 hover:decoration-amber-300 underline-offset-2 transition">MIMZY!</a>
           </p>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <span id="save-indicator" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <span id="save-indicator" class="hidden md:inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
           Salvo automaticamente
         </span>
-        <button id="btn-export" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition shadow-sm">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/></svg>
-          Exportar PNG
+        <button id="btn-export" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 transition shadow-sm min-h-[34px]">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/></svg>
+          <span class="hidden sm:inline">Exportar PNG</span>
+          <span class="sm:hidden">PNG</span>
         </button>
-        <button id="btn-reset" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-red-900/60 text-slate-200 hover:text-red-200 border border-slate-700 hover:border-red-500/50 transition">
-          Resetar Tudo
+        <button id="btn-reset" class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-slate-800 hover:bg-red-900/60 active:scale-95 text-slate-200 hover:text-red-200 border border-slate-700 hover:border-red-500/50 transition min-h-[34px]">
+          <span class="hidden sm:inline">Resetar Tudo</span>
+          <span class="sm:hidden">Resetar</span>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- SEASONAL BANNER -->
-  <section class="max-w-[1600px] w-full mx-auto px-4 pt-4">
-    <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 shadow-xl">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <div class="flex items-center gap-2">
+  <!-- MOBILE CHANNEL CREDIT SUB-STRIP (scrolls away cleanly) -->
+  <div class="sm:hidden max-w-[1600px] w-full mx-auto px-3 pt-2.5 flex items-center justify-between gap-2 text-[11px] text-slate-400">
+    <span class="truncate">
+      Odisseia de Isee • máx. 2 usos • canal
+      <a href="https://www.youtube.com/@mimzy_official" target="_blank" rel="noopener noreferrer" class="text-amber-300 font-semibold underline decoration-amber-400/50 underline-offset-2">MIMZY!</a>
+    </span>
+    <span class="inline-flex items-center gap-1 text-[10px] text-emerald-300/90 shrink-0">
+      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+      Auto-save
+    </span>
+  </div>
+
+  <!-- SEASONAL BANNER (Collapsible on mobile, expanded by default on desktop) -->
+  <section class="max-w-[1600px] w-full mx-auto px-2.5 sm:px-4 pt-2.5 sm:pt-4">
+    <div class="rounded-2xl border border-slate-800 bg-slate-900/80 shadow-xl overflow-hidden">
+      <div class="p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2 min-w-0">
           <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30">
             Regras Sazonais
           </span>
-          <h2 class="text-sm font-bold text-slate-100">Resumo desta rotação — Dificuldade 4</h2>
+          <h2 class="text-xs sm:text-sm font-bold text-slate-100">Resumo desta rotação — Dificuldade 4</h2>
+          <span class="lg:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-red-950/50 text-red-200 border border-red-500/30">
+            <span class="w-1.5 h-1.5 rounded-full bg-red-400"></span>
+            Banidos: Caça / Imaginário
+          </span>
         </div>
-        <div id="summary-counts" class="flex flex-wrap items-center gap-2 text-[11px] font-medium"></div>
+
+        <div class="flex items-center gap-2 ml-auto">
+          <div id="summary-counts" class="hidden sm:flex flex-wrap items-center gap-2 text-[11px] font-medium"></div>
+          <button id="btn-toggle-seasonal" type="button" aria-expanded="false"
+            class="lg:hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-slate-700 transition">
+            <span id="seasonal-toggle-label">Ver regras</span>
+            <svg id="seasonal-toggle-icon" class="w-3.5 h-3.5 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+        </div>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="rounded-xl border border-red-500/30 bg-red-950/20 p-3">
-          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-red-300 mb-1.5">
-            <span class="w-2 h-2 rounded-full bg-red-400"></span>
-            Banidos
+      <div id="seasonal-body" class="hidden lg:block px-3 sm:px-4 pb-3.5 sm:pb-4 border-t border-slate-800/70 lg:border-t-0 pt-3 lg:pt-0">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+          <div class="rounded-xl border border-red-500/30 bg-red-950/20 p-3">
+            <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-red-300 mb-1.5">
+              <span class="w-2 h-2 rounded-full bg-red-400"></span>
+              Banidos
+            </div>
+            <p class="text-xs text-slate-200 leading-relaxed">
+              Caminho <strong class="text-red-200">Caça</strong> e elemento <strong class="inline-flex items-center gap-1 text-red-200"><span style="background:#facc15;" class="w-1.5 h-1.5 rounded-full"></span>Imaginário</strong>.
+            </p>
           </div>
-          <p class="text-xs text-slate-200 leading-relaxed">
-            Caminho <strong class="text-red-200">Caça</strong> e elemento <strong class="inline-flex items-center gap-1 text-red-200"><span style="background:#facc15;" class="w-1.5 h-1.5 rounded-full"></span>Imaginário</strong>.
-          </p>
-        </div>
 
-        <div class="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3">
-          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300 mb-2">
-            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-            Exceções Liberadas
+          <div class="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3">
+            <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300 mb-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              Exceções Liberadas
+            </div>
+            <div id="seasonal-exceptions" class="flex flex-wrap gap-1.5"></div>
           </div>
-          <div id="seasonal-exceptions" class="flex flex-wrap gap-1.5"></div>
-        </div>
 
-        <div class="rounded-xl border border-cyan-500/30 bg-cyan-950/20 p-3">
-          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-cyan-300 mb-2">
-            <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
-            Personagens de Teste
+          <div class="rounded-xl border border-cyan-500/30 bg-cyan-950/20 p-3">
+            <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-cyan-300 mb-2">
+              <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+              Personagens de Teste
+            </div>
+            <div id="seasonal-trial" class="flex flex-wrap gap-1.5"></div>
           </div>
-          <div id="seasonal-trial" class="flex flex-wrap gap-1.5"></div>
-        </div>
 
-        <div class="rounded-xl border border-amber-500/30 bg-amber-950/20 p-3">
-          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300 mb-2">
-            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-            Personagens Buffados
+          <div class="rounded-xl border border-amber-500/30 bg-amber-950/20 p-3">
+            <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300 mb-2">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              Personagens Buffados
+            </div>
+            <div id="seasonal-buffed" class="flex flex-wrap gap-1.5"></div>
           </div>
-          <div id="seasonal-buffed" class="flex flex-wrap gap-1.5"></div>
         </div>
       </div>
     </div>
   </section>
 
   <!-- MAIN WORKSPACE -->
-  <main class="max-w-[1600px] w-full mx-auto px-4 py-4 flex-1">
+  <main class="max-w-[1600px] w-full mx-auto px-2.5 sm:px-4 py-3 sm:py-4 flex-1">
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
 
       <!-- LEFT: 12 STAGES -->
-      <section id="export-area" class="lg:col-span-8 xl:col-span-8 flex flex-col gap-4 rounded-2xl border border-slate-800/80 bg-slate-950/40 p-3 sm:p-4 lg:max-h-[calc(100vh-96px)] lg:overflow-y-auto">
+      <section id="export-area" class="lg:col-span-8 xl:col-span-8 flex flex-col gap-3.5 sm:gap-4 rounded-2xl border border-slate-800/80 bg-slate-950/40 p-2.5 sm:p-4 lg:max-h-[calc(100vh-96px)] lg:overflow-y-auto">
         <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800/80">
           <div>
-            <h2 class="text-base font-extrabold text-white tracking-tight">12 Estágios — Odisseia de Isee</h2>
-            <p class="text-[11px] text-slate-400">
-              Cada personagem pode ser usado em <strong class="text-amber-300">até 2 estágios</strong> (<strong class="text-slate-200">0/2 → 1/2 → 2/2</strong>). Monte até 4 personagens por nódulo.
+            <h2 class="text-sm sm:text-base font-extrabold text-white tracking-tight">12 Estágios — Odisseia de Isee</h2>
+            <p class="text-[11px] text-slate-400 mt-0.5">
+              <span class="lg:hidden">Toque em <strong class="text-amber-300">+</strong> para montar o time ou toque em um personagem para editar.</span>
+              <span class="hidden lg:inline">Arraste personagens ou clique em <strong class="text-amber-300">+</strong>. Cada personagem pode ser usado em <strong class="text-amber-300">até 2 estágios</strong> (<strong class="text-slate-200">0/2 → 1/2 → 2/2</strong>).</span>
             </p>
           </div>
-          <div class="flex items-center gap-1.5 text-[10px] font-bold">
+          <div class="hidden sm:flex items-center gap-1.5 text-[10px] font-bold">
             <span class="px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">Elites</span>
             <span class="px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-300 border border-purple-500/30">Chefes</span>
             <span class="px-2 py-0.5 rounded-full bg-red-500/15 text-red-300 border border-red-500/30">Chefes Fortes</span>
           </div>
         </div>
 
-        <div id="stages-container" class="flex flex-col gap-5">
+        <!-- Mobile Quick Block Jump Pills -->
+        <div id="mobile-block-nav" class="export-hide lg:hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 -mx-0.5 px-0.5"></div>
+
+        <div id="stages-container" class="flex flex-col gap-4 sm:gap-5">
           <!-- Stage groups injected by JS -->
         </div>
       </section>
 
-      <!-- RIGHT: CHARACTER BANK -->
-      <aside class="lg:col-span-4 xl:col-span-4 lg:sticky lg:top-[76px] lg:max-h-[calc(100vh-92px)] flex flex-col rounded-2xl border border-slate-800 bg-slate-900/90 backdrop-blur-md shadow-2xl overflow-hidden">
+      <!-- RIGHT: DESKTOP CHARACTER BANK (Hidden on mobile — mobile uses Bottom Sheet Picker) -->
+      <aside class="hidden lg:flex lg:col-span-4 xl:col-span-4 lg:sticky lg:top-[76px] lg:max-h-[calc(100vh-92px)] flex-col rounded-2xl border border-slate-800 bg-slate-900/90 backdrop-blur-md shadow-2xl overflow-hidden">
         <div class="p-3.5 border-b border-slate-800 bg-slate-950/60 shrink-0 flex flex-col gap-2.5">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
@@ -207,25 +312,115 @@
         </div>
 
         <!-- Scrollable character list -->
-        <div id="bank-list" class="p-3 overflow-y-auto flex-1 grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 gap-2 content-start min-h-[260px]"></div>
+        <div id="bank-list" class="p-3 overflow-y-auto flex-1 grid grid-cols-3 gap-2 content-start min-h-[260px]"></div>
       </aside>
 
     </div>
   </main>
 
+  <!-- MOBILE FLOATING BOTTOM DOCK -->
+  <nav id="mobile-dock" class="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-800/95 bg-slate-950/95 backdrop-blur-lg px-3 pt-2 safe-pb shadow-[0_-8px_24px_rgba(0,0,0,0.5)]">
+    <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
+      <div id="mobile-dock-stats" class="flex items-center gap-2 text-[11px] font-semibold min-w-0"></div>
+      <button id="btn-open-bank-sheet" type="button"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold bg-gradient-to-r from-amber-400 to-amber-500 active:scale-95 text-slate-950 shadow-lg shadow-amber-500/20 shrink-0 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        Personagens
+      </button>
+    </div>
+  </nav>
+
+  <!-- BOTTOM SHEET / MODAL: CHARACTER PICKER (Stage Mode & Bank Browse Mode) -->
+  <div id="picker-sheet" class="fixed inset-0 z-50 hidden sheet-hidden flex items-end lg:items-center justify-center lg:p-4" aria-hidden="true">
+    <div id="picker-backdrop" class="sheet-backdrop fixed inset-0 bg-black/75 backdrop-blur-sm"></div>
+
+    <div class="sheet-panel relative z-10 w-full lg:max-w-2xl h-[88dvh] lg:h-[85vh] flex flex-col rounded-t-3xl lg:rounded-2xl border-t lg:border border-slate-700/90 bg-slate-900 shadow-2xl overflow-hidden">
+      <!-- Drag handle indicator (mobile) -->
+      <div class="lg:hidden flex justify-center pt-2 pb-1 bg-slate-950/90 shrink-0">
+        <div class="w-10 h-1 rounded-full bg-slate-700"></div>
+      </div>
+
+      <!-- Pinned Sheet Header (Dynamic: Stage Context or Bank Mode) -->
+      <div id="picker-header" class="px-3.5 sm:px-4 pt-1.5 sm:pt-3 pb-2.5 border-b border-slate-800 bg-slate-950/90 shrink-0"></div>
+
+      <!-- Smart Filter Toolbar -->
+      <div class="px-3.5 sm:px-4 py-2 border-b border-slate-800/90 bg-slate-950/60 shrink-0 flex flex-col gap-1.5">
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <svg class="w-4 h-4 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z"/></svg>
+            <input id="picker-search-input" type="text" placeholder="Buscar personagem..."
+              class="w-full pl-8 pr-8 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-base sm:text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 transition" />
+            <button id="picker-search-clear" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center text-xs font-bold">×</button>
+          </div>
+          <span id="picker-count" class="text-[11px] font-bold px-2 py-1 rounded-lg bg-slate-800 text-amber-300 border border-slate-700 shrink-0">0</span>
+        </div>
+
+        <!-- Quick Toggle Pills (Weaknesses, Borrowed, Hide 2/2, Clear) -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <button id="btn-picker-weakness-filter" type="button"
+            class="hidden filter-pill-emerald inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-200 whitespace-nowrap shrink-0 transition">
+            <span>⚡ Fraquezas do chefe</span>
+          </button>
+          <button id="btn-picker-borrowed" type="button"
+            class="filter-pill-cyan inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-200 whitespace-nowrap shrink-0 transition">
+            <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+            <span>Emprestado</span>
+          </button>
+          <button id="btn-picker-hide-maxed" type="button"
+            class="filter-pill inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 whitespace-nowrap shrink-0 transition">
+            Ocultar 2/2
+          </button>
+          <button id="btn-picker-clear-filters" type="button"
+            class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-800 text-slate-300 whitespace-nowrap shrink-0 transition">
+            Limpar filtros
+          </button>
+        </div>
+
+        <!-- Single-row Horizontal Element, Path & Status Strips -->
+        <div id="picker-filter-elements" class="flex items-center gap-1 overflow-x-auto no-scrollbar"></div>
+        <div id="picker-filter-paths" class="flex items-center gap-1 overflow-x-auto no-scrollbar"></div>
+        <div id="picker-filter-status" class="flex items-center gap-1 overflow-x-auto no-scrollbar"></div>
+      </div>
+
+      <!-- Scrollable Character Grid -->
+      <div id="picker-grid" class="p-3 overflow-y-auto flex-1 grid grid-cols-3 sm:grid-cols-4 gap-2 content-start"></div>
+
+      <!-- Sticky Footer -->
+      <div id="picker-footer" class="px-3.5 sm:px-4 pt-2.5 safe-pb border-t border-slate-800 bg-slate-950/95 shrink-0 flex items-center justify-between gap-2"></div>
+    </div>
+  </div>
+
+  <!-- SLOT QUICK-ACTION SHEET (Tap placed character card to toggle Emprestado, reorder, swap, remove) -->
+  <div id="slot-action-sheet" class="fixed inset-0 z-50 hidden sheet-hidden flex items-end sm:items-center justify-center sm:p-4" aria-hidden="true">
+    <div id="slot-action-backdrop" class="sheet-backdrop fixed inset-0 bg-black/70 backdrop-blur-sm"></div>
+    <div id="slot-action-panel" class="sheet-panel relative z-10 w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl border-t sm:border border-slate-700 bg-slate-900 p-4 safe-pb shadow-2xl"></div>
+  </div>
+
+  <!-- STAGE ASSIGNMENT SHEET (When picking a character from "Banco Geral" mode) -->
+  <div id="assign-stage-sheet" class="fixed inset-0 z-[55] hidden sheet-hidden flex items-end sm:items-center justify-center sm:p-4" aria-hidden="true">
+    <div id="assign-stage-backdrop" class="sheet-backdrop fixed inset-0 bg-black/75 backdrop-blur-sm"></div>
+    <div class="sheet-panel relative z-10 w-full sm:max-w-md max-h-[82dvh] flex flex-col rounded-t-3xl sm:rounded-2xl border-t sm:border border-slate-700 bg-slate-900 shadow-2xl overflow-hidden">
+      <div id="assign-stage-header" class="p-3.5 border-b border-slate-800 bg-slate-950/90 shrink-0"></div>
+      <div id="assign-stage-list" class="p-3 overflow-y-auto flex-1 flex flex-col gap-2"></div>
+      <div class="px-3.5 pt-2 safe-pb border-t border-slate-800 bg-slate-950/90 flex justify-end shrink-0">
+        <button id="btn-close-assign-stage" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">Fechar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST -->
-  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-white shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
+  <div id="toast" class="fixed bottom-20 lg:bottom-4 left-1/2 -translate-x-1/2 z-[60] max-w-[90vw] text-center px-4 py-2 rounded-xl bg-slate-900/95 border border-amber-500/40 text-xs font-semibold text-white shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
 
   <!-- RESET CONFIRM MODAL -->
-  <div id="reset-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
+  <div id="reset-modal" class="fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl">
       <h3 class="text-base font-bold text-white mb-1.5">Resetar todo o planejamento?</h3>
       <p class="text-xs text-slate-300 leading-relaxed mb-4">
         Todos os personagens alocados nos 12 estágios serão removidos e os contadores voltarão para 0/2.
       </p>
       <div class="flex justify-end gap-2">
-        <button id="btn-cancel-reset" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Cancelar</button>
-        <button id="btn-confirm-reset" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-600 hover:bg-red-500 text-white transition">Sim, resetar</button>
+        <button id="btn-cancel-reset" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Cancelar</button>
+        <button id="btn-confirm-reset" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-red-600 hover:bg-red-500 text-white transition">Sim, resetar</button>
       </div>
     </div>
   </div>
@@ -287,6 +482,8 @@
     // =========================================================================
     const STAGE_GROUPS = [
       {
+        id: "g1",
+        shortLabel: "Elites",
         title: "Bloco 1 — Nódulos Iniciais (Elites)",
         subtitle: "Fases mais tranquilas para poupar seus times mais fortes",
         badgeClass: "bg-sky-500/15 text-sky-300 border-sky-500/30",
@@ -296,6 +493,8 @@
         ]
       },
       {
+        id: "g2",
+        shortLabel: "Argenti",
         title: "Bloco 2 — Argenti + Elite",
         subtitle: "Primeiro chefe da corrida seguido por um estágio de elite",
         badgeClass: "bg-purple-500/15 text-purple-300 border-purple-500/30",
@@ -305,6 +504,8 @@
         ]
       },
       {
+        id: "g3",
+        shortLabel: "Letargia",
         title: "Bloco 3 — Letargia + Elite",
         subtitle: "DoT ou ataques em área ajudam bastante aqui",
         badgeClass: "bg-purple-500/15 text-purple-300 border-purple-500/30",
@@ -314,6 +515,8 @@
         ]
       },
       {
+        id: "g4",
+        shortLabel: "Bifurcação",
         title: "Bloco 4 — Bifurcação de Chefes (Miolo)",
         subtitle: "Escolha uma rota: Yabuli + Cocolia OU Sam + Cocolia",
         badgeClass: "bg-purple-500/15 text-purple-300 border-purple-500/30",
@@ -324,6 +527,8 @@
         ]
       },
       {
+        id: "g5",
+        shortLabel: "Reta Final",
         title: "Bloco 5 — Reta Final (Chefes Fortes)",
         subtitle: "Ordem exata ainda não confirmada oficialmente — trate como estimativa",
         badgeClass: "bg-red-500/15 text-red-300 border-red-500/30",
@@ -480,7 +685,15 @@
     let filterPath = "Todos";
     let filterStatus = "Todos";
     let searchTerm = "";
+    let pickerMatchWeaknesses = false;
     let sortableInstances = [];
+
+    // Active sheet states
+    let pickerMode = null; // null | "stage" | "bank"
+    let pickerStageId = null;
+    let activeSlotAction = null; // null | { stageId, index }
+    let activeAssignCharId = null; // null | charId
+    let lastDragEndTime = 0;
 
     function loadState() {
       try {
@@ -529,6 +742,11 @@
       return null;
     }
 
+    function getEnabledStages() {
+      const disabledId = getDisabledStageId();
+      return ALL_STAGES.filter(s => s.id !== disabledId);
+    }
+
     function showToast(msg) {
       const el = document.getElementById("toast");
       if (!el) return;
@@ -542,17 +760,84 @@
       }, 2400);
     }
 
+    function syncBodyScrollLock() {
+      const anyOpen = pickerMode !== null || activeSlotAction !== null || activeAssignCharId !== null;
+      document.body.classList.toggle("sheet-open", anyOpen);
+    }
+
+    // Core mutation helper used by both tap picker & stage assignment
+    function toggleCharInStage(stageId, charId) {
+      const stage = STAGE_MAP[stageId];
+      const char = CHAR_MAP[charId];
+      if (!stage || !char) return false;
+
+      if (stageId === getDisabledStageId()) {
+        showToast("Este chefe está desabilitado pela escolha da bifurcação.");
+        return false;
+      }
+
+      const list = state.stages[stageId];
+      const existingIdx = list.findIndex(e => e.id === charId);
+      if (existingIdx >= 0) {
+        list.splice(existingIdx, 1);
+        saveState();
+        renderAll();
+        showToast(`${char.name} removido de ${stage.name}.`);
+        return true;
+      }
+
+      if (isCharBanned(char)) {
+        showToast("Personagem banido não pode entrar em estágios.");
+        return false;
+      }
+
+      if (list.length >= stage.maxSlots) {
+        showToast(`${stage.name} já está com 4 personagens.`);
+        return false;
+      }
+
+      const usage = getUsageCounts();
+      if ((usage[charId] || 0) >= MAX_USES_PER_CHAR) {
+        showToast(`${char.name} já atingiu o limite de 2/2 usos.`);
+        return false;
+      }
+
+      list.push({ id: charId, borrowed: Boolean(state.borrowedMode) });
+      saveState();
+      renderAll();
+      return true;
+    }
+
     // =========================================================================
     // 6. RENDER HELPERS
     // =========================================================================
-    function buildTagsHtml(char, location, entryBorrowed, usageCount) {
+    function renderCharAvatarHtml(char, sizeClass = "w-10 h-10", roundedClass = "rounded-xl", textSize = "text-xs") {
+      const elemMeta = ELEMENT_COLORS[char.element] || ELEMENT_COLORS["Físico"];
+      return `
+        <div class="relative ${sizeClass} ${roundedClass} overflow-hidden bg-slate-900 shrink-0">
+          <img src="${encodeURI(IMG_DIR + char.img)}" alt="${char.name}" loading="lazy"
+               class="w-full h-full object-cover object-top pointer-events-none"
+               onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+          <div style="display:none; background:${elemMeta.bg}; color:${elemMeta.text};"
+               class="w-full h-full items-center justify-center font-black ${textSize}">
+            ${char.name.slice(0, 2).toUpperCase()}
+          </div>
+        </div>
+      `;
+    }
+
+    function buildTagsHtml(char, location, entryBorrowed, usageCount, inActiveStage = false) {
       const tags = [];
       const banned = isCharBanned(char);
       const isBuffed = SEASONAL_BUFFED.has(char.id);
       const isTrial = SEASONAL_TRIAL.has(char.id);
       const isBorrowed = location === "stage" ? Boolean(entryBorrowed) : Boolean(state.borrowedMode);
 
-      if (location === "bank") {
+      if (inActiveStage) {
+        tags.push(`<span class="px-1.5 py-[1px] rounded text-[8.5px] font-black uppercase tracking-wide bg-emerald-400 text-slate-950 leading-tight">No time ✓</span>`);
+      }
+
+      if (location === "bank" || location === "picker") {
         const badgeColor = usageCount === 0
           ? "bg-slate-800 text-slate-300 border border-slate-600"
           : usageCount === 1
@@ -570,17 +855,18 @@
       if (isTrial) {
         tags.push(`<span class="px-1.5 py-[1px] rounded text-[8.5px] font-black uppercase tracking-wide bg-sky-400 text-slate-950 leading-tight">Teste</span>`);
       }
-      if (isBorrowed) {
+      if (isBorrowed && !banned) {
         tags.push(`<span class="px-1.5 py-[1px] rounded text-[8.5px] font-black uppercase tracking-wide bg-teal-400 text-slate-950 leading-tight">Emprestado</span>`);
       }
 
       if (!tags.length) return "";
-      return `<div class="flex flex-wrap justify-center gap-1 mt-1 px-0.5">${tags.join("")}</div>`;
+      return `<div class="flex flex-wrap justify-center gap-0.5 sm:gap-1 mt-1 px-0.5">${tags.join("")}</div>`;
     }
 
-    function createCharCard(char, location, stageId = null, entryIndex = -1, entryBorrowed = false, usageCount = 0) {
+    function createCharCard(char, location, stageId = null, entryIndex = -1, entryBorrowed = false, usageCount = 0, options = {}) {
+      const inActiveStage = Boolean(options.inActiveStage);
       const banned = isCharBanned(char);
-      const isMaxed = location === "bank" && usageCount >= MAX_USES_PER_CHAR;
+      const isMaxed = (location === "bank" || location === "picker") && usageCount >= MAX_USES_PER_CHAR && !inActiveStage;
       const blocked = banned || isMaxed;
       const elemMeta = ELEMENT_COLORS[char.element] || ELEMENT_COLORS["Físico"];
       const rarityBorder = char.rarity === 5 ? "border-amber-500/45" : "border-purple-400/40";
@@ -590,16 +876,42 @@
       card.dataset.charId = char.id;
       card.dataset.banned = banned ? "1" : "0";
       card.dataset.maxed = isMaxed ? "1" : "0";
-      card.className = `char-card flex flex-col items-center p-1.5 rounded-xl border bg-slate-950/90 ${rarityBorder} ${banned ? "is-banned" : isMaxed ? "is-maxed" : "cursor-grab active:cursor-grabbing hover:border-amber-400/80"}`;
+
+      if (location === "stage" && stageId !== null && entryIndex >= 0) {
+        card.dataset.stageCard = stageId;
+        card.dataset.slotIndex = String(entryIndex);
+      }
+      if (location === "picker") {
+        card.dataset.pickerChar = char.id;
+      }
+
+      const stateClass = inActiveStage
+        ? "is-in-stage"
+        : banned
+          ? "is-banned"
+          : isMaxed
+            ? "is-maxed"
+            : location === "picker"
+              ? "cursor-pointer hover:border-amber-400/80"
+              : "cursor-grab active:cursor-grabbing hover:border-amber-400/80";
+
+      const cardPadding = location === "stage" ? "p-1 sm:p-1.5" : "p-1.5";
+      card.className = `char-card flex flex-col items-center ${cardPadding} rounded-xl border bg-slate-950/90 ${rarityBorder} ${stateClass}`;
 
       const removeBtn = location === "stage" && stageId !== null && entryIndex >= 0
         ? `<button type="button" data-remove-stage="${stageId}" data-remove-index="${entryIndex}" title="Remover deste estágio"
-             class="absolute -top-1.5 -right-1.5 z-10 w-5 h-5 rounded-full bg-slate-900 hover:bg-red-600 text-slate-300 hover:text-white border border-slate-600 flex items-center justify-center text-[10px] font-bold shadow transition">×</button>`
+             class="export-hide absolute -top-1.5 -right-1.5 z-10 w-5 h-5 rounded-full bg-slate-900 hover:bg-red-600 text-slate-300 hover:text-white border border-slate-600 flex items-center justify-center text-[11px] font-bold shadow transition">×</button>`
         : "";
+
+      const avatarSize = location === "stage"
+        ? "w-11 h-11 sm:w-14 sm:h-14"
+        : "w-14 h-14 sm:w-16 sm:h-16";
+
+      const pathVisibility = location === "stage" ? "hidden sm:block" : "block";
 
       card.innerHTML = `
         ${removeBtn}
-        <div class="relative w-14 h-14 sm:w-16 sm:h-16 rounded-lg overflow-hidden bg-slate-900 shrink-0">
+        <div class="relative ${avatarSize} rounded-lg overflow-hidden bg-slate-900 shrink-0">
           <img src="${safeSrc}" alt="${char.name}" loading="lazy"
                class="w-full h-full object-cover object-top pointer-events-none"
                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
@@ -610,24 +922,46 @@
           <span title="${char.element}" style="background:${elemMeta.dot};"
                 class="absolute bottom-1 right-1 w-2.5 h-2.5 rounded-full ring-2 ring-slate-950"></span>
         </div>
-        ${buildTagsHtml(char, location, entryBorrowed, usageCount)}
-        <div class="mt-1 text-[10px] font-bold text-slate-100 text-center leading-tight line-clamp-2 w-full">
+        ${buildTagsHtml(char, location, entryBorrowed, usageCount, inActiveStage)}
+        <div class="mt-1 text-[9.5px] sm:text-[10px] font-bold text-slate-100 text-center leading-tight line-clamp-2 w-full">
           ${char.name}
         </div>
-        <div class="text-[9px] text-slate-400 text-center leading-tight mt-0.5 truncate w-full">
+        <div class="${pathVisibility} text-[9px] text-slate-400 text-center leading-tight mt-0.5 truncate w-full">
           ${char.path}
         </div>
       `;
 
-      if (blocked && location === "bank") {
+      if (blocked && (location === "bank" || location === "picker")) {
         card.title = banned ? "Personagem banido nesta rotação" : "Já atingiu o limite de 2/2 usos";
+      } else if (location === "stage") {
+        card.title = "Toque/clique para editar posição, Emprestado ou remover";
       }
 
       return card;
     }
 
+    function getFilteredCharacters(extraWeaknesses = null) {
+      const usage = getUsageCounts();
+      const term = searchTerm.trim().toLowerCase();
+
+      return CHARACTERS.filter(char => {
+        const used = usage[char.id] || 0;
+        const inCurrentStage = pickerMode === "stage" && pickerStageId
+          ? (state.stages[pickerStageId] || []).some(e => e.id === char.id)
+          : false;
+
+        if (state.hideMaxed && used >= MAX_USES_PER_CHAR && !inCurrentStage) return false;
+        if (extraWeaknesses && extraWeaknesses.length > 0 && !extraWeaknesses.includes(char.element)) return false;
+        if (filterElement !== "Todos" && char.element !== filterElement) return false;
+        if (filterPath !== "Todos" && char.path !== filterPath) return false;
+        if (!matchesStatus(char, filterStatus)) return false;
+        if (term && !char.name.toLowerCase().includes(term)) return false;
+        return true;
+      });
+    }
+
     // =========================================================================
-    // 7. RENDER SEASONAL, FILTERS, STAGES & BANK
+    // 7. RENDER SEASONAL, FILTERS, STAGES, BANK & MOBILE SHEETS
     // =========================================================================
     function renderSeasonalChips(containerId, idSet, borderClass) {
       const wrap = document.getElementById(containerId);
@@ -638,8 +972,7 @@
         const elemMeta = ELEMENT_COLORS[char.element] || ELEMENT_COLORS["Físico"];
         return `
           <div class="inline-flex items-center gap-1.5 pr-2 pl-1 py-1 rounded-lg bg-slate-950/80 border ${borderClass}">
-            <img src="${encodeURI(IMG_DIR + char.img)}" alt="${char.name}"
-                 class="w-6 h-6 rounded-md object-cover object-top bg-slate-900 shrink-0" />
+            ${renderCharAvatarHtml(char, "w-6 h-6", "rounded-md", "text-[9px]")}
             <span class="text-[10.5px] font-semibold text-slate-100 leading-none">${char.name}</span>
             <span title="${char.element}" style="background:${elemMeta.dot};" class="w-1.5 h-1.5 rounded-full shrink-0"></span>
           </div>
@@ -653,17 +986,22 @@
       renderSeasonalChips("seasonal-buffed", SEASONAL_BUFFED, "border-amber-500/35");
     }
 
-    function renderFilters() {
-      const elemWrap = document.getElementById("filter-elements");
-      const pathWrap = document.getElementById("filter-paths");
-      const statusWrap = document.getElementById("filter-status");
+    function renderFilterPillsInto(elemContainerId, pathContainerId, statusContainerId, compactHorizontal = false) {
+      const elemWrap = document.getElementById(elemContainerId);
+      const pathWrap = document.getElementById(pathContainerId);
+      const statusWrap = document.getElementById(statusContainerId);
+      if (!elemWrap || !pathWrap || !statusWrap) return;
+
+      const pillSizing = compactHorizontal
+        ? "px-2.5 py-1 text-[11px] whitespace-nowrap shrink-0"
+        : "px-2 py-0.5 text-[10px]";
 
       elemWrap.innerHTML = ELEMENTS.map(el => {
         const meta = ELEMENT_COLORS[el];
         const dot = meta ? `<span style="background:${meta.dot};" class="w-1.5 h-1.5 rounded-full shrink-0"></span>` : "";
         return `
           <button type="button" data-filter-element="${el}"
-            class="filter-pill inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border border-slate-700 bg-slate-950/70 text-slate-300 hover:border-slate-500 transition ${filterElement === el ? "active" : ""}">
+            class="filter-pill inline-flex items-center gap-1 ${pillSizing} rounded-lg font-semibold border border-slate-700 bg-slate-950/80 text-slate-300 hover:border-slate-500 transition ${filterElement === el ? "active" : ""}">
             ${dot}<span>${el}</span>
           </button>
         `;
@@ -671,7 +1009,7 @@
 
       pathWrap.innerHTML = PATHS.map(p => `
         <button type="button" data-filter-path="${p}"
-          class="filter-pill px-2 py-0.5 rounded-md text-[10px] font-semibold border border-slate-700 bg-slate-950/70 text-slate-300 hover:border-slate-500 transition ${filterPath === p ? "active" : ""}">
+          class="filter-pill ${pillSizing} rounded-lg font-semibold border border-slate-700 bg-slate-950/80 text-slate-300 hover:border-slate-500 transition ${filterPath === p ? "active" : ""}">
           ${p}
         </button>
       `).join("");
@@ -680,9 +1018,35 @@
         const dot = s.dot ? `<span style="background:${s.dot};" class="w-1.5 h-1.5 rounded-full shrink-0"></span>` : "";
         return `
           <button type="button" data-filter-status="${s.id}"
-            class="filter-pill inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border border-slate-700 bg-slate-950/70 text-slate-300 hover:border-slate-500 transition ${filterStatus === s.id ? "active" : ""}">
+            class="filter-pill inline-flex items-center gap-1 ${pillSizing} rounded-lg font-semibold border border-slate-700 bg-slate-950/80 text-slate-300 hover:border-slate-500 transition ${filterStatus === s.id ? "active" : ""}">
             ${dot}<span>${s.id}</span>
           </button>
+        `;
+      }).join("");
+    }
+
+    function renderFilters() {
+      renderFilterPillsInto("filter-elements", "filter-paths", "filter-status", false);
+      renderFilterPillsInto("picker-filter-elements", "picker-filter-paths", "picker-filter-status", true);
+    }
+
+    function renderMobileBlockNav() {
+      const nav = document.getElementById("mobile-block-nav");
+      if (!nav) return;
+      const disabledId = getDisabledStageId();
+
+      nav.innerHTML = STAGE_GROUPS.map((group, idx) => {
+        const activeStages = group.stages.filter(s => s.id !== disabledId);
+        const filledStages = activeStages.filter(s => (state.stages[s.id] || []).length > 0).length;
+        const targetCount = group.id === "g4" && !disabledId ? 2 : activeStages.length;
+        const done = filledStages >= targetCount && targetCount > 0;
+        return `
+          <a href="#stage-group-${group.id}"
+             class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold whitespace-nowrap shrink-0 transition active:scale-95 ${done ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-200" : "bg-slate-900/90 border-slate-700/90 text-slate-200"}">
+            <span class="text-[10px] opacity-70">B${idx + 1}</span>
+            <span>${group.shortLabel}</span>
+            <span class="text-[9.5px] px-1.5 py-[1px] rounded-full ${done ? "bg-emerald-400/20 text-emerald-300" : "bg-slate-800 text-slate-400"}">${filledStages}/${targetCount}</span>
+          </a>
         `;
       }).join("");
     }
@@ -690,22 +1054,23 @@
     function renderStages() {
       const container = document.getElementById("stages-container");
       container.innerHTML = "";
+      const disabledStageId = getDisabledStageId();
 
       STAGE_GROUPS.forEach(group => {
         const section = document.createElement("div");
-        section.className = "flex flex-col gap-2.5";
+        section.id = `stage-group-${group.id}`;
+        section.className = "stage-group-anchor flex flex-col gap-2.5";
         section.innerHTML = `
-          <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+          <div class="flex flex-wrap items-center justify-between gap-2 px-0.5">
             <div>
               <span class="inline-flex items-center px-2 py-0.5 rounded-md border text-[10px] font-bold uppercase tracking-wider ${group.badgeClass}">${group.title}</span>
               <p class="text-[11px] text-slate-400 mt-0.5">${group.subtitle}</p>
             </div>
           </div>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 group-grid"></div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3 group-grid"></div>
         `;
 
         const grid = section.querySelector(".group-grid");
-        const disabledStageId = getDisabledStageId();
 
         group.stages.forEach(stage => {
           const list = state.stages[stage.id] || [];
@@ -717,14 +1082,14 @@
               : "stage-tier-strong";
 
           const tierBadge = stage.tier === "elite"
-            ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-sky-500/20 text-sky-300 border border-sky-500/30">Elite</span>`
+            ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-sky-500/20 text-sky-300 border border-sky-500/30 shrink-0">Elite</span>`
             : stage.tier === "boss"
-              ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-purple-500/20 text-purple-300 border border-purple-500/30">Chefe</span>`
-              : `<span class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-red-500/20 text-red-300 border border-red-500/30">Chefe Forte</span>`;
+              ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-purple-500/20 text-purple-300 border border-purple-500/30 shrink-0">Chefe</span>`
+              : `<span class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-red-500/20 text-red-300 border border-red-500/30 shrink-0">Chefe Forte</span>`;
 
           const avatarHtml = stage.img
-            ? `<img src="${encodeURI(IMG_DIR + stage.img)}" alt="${stage.name}" class="w-12 h-12 rounded-xl object-cover border border-slate-700 bg-slate-950 shrink-0" />`
-            : `<div class="w-12 h-12 rounded-xl border border-sky-500/30 bg-sky-950/35 flex items-center justify-center font-black text-sky-300 text-xs shrink-0">E${stage.num}</div>`;
+            ? `<img src="${encodeURI(IMG_DIR + stage.img)}" alt="${stage.name}" class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl object-cover border border-slate-700 bg-slate-950 shrink-0" />`
+            : `<div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl border border-sky-500/30 bg-sky-950/35 flex items-center justify-center font-black text-sky-300 text-xs shrink-0">E${stage.num}</div>`;
 
           const tagsHtml = stage.tags.map(t =>
             `<span class="px-1.5 py-0.5 rounded-md bg-slate-800 text-sky-300 border border-slate-700 text-[9.5px] font-semibold">${t}</span>`
@@ -740,72 +1105,116 @@
               }).join("")
             : `<span class="text-[9.5px] text-slate-500 italic">Fraquezas variáveis</span>`;
 
+          const editBtnHtml = !isBranchDisabled
+            ? `<button type="button" data-open-stage-picker="${stage.id}"
+                 class="export-hide inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10.5px] font-bold ${list.length > 0 ? "bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700" : "bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40"} active:scale-95 transition shrink-0">
+                 ${list.length > 0 ? "Editar" : "+ Time"}
+               </button>`
+            : "";
+
           const card = document.createElement("div");
-          card.className = `rounded-2xl border ${tierBorder} bg-slate-900/75 p-3 flex flex-col gap-2.5 shadow-md transition ${isBranchDisabled ? "opacity-45 grayscale" : ""}`;
+          card.className = `rounded-2xl border ${tierBorder} bg-slate-900/75 p-2.5 sm:p-3 flex flex-col gap-2 sm:gap-2.5 shadow-md transition ${isBranchDisabled ? "opacity-45 grayscale" : ""}`;
           card.innerHTML = `
-            <div class="flex items-start gap-2.5">
+            <div class="flex items-start gap-2 sm:gap-2.5">
               ${avatarHtml}
               <div class="flex-1 min-w-0">
-                <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center justify-between gap-1.5">
                   <div class="flex items-center gap-1.5 min-w-0">
                     ${tierBadge}
-                    <h3 class="text-sm font-extrabold text-white truncate">${stage.name}</h3>
+                    <h3 class="text-xs sm:text-sm font-extrabold text-white truncate">${stage.name}</h3>
                   </div>
-                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${list.length >= stage.maxSlots ? "bg-amber-500/20 text-amber-300 border border-amber-500/40" : "bg-slate-800 text-slate-300 border border-slate-700"}">
-                    ${list.length}/${stage.maxSlots}
-                  </span>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    ${editBtnHtml}
+                    <span class="text-[10.5px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${list.length >= stage.maxSlots ? "bg-amber-500/20 text-amber-300 border border-amber-500/40" : "bg-slate-800 text-slate-300 border border-slate-700"}">
+                      ${list.length}/${stage.maxSlots}
+                    </span>
+                  </div>
                 </div>
                 <div class="flex flex-wrap gap-1 mt-1">${tagsHtml}</div>
                 <div class="flex flex-wrap gap-1 mt-1">${weaknessesHtml}</div>
               </div>
             </div>
             <div data-stage-id="${stage.id}" data-disabled="${isBranchDisabled ? "1" : "0"}"
-                 class="stage-dropzone min-h-[118px] p-2 rounded-xl border border-dashed ${isBranchDisabled ? "border-red-500/40 bg-slate-950/30 cursor-not-allowed" : "border-slate-700 bg-slate-950/60"} grid grid-cols-4 gap-2 content-start transition">
-              ${isBranchDisabled ? `<div class="col-span-4 flex items-center justify-center text-center py-6 px-2 text-[11px] font-bold text-red-300/90">Desabilitado — rota alternativa escolhida (${stage.id === "s8" ? "Yabuli" : "Sam"}). Remova os personagens da outra rota para liberar.</div>` : ""}
+                 class="stage-dropzone min-h-[104px] sm:min-h-[118px] p-1.5 sm:p-2 rounded-xl border border-dashed ${isBranchDisabled ? "border-red-500/40 bg-slate-950/30 cursor-not-allowed" : "border-slate-700 bg-slate-950/60"} grid grid-cols-4 gap-1.5 sm:gap-2 content-start transition">
+              ${isBranchDisabled ? `<div class="col-span-4 flex items-center justify-center text-center py-5 px-2 text-[11px] font-bold text-red-300/90">Desabilitado — rota alternativa escolhida (${stage.id === "s8" ? "Yabuli" : "Sam"}). Remova os personagens da outra rota para liberar.</div>` : ""}
             </div>
           `;
 
           const zone = card.querySelector(".stage-dropzone");
-          list.forEach((entry, idx) => {
-            const char = CHAR_MAP[entry.id];
-            if (char) zone.appendChild(createCharCard(char, "stage", stage.id, idx, entry.borrowed, 0));
-          });
+          if (!isBranchDisabled) {
+            list.forEach((entry, idx) => {
+              const char = CHAR_MAP[entry.id];
+              if (char) zone.appendChild(createCharCard(char, "stage", stage.id, idx, entry.borrowed, 0));
+            });
+
+            // Explicit interactive empty slots so users can tap directly to pick characters
+            const remaining = Math.max(0, stage.maxSlots - list.length);
+            for (let i = 0; i < remaining; i++) {
+              const slotNum = list.length + i + 1;
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.dataset.openStagePicker = stage.id;
+              btn.className = "empty-slot-btn export-hide min-h-[90px] sm:min-h-[102px] rounded-xl border border-dashed border-slate-700/80 hover:border-amber-400/60 bg-slate-900/40 hover:bg-amber-500/5 flex flex-col items-center justify-center gap-1 text-slate-500 hover:text-amber-300 cursor-pointer";
+              btn.innerHTML = `
+                <span class="w-7 h-7 rounded-full border border-slate-700/90 bg-slate-950/80 flex items-center justify-center text-base font-bold leading-none">+</span>
+                <span class="text-[9px] font-semibold tracking-wide opacity-80">Slot ${slotNum}</span>
+              `;
+              zone.appendChild(btn);
+            }
+          }
 
           grid.appendChild(card);
         });
 
         container.appendChild(section);
       });
+
+      renderMobileBlockNav();
     }
 
-    function renderBank() {
-      const bankList = document.getElementById("bank-list");
+    function renderSummaryCounters() {
       const usage = getUsageCounts();
       const uniqueCount = Object.keys(usage).length;
       const totalSlotsUsed = Object.values(usage).reduce((a, b) => a + b, 0);
-      const term = searchTerm.trim().toLowerCase();
-
-      const available = CHARACTERS.filter(char => {
-        const used = usage[char.id] || 0;
-        if (state.hideMaxed && used >= MAX_USES_PER_CHAR) return false;
-        if (filterElement !== "Todos" && char.element !== filterElement) return false;
-        if (filterPath !== "Todos" && char.path !== filterPath) return false;
-        if (!matchesStatus(char, filterStatus)) return false;
-        if (term && !char.name.toLowerCase().includes(term)) return false;
-        return true;
-      });
-
-      document.getElementById("bank-count").textContent = available.length;
-
       const rosterColor = uniqueCount > ROSTER_LIMIT ? "text-red-300" : "text-amber-300";
-      document.getElementById("summary-counts").innerHTML = `
-        <span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300">
-          Personagens únicos: <strong class="${rosterColor}">${uniqueCount}/${ROSTER_LIMIT}</strong>
-        </span>
-        <span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300">
-          Vagas preenchidas: <strong class="text-sky-300">${totalSlotsUsed}</strong>
-        </span>
-      `;
+
+      const summaryEl = document.getElementById("summary-counts");
+      if (summaryEl) {
+        summaryEl.innerHTML = `
+          <span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300">
+            Personagens únicos: <strong class="${rosterColor}">${uniqueCount}/${ROSTER_LIMIT}</strong>
+          </span>
+          <span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300">
+            Vagas preenchidas: <strong class="text-sky-300">${totalSlotsUsed}</strong>
+          </span>
+        `;
+      }
+
+      const dockStats = document.getElementById("mobile-dock-stats");
+      if (dockStats) {
+        dockStats.innerHTML = `
+          <div class="flex flex-col leading-tight">
+            <span class="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Progresso</span>
+            <div class="flex items-center gap-2 mt-0.5">
+              <span class="text-slate-200">Únicos <strong class="${rosterColor}">${uniqueCount}/${ROSTER_LIMIT}</strong></span>
+              <span class="text-slate-600">•</span>
+              <span class="text-slate-200">Vagas <strong class="text-sky-300">${totalSlotsUsed}/48</strong></span>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function renderBank() {
+      renderSummaryCounters();
+      const bankList = document.getElementById("bank-list");
+      if (!bankList) return;
+
+      const usage = getUsageCounts();
+      const available = getFilteredCharacters(null);
+
+      const bankCountEl = document.getElementById("bank-count");
+      if (bankCountEl) bankCountEl.textContent = available.length;
 
       bankList.innerHTML = "";
       if (!available.length) {
@@ -822,6 +1231,442 @@
       });
     }
 
+    // =========================================================================
+    // 8. BOTTOM SHEET PICKER (Stage Mode & Bank Browse Mode)
+    // =========================================================================
+    function openStagePicker(stageId) {
+      if (stageId === getDisabledStageId()) {
+        showToast("Este chefe está desabilitado pela escolha da bifurcação.");
+        return;
+      }
+      pickerMode = "stage";
+      pickerStageId = stageId;
+      pickerMatchWeaknesses = false;
+      showPickerSheet();
+    }
+
+    function openBankSheet() {
+      pickerMode = "bank";
+      pickerStageId = null;
+      pickerMatchWeaknesses = false;
+      showPickerSheet();
+    }
+
+    function showPickerSheet() {
+      const sheet = document.getElementById("picker-sheet");
+      sheet.classList.remove("hidden");
+      sheet.setAttribute("aria-hidden", "false");
+      syncBodyScrollLock();
+      renderPickerSheet();
+      requestAnimationFrame(() => {
+        sheet.classList.remove("sheet-hidden");
+      });
+    }
+
+    function closePickerSheet() {
+      const sheet = document.getElementById("picker-sheet");
+      sheet.classList.add("sheet-hidden");
+      sheet.setAttribute("aria-hidden", "true");
+      pickerMode = null;
+      pickerStageId = null;
+      pickerMatchWeaknesses = false;
+      syncBodyScrollLock();
+      setTimeout(() => {
+        if (pickerMode === null) sheet.classList.add("hidden");
+      }, 220);
+    }
+
+    function navigatePickerStage(delta) {
+      if (pickerMode !== "stage" || !pickerStageId) return;
+      const enabled = getEnabledStages();
+      const curIdx = enabled.findIndex(s => s.id === pickerStageId);
+      if (curIdx < 0) return;
+      const nextIdx = (curIdx + delta + enabled.length) % enabled.length;
+      pickerStageId = enabled[nextIdx].id;
+      pickerMatchWeaknesses = false;
+      renderPickerSheet();
+      const grid = document.getElementById("picker-grid");
+      if (grid) grid.scrollTop = 0;
+    }
+
+    function renderPickerSheet() {
+      if (!pickerMode) return;
+
+      const headerEl = document.getElementById("picker-header");
+      const gridEl = document.getElementById("picker-grid");
+      const footerEl = document.getElementById("picker-footer");
+      const weakBtn = document.getElementById("btn-picker-weakness-filter");
+      const borrowedBtn = document.getElementById("btn-picker-borrowed");
+      const hideMaxedBtn = document.getElementById("btn-picker-hide-maxed");
+      const clearFiltersBtn = document.getElementById("btn-picker-clear-filters");
+      const searchInput = document.getElementById("picker-search-input");
+      const searchClear = document.getElementById("picker-search-clear");
+
+      if (searchInput.value !== searchTerm) searchInput.value = searchTerm;
+      searchClear.classList.toggle("hidden", !searchTerm);
+
+      borrowedBtn.classList.toggle("active", Boolean(state.borrowedMode));
+      hideMaxedBtn.classList.toggle("active", Boolean(state.hideMaxed));
+
+      const usage = getUsageCounts();
+      const uniqueCount = Object.keys(usage).length;
+      const rosterColor = uniqueCount > ROSTER_LIMIT ? "text-red-300" : "text-amber-300";
+
+      let stage = null;
+      let stageList = [];
+      let stageCharIds = new Set();
+
+      if (pickerMode === "stage" && pickerStageId) {
+        stage = STAGE_MAP[pickerStageId];
+        stageList = state.stages[pickerStageId] || [];
+        stageCharIds = new Set(stageList.map(e => e.id));
+
+        const hasWeaknesses = stage && stage.weaknesses.length > 0;
+        weakBtn.classList.toggle("hidden", !hasWeaknesses);
+        weakBtn.classList.toggle("active", hasWeaknesses && pickerMatchWeaknesses);
+
+        const avatarHtml = stage.img
+          ? `<img src="${encodeURI(IMG_DIR + stage.img)}" alt="${stage.name}" class="w-10 h-10 rounded-xl object-cover border border-slate-700 bg-slate-900 shrink-0" />`
+          : `<div class="w-10 h-10 rounded-xl border border-sky-500/30 bg-sky-950/40 flex items-center justify-center font-black text-sky-300 text-xs shrink-0">E${stage.num}</div>`;
+
+        const weaknessesHtml = stage.weaknesses.length
+          ? stage.weaknesses.map(w => {
+              const meta = ELEMENT_COLORS[w] || ELEMENT_COLORS["Físico"];
+              return `<span style="background:${meta.bg}; color:${meta.text}; border-color:${meta.border};"
+                            class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[9.5px] font-bold">
+                        <span style="background:${meta.dot};" class="w-1.5 h-1.5 rounded-full"></span>${w}
+                      </span>`;
+            }).join("")
+          : `<span class="text-[10px] text-slate-500 italic">Fraquezas variáveis</span>`;
+
+        // Live 4-slot mini preview bar
+        const miniSlots = [];
+        for (let i = 0; i < stage.maxSlots; i++) {
+          const entry = stageList[i];
+          if (entry && CHAR_MAP[entry.id]) {
+            const c = CHAR_MAP[entry.id];
+            miniSlots.push(`
+              <button type="button" data-picker-remove-idx="${i}" title="Toque para remover ${c.name}"
+                class="relative flex items-center gap-1.5 p-1 pr-2 rounded-xl border ${entry.borrowed ? "border-cyan-400/70 bg-cyan-950/30" : "border-emerald-500/45 bg-slate-900"} active:scale-95 transition min-w-0">
+                ${renderCharAvatarHtml(c, "w-7 h-7", "rounded-lg", "text-[10px]")}
+                <span class="text-[10px] font-bold text-slate-100 truncate">${c.name}</span>
+                <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-slate-800 border border-slate-600 text-[10px] text-slate-300 flex items-center justify-center font-bold">×</span>
+              </button>
+            `);
+          } else {
+            miniSlots.push(`
+              <div class="flex items-center justify-center h-[38px] rounded-xl border border-dashed border-slate-700/80 bg-slate-900/40 text-[10px] font-bold text-slate-500">
+                Slot ${i + 1}
+              </div>
+            `);
+          }
+        }
+
+        headerEl.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <button type="button" id="btn-picker-prev" title="Estágio anterior"
+                class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-700 flex items-center justify-center shrink-0 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+              </button>
+              ${avatarHtml}
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <h3 class="text-sm font-extrabold text-white truncate">${stage.name}</h3>
+                  <span class="text-[10.5px] font-black px-1.5 py-0.5 rounded-md ${stageList.length >= stage.maxSlots ? "bg-amber-500/20 text-amber-300 border border-amber-500/40" : "bg-slate-800 text-slate-300 border border-slate-700"}">${stageList.length}/${stage.maxSlots}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1 mt-0.5">${weaknessesHtml}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" id="btn-picker-next" title="Próximo estágio"
+                class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-700 flex items-center justify-center transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+              </button>
+              <button type="button" id="btn-picker-close" title="Fechar"
+                class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 border border-slate-700 flex items-center justify-center text-sm font-bold transition">✕</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5 mt-2.5">${miniSlots.join("")}</div>
+        `;
+      } else {
+        // Bank Browse Mode
+        weakBtn.classList.add("hidden");
+        headerEl.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-white">Banco de Personagens</h3>
+              <p class="text-[11px] text-slate-400">Toque em um personagem para escolher em quais estágios alocá-lo.</p>
+            </div>
+            <button type="button" id="btn-picker-close" title="Fechar"
+              class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 border border-slate-700 flex items-center justify-center text-sm font-bold shrink-0 transition">✕</button>
+          </div>
+        `;
+      }
+
+      const hasAnyFilter = filterElement !== "Todos" || filterPath !== "Todos" || filterStatus !== "Todos" || Boolean(searchTerm.trim()) || pickerMatchWeaknesses;
+      clearFiltersBtn.classList.toggle("hidden", !hasAnyFilter);
+
+      renderFilters();
+
+      const extraWeak = pickerMode === "stage" && stage && pickerMatchWeaknesses ? stage.weaknesses : null;
+      const available = getFilteredCharacters(extraWeak);
+      document.getElementById("picker-count").textContent = available.length;
+
+      gridEl.innerHTML = "";
+      if (!available.length) {
+        gridEl.innerHTML = `
+          <div class="col-span-full text-center py-10 text-xs text-slate-400">
+            Nenhum personagem encontrado com esses filtros.
+          </div>
+        `;
+      } else {
+        available.forEach(char => {
+          const inStage = stageCharIds.has(char.id);
+          const card = createCharCard(char, "picker", pickerStageId, -1, false, usage[char.id] || 0, { inActiveStage: inStage });
+          gridEl.appendChild(card);
+        });
+      }
+
+      // Sticky Footer
+      if (pickerMode === "stage" && stage) {
+        footerEl.innerHTML = `
+          <div class="text-[11px] text-slate-300 font-semibold">
+            Únicos: <strong class="${rosterColor}">${uniqueCount}/${ROSTER_LIMIT}</strong>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btn-picker-footer-next"
+              class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-100 border border-slate-700 transition">
+              Próximo →
+            </button>
+            <button type="button" id="btn-picker-done"
+              class="px-4 py-2 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 transition">
+              Concluir
+            </button>
+          </div>
+        `;
+      } else {
+        footerEl.innerHTML = `
+          <div class="text-[11px] text-slate-300 font-semibold">
+            Únicos: <strong class="${rosterColor}">${uniqueCount}/${ROSTER_LIMIT}</strong>
+          </div>
+          <button type="button" id="btn-picker-done"
+            class="px-4 py-2 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 transition">
+            Concluir
+          </button>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // 9. SLOT QUICK-ACTION SHEET (Edit Borrowed, Reorder, Swap, Remove)
+    // =========================================================================
+    function openSlotActionSheet(stageId, index) {
+      const list = state.stages[stageId];
+      if (!list || !list[index]) return;
+      activeSlotAction = { stageId, index };
+      const sheet = document.getElementById("slot-action-sheet");
+      sheet.classList.remove("hidden");
+      sheet.setAttribute("aria-hidden", "false");
+      syncBodyScrollLock();
+      renderSlotActionSheet();
+      requestAnimationFrame(() => {
+        sheet.classList.remove("sheet-hidden");
+      });
+    }
+
+    function closeSlotActionSheet() {
+      const sheet = document.getElementById("slot-action-sheet");
+      sheet.classList.add("sheet-hidden");
+      sheet.setAttribute("aria-hidden", "true");
+      activeSlotAction = null;
+      syncBodyScrollLock();
+      setTimeout(() => {
+        if (activeSlotAction === null) sheet.classList.add("hidden");
+      }, 220);
+    }
+
+    function renderSlotActionSheet() {
+      if (!activeSlotAction) return;
+      const { stageId, index } = activeSlotAction;
+      const stage = STAGE_MAP[stageId];
+      const list = state.stages[stageId] || [];
+      const entry = list[index];
+      if (!stage || !entry) {
+        closeSlotActionSheet();
+        return;
+      }
+      const char = CHAR_MAP[entry.id];
+      const elemMeta = ELEMENT_COLORS[char.element] || ELEMENT_COLORS["Físico"];
+      const canMoveLeft = index > 0;
+      const canMoveRight = index < list.length - 1;
+
+      const panel = document.getElementById("slot-action-panel");
+      panel.innerHTML = `
+        <div class="sm:hidden flex justify-center mb-3">
+          <div class="w-10 h-1 rounded-full bg-slate-700"></div>
+        </div>
+        <div class="flex items-center gap-3 pb-3 border-b border-slate-800">
+          ${renderCharAvatarHtml(char, "w-12 h-12", "rounded-xl border border-slate-700", "text-xs")}
+          <div class="min-w-0 flex-1">
+            <h4 class="text-sm font-extrabold text-white truncate">${char.name}</h4>
+            <p class="text-[11px] text-slate-400 flex items-center gap-1.5 mt-0.5">
+              <span style="background:${elemMeta.dot};" class="w-2 h-2 rounded-full inline-block"></span>
+              <span>${char.element} • ${char.path}</span>
+            </p>
+            <p class="text-[10.5px] text-amber-300/90 font-semibold mt-0.5">
+              ${stage.name} • Posição ${index + 1} de ${list.length}
+            </p>
+          </div>
+          <button type="button" data-slot-act="close" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-300 flex items-center justify-center font-bold">✕</button>
+        </div>
+
+        <div class="flex flex-col gap-2 mt-3">
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-slot-act="move-left" ${canMoveLeft ? "" : "disabled"}
+              class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-bold border transition ${canMoveLeft ? "bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-100 border-slate-700" : "bg-slate-900/60 text-slate-600 border-slate-800 cursor-not-allowed"}">
+              ← Mover p/ Esquerda
+            </button>
+            <button type="button" data-slot-act="move-right" ${canMoveRight ? "" : "disabled"}
+              class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-bold border transition ${canMoveRight ? "bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-100 border-slate-700" : "bg-slate-900/60 text-slate-600 border-slate-800 cursor-not-allowed"}">
+              Mover p/ Direita →
+            </button>
+          </div>
+
+          <button type="button" data-slot-act="toggle-borrowed"
+            class="flex items-center justify-between py-2.5 px-3.5 rounded-xl text-xs font-bold border active:scale-[0.98] transition ${entry.borrowed ? "bg-cyan-500/20 border-cyan-400/70 text-cyan-200" : "bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200"}">
+            <span class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full ${entry.borrowed ? "bg-cyan-400" : "bg-slate-600"}"></span>
+              Marcar como EMPRESTADO
+            </span>
+            <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-md ${entry.borrowed ? "bg-cyan-400 text-slate-950" : "bg-slate-900 text-slate-400"}">
+              ${entry.borrowed ? "Ativo" : "Off"}
+            </span>
+          </button>
+
+          <button type="button" data-slot-act="edit-stage"
+            class="flex items-center justify-center gap-2 py-2.5 px-3.5 rounded-xl text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 active:scale-[0.98] text-amber-200 border border-amber-500/35 transition">
+            Editar time de ${stage.name}
+          </button>
+
+          <button type="button" data-slot-act="remove"
+            class="flex items-center justify-center gap-2 py-2.5 px-3.5 rounded-xl text-xs font-bold bg-red-600/20 hover:bg-red-600/30 active:scale-[0.98] text-red-200 border border-red-500/45 transition">
+            Remover de ${stage.name}
+          </button>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 10. STAGE ASSIGNMENT SHEET (From "Banco Geral" → Pick Stages for Character)
+    // =========================================================================
+    function openAssignStageSheet(charId) {
+      const char = CHAR_MAP[charId];
+      if (!char) return;
+      if (isCharBanned(char)) {
+        showToast("Personagem banido não pode entrar em estágios.");
+        return;
+      }
+      activeAssignCharId = charId;
+      const sheet = document.getElementById("assign-stage-sheet");
+      sheet.classList.remove("hidden");
+      sheet.setAttribute("aria-hidden", "false");
+      syncBodyScrollLock();
+      renderAssignStageSheet();
+      requestAnimationFrame(() => {
+        sheet.classList.remove("sheet-hidden");
+      });
+    }
+
+    function closeAssignStageSheet() {
+      const sheet = document.getElementById("assign-stage-sheet");
+      sheet.classList.add("sheet-hidden");
+      sheet.setAttribute("aria-hidden", "true");
+      activeAssignCharId = null;
+      syncBodyScrollLock();
+      setTimeout(() => {
+        if (activeAssignCharId === null) sheet.classList.add("hidden");
+      }, 220);
+    }
+
+    function renderAssignStageSheet() {
+      if (!activeAssignCharId) return;
+      const char = CHAR_MAP[activeAssignCharId];
+      const usage = getUsageCounts();
+      const used = usage[char.id] || 0;
+      const disabledId = getDisabledStageId();
+
+      document.getElementById("assign-stage-header").innerHTML = `
+        <div class="flex items-center gap-3">
+          ${renderCharAvatarHtml(char, "w-11 h-11", "rounded-xl border border-slate-700", "text-xs")}
+          <div class="min-w-0 flex-1">
+            <h4 class="text-sm font-extrabold text-white truncate">${char.name}</h4>
+            <p class="text-[11px] text-slate-400">
+              Usos atuais: <strong class="${used >= MAX_USES_PER_CHAR ? "text-red-300" : "text-amber-300"}">${used}/${MAX_USES_PER_CHAR}</strong> • Toque nos estágios desejados
+            </p>
+          </div>
+          <button type="button" id="btn-x-assign-stage" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-300 flex items-center justify-center font-bold">✕</button>
+        </div>
+        <div class="mt-2.5 flex items-center justify-between gap-2">
+          <button type="button" id="btn-assign-toggle-borrowed"
+            class="filter-pill-cyan inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-200 transition ${state.borrowedMode ? "active" : ""}">
+            <span class="w-2 h-2 rounded-full ${state.borrowedMode ? "bg-cyan-400" : "bg-slate-600"}"></span>
+            <span>Modo Emprestado: ${state.borrowedMode ? "Ativo" : "Off"}</span>
+          </button>
+        </div>
+      `;
+
+      const listEl = document.getElementById("assign-stage-list");
+      listEl.innerHTML = ALL_STAGES.map(stage => {
+        const stageEntries = state.stages[stage.id] || [];
+        const isIn = stageEntries.some(e => e.id === char.id);
+        const isDisabled = stage.id === disabledId;
+        const isFull = stageEntries.length >= stage.maxSlots && !isIn;
+        const isMaxedOut = used >= MAX_USES_PER_CHAR && !isIn;
+        const blocked = isDisabled || isFull || isMaxedOut;
+
+        const weakMatch = stage.weaknesses.includes(char.element);
+        const weakPill = weakMatch
+          ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/35">⚡ Fraqueza</span>`
+          : "";
+
+        let statusText = `${stageEntries.length}/${stage.maxSlots}`;
+        let statusClass = "bg-slate-800 text-slate-300 border-slate-700";
+        if (isIn) {
+          statusText = "No time ✓";
+          statusClass = "bg-emerald-500/20 text-emerald-300 border-emerald-500/50";
+        } else if (isDisabled) {
+          statusText = "Desabilitado";
+          statusClass = "bg-red-950/50 text-red-300 border-red-500/30";
+        } else if (isFull) {
+          statusText = "Cheio 4/4";
+          statusClass = "bg-slate-800 text-slate-500 border-slate-700";
+        }
+
+        return `
+          <button type="button" data-assign-to-stage="${stage.id}" ${blocked ? "disabled" : ""}
+            class="w-full flex items-center justify-between gap-2 p-2.5 rounded-xl border text-left transition ${isIn ? "border-emerald-500/60 bg-emerald-950/30" : blocked ? "border-slate-800 bg-slate-950/40 opacity-50 cursor-not-allowed" : "border-slate-700/80 bg-slate-950/70 hover:border-amber-400/60 active:scale-[0.98]"}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              ${stage.img
+                ? `<img src="${encodeURI(IMG_DIR + stage.img)}" alt="${stage.name}" class="w-9 h-9 rounded-lg object-cover border border-slate-700 shrink-0" />`
+                : `<div class="w-9 h-9 rounded-lg border border-sky-500/30 bg-sky-950/35 flex items-center justify-center font-black text-sky-300 text-[11px] shrink-0">E${stage.num}</div>`}
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs font-extrabold text-white truncate">${stage.name}</span>
+                  ${weakPill}
+                </div>
+                <div class="text-[10px] text-slate-400 truncate">${stage.weaknesses.length ? stage.weaknesses.join(" • ") : "Fraquezas variáveis"}</div>
+              </div>
+            </div>
+            <span class="px-2 py-1 rounded-lg text-[10px] font-bold border shrink-0 ${statusClass}">${statusText}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // 11. SORTABLEJS (Desktop Drag-and-Drop + Touch-Safe Long-Press Reorder)
+    // =========================================================================
     function destroySortables() {
       sortableInstances.forEach(s => s.destroy());
       sortableInstances = [];
@@ -830,26 +1675,45 @@
     function initSortables() {
       destroySortables();
       const bankEl = document.getElementById("bank-list");
+      const isTouchLike = window.matchMedia("(pointer: coarse)").matches;
 
-      sortableInstances.push(new Sortable(bankEl, {
-        group: { name: "hsr-isee", pull: "clone", put: false },
-        sort: false,
-        animation: 140,
-        filter: ".is-banned, .is-maxed",
-        preventOnFilter: true,
-        onMove: (evt) => {
-          if (evt.dragged.dataset.banned === "1" || evt.dragged.dataset.maxed === "1") return false;
-          return true;
-        }
-      }));
+      if (bankEl) {
+        sortableInstances.push(new Sortable(bankEl, {
+          group: { name: "hsr-isee", pull: "clone", put: false },
+          sort: false,
+          draggable: ".char-card",
+          animation: 140,
+          filter: ".is-banned, .is-maxed",
+          preventOnFilter: true,
+          delay: 180,
+          delayOnTouchOnly: true,
+          touchStartThreshold: 8,
+          onEnd: () => { lastDragEndTime = Date.now(); },
+          onMove: (evt) => {
+            if (evt.dragged.dataset.banned === "1" || evt.dragged.dataset.maxed === "1") return false;
+            return true;
+          }
+        }));
+      }
 
       document.querySelectorAll(".stage-dropzone").forEach(zone => {
         const stageId = zone.dataset.stageId;
         const isDisabled = zone.dataset.disabled === "1";
         sortableInstances.push(new Sortable(zone, {
-          group: { name: "hsr-isee", pull: !isDisabled, put: !isDisabled },
+          group: {
+            name: "hsr-isee",
+            pull: !isDisabled && !isTouchLike,
+            put: !isDisabled
+          },
           disabled: isDisabled,
+          draggable: ".char-card",
+          filter: ".empty-slot-btn, [data-remove-stage]",
+          preventOnFilter: false,
           animation: 140,
+          delay: 220,
+          delayOnTouchOnly: true,
+          touchStartThreshold: 8,
+          onEnd: () => { lastDragEndTime = Date.now(); },
           onAdd: (evt) => {
             const charId = evt.item.dataset.charId;
             const char = CHAR_MAP[charId];
@@ -910,6 +1774,7 @@
             });
             state.stages[stageId] = reordered;
             saveState();
+            renderAll();
           }
         }));
       });
@@ -921,41 +1786,126 @@
       renderStages();
       renderBank();
       initSortables();
+      if (pickerMode) renderPickerSheet();
+      if (activeSlotAction) renderSlotActionSheet();
+      if (activeAssignCharId) renderAssignStageSheet();
     }
 
     // =========================================================================
-    // 8. EVENTS
+    // 12. EVENTS
     // =========================================================================
+    // Collapsible Seasonal Banner on Mobile
+    document.getElementById("btn-toggle-seasonal").addEventListener("click", () => {
+      const body = document.getElementById("seasonal-body");
+      const label = document.getElementById("seasonal-toggle-label");
+      const icon = document.getElementById("seasonal-toggle-icon");
+      const btn = document.getElementById("btn-toggle-seasonal");
+      const isHidden = body.classList.contains("hidden");
+      body.classList.toggle("hidden", !isHidden);
+      btn.setAttribute("aria-expanded", String(isHidden));
+      label.textContent = isHidden ? "Ocultar" : "Ver regras";
+      icon.style.transform = isHidden ? "rotate(180deg)" : "rotate(0deg)";
+    });
+
+    // Mobile bottom dock "Personagens" button
+    document.getElementById("btn-open-bank-sheet").addEventListener("click", openBankSheet);
+
+    // Picker backdrop & controls
+    document.getElementById("picker-backdrop").addEventListener("click", closePickerSheet);
+    document.getElementById("slot-action-backdrop").addEventListener("click", closeSlotActionSheet);
+    document.getElementById("assign-stage-backdrop").addEventListener("click", closeAssignStageSheet);
+    document.getElementById("btn-close-assign-stage").addEventListener("click", closeAssignStageSheet);
+
+    // Picker toolbar controls
+    document.getElementById("btn-picker-weakness-filter").addEventListener("click", () => {
+      pickerMatchWeaknesses = !pickerMatchWeaknesses;
+      renderPickerSheet();
+    });
+
+    document.getElementById("btn-picker-borrowed").addEventListener("click", () => {
+      state.borrowedMode = !state.borrowedMode;
+      borrowedChk.checked = state.borrowedMode;
+      saveState();
+      renderBank();
+      renderPickerSheet();
+    });
+
+    document.getElementById("btn-picker-hide-maxed").addEventListener("click", () => {
+      state.hideMaxed = !state.hideMaxed;
+      hideMaxedChk.checked = state.hideMaxed;
+      saveState();
+      renderBank();
+      renderPickerSheet();
+    });
+
+    document.getElementById("btn-picker-clear-filters").addEventListener("click", () => {
+      filterElement = "Todos";
+      filterPath = "Todos";
+      filterStatus = "Todos";
+      searchTerm = "";
+      pickerMatchWeaknesses = false;
+      document.getElementById("search-input").value = "";
+      document.getElementById("picker-search-input").value = "";
+      renderFilters();
+      renderBank();
+      renderPickerSheet();
+      initSortables();
+    });
+
+    document.getElementById("picker-search-input").addEventListener("input", (e) => {
+      searchTerm = e.target.value;
+      document.getElementById("search-input").value = searchTerm;
+      renderBank();
+      renderPickerSheet();
+    });
+
+    document.getElementById("picker-search-clear").addEventListener("click", () => {
+      searchTerm = "";
+      document.getElementById("search-input").value = "";
+      document.getElementById("picker-search-input").value = "";
+      renderBank();
+      renderPickerSheet();
+    });
+
+    // Global delegated clicks
     document.addEventListener("click", (e) => {
+      // Filter Element
       const elBtn = e.target.closest("[data-filter-element]");
       if (elBtn) {
         filterElement = elBtn.dataset.filterElement;
         renderFilters();
         renderBank();
+        if (pickerMode) renderPickerSheet();
         initSortables();
         return;
       }
 
+      // Filter Path
       const pathBtn = e.target.closest("[data-filter-path]");
       if (pathBtn) {
         filterPath = pathBtn.dataset.filterPath;
         renderFilters();
         renderBank();
+        if (pickerMode) renderPickerSheet();
         initSortables();
         return;
       }
 
+      // Filter Status (Buffado, Teste, Banido)
       const statusBtn = e.target.closest("[data-filter-status]");
       if (statusBtn) {
         filterStatus = statusBtn.dataset.filterStatus;
         renderFilters();
         renderBank();
+        if (pickerMode) renderPickerSheet();
         initSortables();
         return;
       }
 
+      // Remove button on stage card
       const rmBtn = e.target.closest("[data-remove-stage]");
       if (rmBtn) {
+        e.stopPropagation();
         const sId = rmBtn.dataset.removeStage;
         const idx = parseInt(rmBtn.dataset.removeIndex, 10);
         if (state.stages[sId] && !Number.isNaN(idx)) {
@@ -965,8 +1915,136 @@
         }
         return;
       }
+
+      // Open Stage Picker (from + slot or "Editar" / "+ Time" button)
+      const openStageBtn = e.target.closest("[data-open-stage-picker]");
+      if (openStageBtn) {
+        openStagePicker(openStageBtn.dataset.openStagePicker);
+        return;
+      }
+
+      // Picker header/footer navigation & close buttons
+      if (e.target.closest("#btn-picker-close") || e.target.closest("#btn-picker-done")) {
+        closePickerSheet();
+        return;
+      }
+      if (e.target.closest("#btn-picker-prev")) {
+        navigatePickerStage(-1);
+        return;
+      }
+      if (e.target.closest("#btn-picker-next") || e.target.closest("#btn-picker-footer-next")) {
+        navigatePickerStage(1);
+        return;
+      }
+
+      // Remove character directly from mini-slot bar inside Picker
+      const miniRmBtn = e.target.closest("[data-picker-remove-idx]");
+      if (miniRmBtn && pickerMode === "stage" && pickerStageId) {
+        const idx = parseInt(miniRmBtn.dataset.pickerRemoveIdx, 10);
+        if (state.stages[pickerStageId] && !Number.isNaN(idx)) {
+          state.stages[pickerStageId].splice(idx, 1);
+          saveState();
+          renderAll();
+        }
+        return;
+      }
+
+      // Tap character inside Bottom Sheet Picker
+      const pickerCard = e.target.closest("[data-picker-char]");
+      if (pickerCard) {
+        const charId = pickerCard.dataset.pickerChar;
+        if (pickerMode === "stage" && pickerStageId) {
+          toggleCharInStage(pickerStageId, charId);
+        } else if (pickerMode === "bank") {
+          openAssignStageSheet(charId);
+        }
+        return;
+      }
+
+      // Stage Assignment Sheet interactions
+      if (e.target.closest("#btn-x-assign-stage")) {
+        closeAssignStageSheet();
+        return;
+      }
+      if (e.target.closest("#btn-assign-toggle-borrowed")) {
+        state.borrowedMode = !state.borrowedMode;
+        borrowedChk.checked = state.borrowedMode;
+        saveState();
+        renderBank();
+        if (pickerMode) renderPickerSheet();
+        renderAssignStageSheet();
+        return;
+      }
+      const assignStageBtn = e.target.closest("[data-assign-to-stage]");
+      if (assignStageBtn && activeAssignCharId) {
+        toggleCharInStage(assignStageBtn.dataset.assignToStage, activeAssignCharId);
+        return;
+      }
+
+      // Slot Quick-Action Sheet buttons
+      const slotActBtn = e.target.closest("[data-slot-act]");
+      if (slotActBtn && activeSlotAction) {
+        const act = slotActBtn.dataset.slotAct;
+        const { stageId, index } = activeSlotAction;
+        const list = state.stages[stageId];
+        if (!list || !list[index]) {
+          closeSlotActionSheet();
+          return;
+        }
+        if (act === "close") {
+          closeSlotActionSheet();
+        } else if (act === "toggle-borrowed") {
+          list[index].borrowed = !list[index].borrowed;
+          saveState();
+          renderAll();
+        } else if (act === "move-left" && index > 0) {
+          [list[index - 1], list[index]] = [list[index], list[index - 1]];
+          activeSlotAction.index = index - 1;
+          saveState();
+          renderAll();
+        } else if (act === "move-right" && index < list.length - 1) {
+          [list[index + 1], list[index]] = [list[index], list[index + 1]];
+          activeSlotAction.index = index + 1;
+          saveState();
+          renderAll();
+        } else if (act === "edit-stage") {
+          const targetStage = stageId;
+          closeSlotActionSheet();
+          openStagePicker(targetStage);
+        } else if (act === "remove") {
+          list.splice(index, 1);
+          closeSlotActionSheet();
+          saveState();
+          renderAll();
+        }
+        return;
+      }
+
+      // Tap placed character card inside a stage -> open Quick-Action Sheet
+      const stageCard = e.target.closest("[data-stage-card]");
+      if (stageCard && Date.now() - lastDragEndTime > 250) {
+        const sId = stageCard.dataset.stageCard;
+        const idx = parseInt(stageCard.dataset.slotIndex, 10);
+        if (!Number.isNaN(idx)) {
+          openSlotActionSheet(sId, idx);
+        }
+        return;
+      }
     });
 
+    // Escape key closes active overlays
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      if (activeAssignCharId) { closeAssignStageSheet(); return; }
+      if (activeSlotAction) { closeSlotActionSheet(); return; }
+      if (pickerMode) { closePickerSheet(); return; }
+      if (!resetModal.classList.contains("hidden")) {
+        resetModal.classList.add("hidden");
+        resetModal.classList.remove("flex");
+      }
+    });
+
+    // Desktop bank controls
     document.getElementById("search-input").addEventListener("input", (e) => {
       searchTerm = e.target.value;
       renderBank();
@@ -979,6 +2057,7 @@
       state.borrowedMode = e.target.checked;
       saveState();
       renderBank();
+      if (pickerMode) renderPickerSheet();
       initSortables();
     });
 
@@ -988,6 +2067,7 @@
       state.hideMaxed = e.target.checked;
       saveState();
       renderBank();
+      if (pickerMode) renderPickerSheet();
       initSortables();
     });
 
@@ -1012,7 +2092,7 @@
       showToast("Planejamento resetado!");
     });
 
-    // Export PNG com html-to-image (renderização nativa do navegador, sem cortes de texto)
+    // Export PNG com html-to-image (funciona igual no desktop e no mobile)
     document.getElementById("btn-export").addEventListener("click", async () => {
       const area = document.getElementById("export-area");
       let wrapper = null;
@@ -1036,8 +2116,15 @@
         clone.style.background = "#0b0f1d";
         clone.style.padding = "24px";
 
-        // Remove os botões X do clone para a imagem ficar limpa
-        clone.querySelectorAll("[data-remove-stage]").forEach((btn) => btn.remove());
+        // Remove controles de UI / slots vazios / barra mobile do clone para a imagem ficar limpa
+        clone.querySelectorAll("[data-remove-stage], .export-hide").forEach((el) => el.remove());
+
+        // Garante layout 2 colunas mesmo quando exportado a partir de uma tela mobile (<768px)
+        clone.querySelectorAll(".group-grid").forEach((grid) => {
+          grid.style.display = "grid";
+          grid.style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
+          grid.style.gap = "12px";
+        });
 
         // Evita truncamento em nomes longos na imagem final
         clone.querySelectorAll(".truncate, .line-clamp-2").forEach((el) => {
