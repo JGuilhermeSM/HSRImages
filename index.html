@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#f59e0b" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="MIMZY! - HSR Team Planner (Odisseia de Isee)" />
-  <meta property="og:description" content="Monte seus 12 estágios da Odisseia de Isee, respeite banimentos, limite de 2 usos e exporte em PNG ou compartilhe direto no Discord." />
+  <meta property="og:description" content="Monte seus 12 estágios da Odisseia de Isee, respeite banimentos, limite de 2 usos e exporte em WebP/PNG ou compartilhe direto no Discord." />
   <meta property="og:url" content="https://jguilhermesm.github.io/HSRImages/" />
   <meta property="og:image" content="https://jguilhermesm.github.io/HSRImages/preview.png" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -209,10 +209,10 @@
           <span class="hidden lg:inline">Regras Sazonais</span>
           <span class="lg:hidden">Regras</span>
         </button>
-        <button id="btn-export" class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 lg:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 transition shadow-sm min-h-[34px]">
+        <button id="btn-export" type="button" title="Exportar imagem dos seus times (WebP leve ou PNG)" class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 lg:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 transition shadow-sm min-h-[34px]">
           <svg class="hidden sm:block w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/></svg>
-          <span class="hidden lg:inline">Exportar PNG</span>
-          <span class="lg:hidden">PNG</span>
+          <span class="hidden lg:inline">Exportar Imagem</span>
+          <span class="lg:hidden">Exportar</span>
         </button>
         <button id="btn-copy-discord" title="Copiar código compacto dos seus times para colar no bot do Discord" class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 lg:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white transition shadow-sm min-h-[34px]">
           <svg class="hidden sm:block w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
@@ -546,33 +546,76 @@
     </div>
   </div>
 
-  <!-- EXPORT PNG PREVIEW MODAL (Garante salvar/compartilhar no iPhone/Safari e mobile/tablet) -->
+  <!-- EXPORT IMAGE PREVIEW MODAL (WebP/JPG leve ou PNG original — Desktop, Android e iOS/Safari) -->
   <div id="export-preview-modal" class="fixed inset-0 z-[65] hidden sheet-hidden flex items-end md:items-center justify-center md:p-4" aria-hidden="true">
     <div id="export-preview-backdrop" class="sheet-backdrop fixed inset-0 bg-black/80 backdrop-blur-sm"></div>
-    <div class="sheet-panel relative z-10 w-full md:max-w-2xl max-h-[90dvh] flex flex-col rounded-t-3xl md:rounded-2xl border-t md:border border-slate-700 bg-slate-900 shadow-2xl overflow-hidden">
+    <div class="sheet-panel relative z-10 w-full md:max-w-2xl max-h-[92dvh] flex flex-col rounded-t-3xl md:rounded-2xl border-t md:border border-slate-700 bg-slate-900 shadow-2xl overflow-hidden">
       <div class="px-4 py-3 border-b border-slate-800 bg-slate-950/90 flex items-center justify-between gap-2 shrink-0">
-        <div>
-          <h3 class="text-sm font-extrabold text-white">Imagem PNG pronta!</h3>
-          <p class="text-[11px] text-slate-400">Toque em Compartilhar/Salvar ou segure o dedo na imagem para salvar nas Fotos.</p>
+        <div class="min-w-0">
+          <h3 id="export-preview-title" class="text-sm font-extrabold text-white">Imagem pronta!</h3>
+          <p id="export-preview-subtitle" class="text-[11px] text-slate-400 leading-snug">Escolha o formato e toque em Baixar ou Compartilhar.</p>
         </div>
-        <button id="btn-export-close-x" type="button" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold shrink-0">✕</button>
+        <button id="btn-export-close-x" type="button" aria-label="Fechar prévia" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 flex items-center justify-center font-bold shrink-0 transition">✕</button>
       </div>
+
+      <!-- FORMAT SELECTOR BAR -->
+      <div class="px-3.5 py-2.5 border-b border-slate-800/90 bg-slate-950/75 flex flex-col gap-1.5 shrink-0">
+        <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Formato da imagem">
+          <button id="btn-export-fmt-light" type="button" role="radio" aria-checked="true"
+            class="min-h-[44px] px-3 py-1.5 rounded-xl border text-left transition active:scale-[0.98] flex items-center justify-between gap-2 bg-amber-500/15 border-amber-400/70 text-amber-100">
+            <span class="flex flex-col min-w-0">
+              <span class="flex items-center gap-1.5">
+                <span id="export-fmt-light-label" class="text-xs font-extrabold tracking-tight">WebP</span>
+                <span id="export-fmt-light-badge" class="text-[9.5px] font-extrabold uppercase px-1.5 py-0.5 rounded-md bg-amber-400 text-slate-950">Leve</span>
+              </span>
+              <span id="export-fmt-light-size" class="text-[10.5px] text-amber-200/80 truncate">Padrão recomendado</span>
+            </span>
+            <span id="export-fmt-light-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
+          </button>
+
+          <button id="btn-export-fmt-png" type="button" role="radio" aria-checked="false"
+            class="min-h-[44px] px-3 py-1.5 rounded-xl border text-left transition active:scale-[0.98] flex items-center justify-between gap-2 bg-slate-900/90 border-slate-700/90 text-slate-300 hover:border-slate-500">
+            <span class="flex flex-col min-w-0">
+              <span class="flex items-center gap-1.5">
+                <span class="text-xs font-extrabold tracking-tight">PNG</span>
+                <span class="text-[9.5px] font-bold uppercase px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700">Original</span>
+              </span>
+              <span id="export-fmt-png-size" class="text-[10.5px] text-slate-400 truncate">Sem perdas</span>
+            </span>
+            <span id="export-fmt-png-dot" class="w-2.5 h-2.5 rounded-full bg-slate-700 shrink-0"></span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 text-[10.5px] text-slate-400 px-0.5">
+          <span id="export-preview-meta" class="truncate font-medium text-slate-300">Preparando...</span>
+          <span id="export-preview-compat-note" class="hidden text-slate-400 truncate text-right"></span>
+        </div>
+      </div>
+
       <div class="p-3 overflow-y-auto flex-1 bg-slate-950/70 flex items-start justify-center">
-        <img id="export-preview-img" alt="Planejamento Odisseia de Isee" class="w-full h-auto rounded-xl border border-slate-800 shadow-lg select-auto" />
+        <img id="export-preview-img" alt="Planejamento Odisseia de Isee"
+          style="-webkit-touch-callout: default;"
+          class="w-full h-auto rounded-xl border border-slate-800 shadow-lg select-auto transition-opacity duration-150" />
       </div>
-      <div class="px-4 pt-3 safe-pb border-t border-slate-800 bg-slate-950/95 flex flex-wrap items-center justify-end gap-2 shrink-0">
+
+      <div id="export-preview-actions" class="px-4 pt-3 safe-pb border-t border-slate-800 bg-slate-950/95 flex flex-wrap items-center justify-end gap-2 shrink-0">
         <button id="btn-export-share" type="button"
-          class="hidden flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 transition">
+          class="hidden flex-1 sm:flex-none min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 transition">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 12v7a2 2 0 002 2h12a2 2 0 002-2v-7M16 6l-4-4m0 0L8 6m4-4v13"/></svg>
-          Compartilhar / Salvar
+          <span id="btn-export-share-label">Compartilhar / Salvar</span>
         </button>
         <button id="btn-export-download" type="button"
-          class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-100 border border-slate-700 transition">
+          class="flex-1 sm:flex-none min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-100 border border-slate-700 transition">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/></svg>
-          Baixar PNG
+          <span id="btn-export-download-label">Baixar WebP</span>
+        </button>
+        <button id="btn-export-copy" type="button"
+          class="hidden min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-100 border border-slate-700 transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+          <span>Copiar</span>
         </button>
         <button id="btn-export-close" type="button"
-          class="px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/80 transition">
+          class="min-h-[44px] px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-slate-800/80 hover:bg-slate-700 active:scale-95 text-slate-300 border border-slate-700/80 transition">
           Fechar
         </button>
       </div>
@@ -2879,19 +2922,89 @@
     });
 
     // =========================================================================
-    // 13. EXPORT PNG (Compatível com Desktop, iPhone/iOS Safari, Tablet e Android)
+    // 13. EXPORT DE IMAGEM — WebP/JPG (leve) + PNG (original)
+    //     Compatível com Desktop, Android (incluindo econômicos), Tablet e iOS/Safari
     // =========================================================================
-    const EXPORT_FILENAME = "mimzy-hsr-odisseia-isee.png";
+    const EXPORT_BASENAME = "mimzy-hsr-odisseia-isee";
+    const EXPORT_FORMAT_PREF_KEY = "mimzy_hsr_export_format_pref_v1";
+    const EXPORT_FORMAT_META = {
+      webp: { key: "webp", mime: "image/webp", ext: "webp", quality: 0.90, shortLabel: "WebP", badge: "Leve", hint: "Padrão recomendado" },
+      jpeg: { key: "jpeg", mime: "image/jpeg", ext: "jpg",  quality: 0.92, shortLabel: "JPG",  badge: "Leve", hint: "Padrão recomendado" },
+      png:  { key: "png",  mime: "image/png",  ext: "png",  quality: undefined, shortLabel: "PNG", badge: "Original", hint: "Sem perdas" }
+    };
+
     const exportDataUrlCache = new Map();
-    let currentExportBlob = null;
-    let currentExportObjectUrl = null;
+    let _webpEncodeSupportedCache = null;
+    let currentExportCanvas = null;
+    let currentExportEnv = null;
+    let currentExportCache = {};
+    let currentExportMode = "light"; // "light" | "png"
+    let currentExportLightKey = "webp"; // "webp" | "jpeg"
+    let currentExportResult = null;
+    let exportFormatSwitching = false;
+    let exportSessionCounter = 0;
+
+    function supportsCanvasWebpEncode() {
+      if (_webpEncodeSupportedCache !== null) return _webpEncodeSupportedCache;
+      try {
+        const c = document.createElement("canvas");
+        c.width = 2;
+        c.height = 2;
+        const dataUrl = c.toDataURL("image/webp");
+        _webpEncodeSupportedCache = typeof dataUrl === "string" && dataUrl.startsWith("data:image/webp");
+      } catch {
+        _webpEncodeSupportedCache = false;
+      }
+      return _webpEncodeSupportedCache;
+    }
+
+    function loadExportModePref() {
+      try {
+        const saved = localStorage.getItem(EXPORT_FORMAT_PREF_KEY);
+        return saved === "png" ? "png" : "light";
+      } catch {
+        return "light";
+      }
+    }
+
+    function saveExportModePref(mode) {
+      try {
+        localStorage.setItem(EXPORT_FORMAT_PREF_KEY, mode === "png" ? "png" : "light");
+      } catch {}
+    }
+
+    function formatExportBytes(bytes) {
+      if (!Number.isFinite(bytes) || bytes <= 0) return "";
+      if (bytes < 1024 * 1024) {
+        return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+      }
+      return `${(bytes / (1024 * 1024)).toFixed(2).replace(".", ",")} MB`;
+    }
 
     function detectExportEnv() {
       const ua = navigator.userAgent || "";
       const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      const isAndroid = /Android/i.test(ua);
       const isSafari = /^((?!chrome|android|crios|fxios|edg).)*safari/i.test(ua) || isIOS;
-      const isMobile = isMobileOrTabletMode() || isIOS;
-      return { isIOS, isSafari, isMobile };
+      const isMobile = isMobileOrTabletMode() || isIOS || isAndroid;
+      const deviceMem = Number(navigator.deviceMemory || 0);
+      const isLowMemDevice = isMobile && deviceMem > 0 && deviceMem <= 4;
+      const supportsWebp = !isIOS && supportsCanvasWebpEncode();
+      return { isIOS, isAndroid, isSafari, isMobile, isLowMemDevice, supportsWebp };
+    }
+
+    const EXPORT_REMOTE_ASSET_BASE = "https://jguilhermesm.github.io/HSRImages/";
+
+    async function fetchBlobAsDataUrl(url, fetchOpts = {}) {
+      const res = await fetch(url, fetchOpts);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      return await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
     }
 
     async function toDataUrlCached(src) {
@@ -2899,16 +3012,25 @@
       if (src.startsWith("data:")) return src;
       if (exportDataUrlCache.has(src)) return exportDataUrlCache.get(src);
 
+      const isFileProtocol = window.location.protocol === "file:";
+
+      if (isFileProtocol) {
+        // Navegadores bloqueiam fetch() e contaminam o canvas ao ler imagens via file:// (origin 'null').
+        // Quando aberto localmente direto pelo arquivo, tenta carregar o asset via CORS do GitHub Pages.
+        try {
+          const cleanRel = src.replace(/^\.?\//, "");
+          const remoteUrl = /^https?:\/\//i.test(src) ? src : (EXPORT_REMOTE_ASSET_BASE + cleanRel);
+          const dataUrl = await fetchBlobAsDataUrl(remoteUrl, { mode: "cors", cache: "force-cache" });
+          exportDataUrlCache.set(src, dataUrl);
+          return dataUrl;
+        } catch {
+          exportDataUrlCache.set(src, null);
+          return null;
+        }
+      }
+
       try {
-        const res = await fetch(src, { cache: "force-cache" });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const blob = await res.blob();
-        const dataUrl = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result);
-          reader.onerror = reject;
-          reader.readAsDataURL(blob);
-        });
+        const dataUrl = await fetchBlobAsDataUrl(src, { cache: "force-cache" });
         exportDataUrlCache.set(src, dataUrl);
         return dataUrl;
       } catch {
@@ -2963,22 +3085,53 @@
       }
     }
 
-    function canvasToPngBlob(canvas) {
+    function resolveFormatKeyFromMime(mime, fallbackKey) {
+      if (mime === "image/webp") return "webp";
+      if (mime === "image/jpeg") return "jpeg";
+      if (mime === "image/png") return "png";
+      return fallbackKey;
+    }
+
+    function canvasToEncodedResult(canvas, requestedFormatKey) {
+      const requestedMeta = EXPORT_FORMAT_META[requestedFormatKey] || EXPORT_FORMAT_META.png;
       return new Promise((resolve, reject) => {
+        const buildResult = (blob) => {
+          const actualMime = (blob && blob.type) ? blob.type : requestedMeta.mime;
+          const actualKey = resolveFormatKeyFromMime(actualMime, requestedMeta.key);
+          const actualMeta = EXPORT_FORMAT_META[actualKey] || requestedMeta;
+          resolve({
+            blob,
+            mime: actualMeta.mime,
+            ext: actualMeta.ext,
+            formatKey: actualMeta.key,
+            shortLabel: actualMeta.shortLabel,
+            filename: `${EXPORT_BASENAME}.${actualMeta.ext}`,
+            width: canvas.width,
+            height: canvas.height,
+            objectUrl: URL.createObjectURL(blob)
+          });
+        };
+
         if (canvas.toBlob) {
           canvas.toBlob((blob) => {
-            if (blob && blob.size > 0) resolve(blob);
-            else reject(new Error("Blob vazio ao converter canvas"));
-          }, "image/png");
+            if (blob && blob.size > 0) {
+              buildResult(blob);
+            } else {
+              reject(new Error(`Blob vazio ao converter canvas (${requestedMeta.mime})`));
+            }
+          }, requestedMeta.mime, requestedMeta.quality);
           return;
         }
+
         try {
-          const dataUrl = canvas.toDataURL("image/png");
-          const parts = dataUrl.split(",");
-          const bin = atob(parts[1]);
+          const dataUrl = canvas.toDataURL(requestedMeta.mime, requestedMeta.quality);
+          const header = dataUrl.split(",")[0] || "";
+          const mimeMatch = header.match(/data:([^;]+);/);
+          const actualMime = mimeMatch ? mimeMatch[1] : requestedMeta.mime;
+          const bin = atob(dataUrl.split(",")[1]);
           const bytes = new Uint8Array(bin.length);
           for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-          resolve(new Blob([bytes], { type: "image/png" }));
+          buildResult(new Blob([bytes], { type: actualMime }));
         } catch (err) {
           reject(err);
         }
@@ -3067,7 +3220,8 @@
       const loadedMap = new Map();
       await Promise.all(Array.from(imgUrls).map(async (url) => {
         const dataUrl = await toDataUrlCached(url);
-        const img = await loadImageEl(dataUrl || url);
+        if (!dataUrl) return;
+        const img = await loadImageEl(dataUrl);
         if (img) loadedMap.set(url, img);
       }));
 
@@ -3307,32 +3461,261 @@
       setTimeout(() => {
         if (link.parentNode) link.parentNode.removeChild(link);
         URL.revokeObjectURL(url);
-      }, 4000);
+      }, 6000);
     }
 
-    function openExportPreviewModal(blob, filename) {
-      if (currentExportObjectUrl) {
-        URL.revokeObjectURL(currentExportObjectUrl);
+    function clearExportSessionResources() {
+      Object.values(currentExportCache).forEach((entry) => {
+        if (entry && entry.objectUrl) {
+          URL.revokeObjectURL(entry.objectUrl);
+        }
+      });
+      currentExportCache = {};
+      currentExportResult = null;
+      if (currentExportCanvas) {
+        try {
+          currentExportCanvas.width = 0;
+          currentExportCanvas.height = 0;
+        } catch {}
+        currentExportCanvas = null;
       }
-      currentExportBlob = blob;
-      currentExportObjectUrl = URL.createObjectURL(blob);
+      currentExportEnv = null;
+      exportFormatSwitching = false;
+    }
 
-      const modal = document.getElementById("export-preview-modal");
-      const img = document.getElementById("export-preview-img");
-      const shareBtn = document.getElementById("btn-export-share");
-      img.src = currentExportObjectUrl;
-
-      let canNativeShare = false;
+    function canNativeShareExportResult(res) {
+      if (!res || !res.blob) return false;
       try {
         if (navigator.share && navigator.canShare && typeof File !== "undefined") {
-          const testFile = new File([blob], filename, { type: "image/png" });
-          canNativeShare = navigator.canShare({ files: [testFile] });
+          const testFile = new File([res.blob], res.filename, { type: res.mime });
+          return navigator.canShare({ files: [testFile] });
         }
       } catch {
-        canNativeShare = false;
+        return false;
       }
-      shareBtn.classList.toggle("hidden", !canNativeShare);
+      return false;
+    }
 
+    function canDesktopCopyImage(env) {
+      if (!env || env.isMobile) return false;
+      return Boolean(navigator.clipboard && navigator.clipboard.write && typeof ClipboardItem !== "undefined");
+    }
+
+    function applyActionButtonTone(btn, isPrimary) {
+      if (!btn) return;
+      const primaryClasses = ["bg-amber-500", "hover:bg-amber-400", "text-slate-950", "font-extrabold"];
+      const secondaryClasses = ["bg-slate-800", "hover:bg-slate-700", "text-slate-100", "border", "border-slate-700", "font-bold"];
+      btn.classList.remove(...primaryClasses, ...secondaryClasses);
+      btn.classList.add(...(isPrimary ? primaryClasses : secondaryClasses));
+    }
+
+    function applyFormatOptionVisuals() {
+      const lightBtn = document.getElementById("btn-export-fmt-light");
+      const pngBtn = document.getElementById("btn-export-fmt-png");
+      const lightLabel = document.getElementById("export-fmt-light-label");
+      const lightBadge = document.getElementById("export-fmt-light-badge");
+      const lightSize = document.getElementById("export-fmt-light-size");
+      const lightDot = document.getElementById("export-fmt-light-dot");
+      const pngSize = document.getElementById("export-fmt-png-size");
+      const pngDot = document.getElementById("export-fmt-png-dot");
+
+      const lightMeta = EXPORT_FORMAT_META[currentExportLightKey] || EXPORT_FORMAT_META.webp;
+      const lightActive = currentExportMode === "light";
+
+      lightLabel.textContent = lightMeta.shortLabel;
+      lightBadge.textContent = lightMeta.badge;
+
+      const lightCached = currentExportCache[currentExportLightKey];
+      const pngCached = currentExportCache.png;
+
+      lightSize.textContent = lightCached ? formatExportBytes(lightCached.blob.size) : lightMeta.hint;
+      pngSize.textContent = pngCached ? formatExportBytes(pngCached.blob.size) : EXPORT_FORMAT_META.png.hint;
+
+      const activeBtnClasses = ["bg-amber-500/15", "border-amber-400/70", "text-amber-100"];
+      const inactiveBtnClasses = ["bg-slate-900/90", "border-slate-700/90", "text-slate-300", "hover:border-slate-500"];
+
+      lightBtn.setAttribute("aria-checked", lightActive ? "true" : "false");
+      pngBtn.setAttribute("aria-checked", lightActive ? "false" : "true");
+
+      lightBtn.classList.remove(...activeBtnClasses, ...inactiveBtnClasses);
+      lightBtn.classList.add(...(lightActive ? activeBtnClasses : inactiveBtnClasses));
+      lightSize.className = `text-[10.5px] truncate ${lightActive ? "text-amber-200/85" : "text-slate-400"}`;
+      lightDot.className = `w-2.5 h-2.5 rounded-full shrink-0 ${lightActive ? "bg-amber-400" : "bg-slate-700"}`;
+
+      pngBtn.classList.remove(...activeBtnClasses, ...inactiveBtnClasses);
+      pngBtn.classList.add(...(lightActive ? inactiveBtnClasses : activeBtnClasses));
+      pngSize.className = `text-[10.5px] truncate ${!lightActive ? "text-amber-200/85" : "text-slate-400"}`;
+      pngDot.className = `w-2.5 h-2.5 rounded-full shrink-0 ${!lightActive ? "bg-amber-400" : "bg-slate-700"}`;
+    }
+
+    function updateExportModalControls() {
+      const res = currentExportResult;
+      const env = currentExportEnv || detectExportEnv();
+      if (!res) return;
+
+      const titleEl = document.getElementById("export-preview-title");
+      const subtitleEl = document.getElementById("export-preview-subtitle");
+      const metaEl = document.getElementById("export-preview-meta");
+      const compatNoteEl = document.getElementById("export-preview-compat-note");
+      const imgEl = document.getElementById("export-preview-img");
+      const shareBtn = document.getElementById("btn-export-share");
+      const shareLabel = document.getElementById("btn-export-share-label");
+      const downloadBtn = document.getElementById("btn-export-download");
+      const downloadLabel = document.getElementById("btn-export-download-label");
+      const copyBtn = document.getElementById("btn-export-copy");
+      const closeBtn = document.getElementById("btn-export-close");
+
+      applyFormatOptionVisuals();
+
+      imgEl.src = res.objectUrl;
+      imgEl.style.opacity = "1";
+
+      titleEl.textContent = `Imagem ${res.shortLabel} pronta!`;
+
+      const sizeText = formatExportBytes(res.blob.size);
+      metaEl.textContent = `${res.shortLabel} • ${sizeText} • ${res.width}×${res.height}px`;
+
+      if (currentExportLightKey === "jpeg") {
+        compatNoteEl.textContent = env.isIOS ? "iOS usa JPG leve" : "Safari usa JPG leve";
+        compatNoteEl.classList.remove("hidden");
+      } else {
+        compatNoteEl.textContent = "";
+        compatNoteEl.classList.add("hidden");
+      }
+
+      const canShare = canNativeShareExportResult(res);
+      const canCopy = canDesktopCopyImage(env);
+
+      shareBtn.classList.toggle("hidden", !canShare);
+      copyBtn.classList.toggle("hidden", !canCopy);
+
+      downloadLabel.textContent = `Baixar ${res.shortLabel}`;
+
+      if (env.isIOS) {
+        shareLabel.textContent = "Compartilhar / Salvar";
+        subtitleEl.textContent = canShare
+          ? "Toque em Compartilhar / Salvar para guardar nas Fotos ou enviar no Discord/WhatsApp."
+          : "Segure o dedo na imagem para salvar nas Fotos ou toque em Baixar.";
+        applyActionButtonTone(shareBtn, canShare);
+        applyActionButtonTone(downloadBtn, !canShare);
+        shareBtn.style.order = "1";
+        downloadBtn.style.order = "2";
+        copyBtn.style.order = "3";
+        closeBtn.style.order = "4";
+      } else if (env.isAndroid || env.isMobile) {
+        shareLabel.textContent = "Compartilhar";
+        subtitleEl.textContent = canShare
+          ? "Toque em Baixar para salvar na galeria ou em Compartilhar para enviar direto."
+          : "Toque em Baixar para salvar a imagem no aparelho.";
+        applyActionButtonTone(downloadBtn, true);
+        applyActionButtonTone(shareBtn, false);
+        downloadBtn.style.order = "1";
+        shareBtn.style.order = "2";
+        copyBtn.style.order = "3";
+        closeBtn.style.order = "4";
+      } else {
+        shareLabel.textContent = "Compartilhar";
+        subtitleEl.textContent = canCopy
+          ? "Escolha o formato ideal, clique em Baixar ou copie direto para colar no Discord."
+          : "Escolha entre formato leve ou PNG original e clique em Baixar.";
+        applyActionButtonTone(downloadBtn, true);
+        applyActionButtonTone(shareBtn, false);
+        downloadBtn.style.order = "1";
+        copyBtn.style.order = "2";
+        shareBtn.style.order = "3";
+        closeBtn.style.order = "4";
+      }
+    }
+
+    async function ensureExportFormatEncoded(formatKey, sessionId) {
+      if (currentExportCache[formatKey]) {
+        return currentExportCache[formatKey];
+      }
+      if (!currentExportCanvas) {
+        throw new Error("Canvas de exportação indisponível.");
+      }
+
+      let encoded = await canvasToEncodedResult(currentExportCanvas, formatKey);
+
+      // Segurança extra: se algum navegador/WebView pediu WebP e devolveu PNG silenciosamente,
+      // faz fallback automático para JPEG leve para não entregar PNG disfarçado de WebP.
+      if (formatKey === "webp" && encoded.formatKey === "png") {
+        URL.revokeObjectURL(encoded.objectUrl);
+        currentExportLightKey = "jpeg";
+        encoded = await canvasToEncodedResult(currentExportCanvas, "jpeg");
+      }
+
+      if (sessionId !== exportSessionCounter || !currentExportCanvas) {
+        URL.revokeObjectURL(encoded.objectUrl);
+        return null;
+      }
+
+      currentExportCache[encoded.formatKey] = encoded;
+      return encoded;
+    }
+
+    async function selectExportMode(mode, { persist = false } = {}) {
+      if (!currentExportCanvas) return false;
+      const targetMode = mode === "png" ? "png" : "light";
+      const sessionId = exportSessionCounter;
+
+      if (exportFormatSwitching) return false;
+      exportFormatSwitching = true;
+
+      const lightBtn = document.getElementById("btn-export-fmt-light");
+      const pngBtn = document.getElementById("btn-export-fmt-png");
+      const imgEl = document.getElementById("export-preview-img");
+      const metaEl = document.getElementById("export-preview-meta");
+
+      const targetKey = targetMode === "png" ? "png" : currentExportLightKey;
+      const needsEncode = !currentExportCache[targetKey];
+
+      if (needsEncode) {
+        lightBtn.disabled = true;
+        pngBtn.disabled = true;
+        if (imgEl.getAttribute("src")) imgEl.style.opacity = "0.55";
+        metaEl.textContent = `Convertendo para ${EXPORT_FORMAT_META[targetKey].shortLabel}...`;
+      }
+
+      try {
+        const encoded = await ensureExportFormatEncoded(targetKey, sessionId);
+        if (!encoded || sessionId !== exportSessionCounter) return false;
+
+        currentExportMode = targetMode;
+        currentExportResult = encoded;
+        if (persist) saveExportModePref(targetMode);
+        updateExportModalControls();
+        return true;
+      } catch (err) {
+        console.error("Erro ao converter formato da imagem:", err);
+        if (sessionId === exportSessionCounter) {
+          imgEl.style.opacity = "1";
+          showToast("Não foi possível converter para esse formato.");
+        }
+        return false;
+      } finally {
+        lightBtn.disabled = false;
+        pngBtn.disabled = false;
+        exportFormatSwitching = false;
+      }
+    }
+
+    async function openExportPreviewModal(canvas, env) {
+      clearExportSessionResources();
+      exportSessionCounter += 1;
+
+      currentExportCanvas = canvas;
+      currentExportEnv = env;
+      currentExportLightKey = env.supportsWebp ? "webp" : "jpeg";
+
+      const initialMode = loadExportModePref();
+      const ok = await selectExportMode(initialMode, { persist: false });
+      if (!ok) {
+        clearExportSessionResources();
+        throw new Error("Falha ao gerar prévia da imagem.");
+      }
+
+      const modal = document.getElementById("export-preview-modal");
       exportPreviewOpen = true;
       modal.classList.remove("hidden");
       modal.setAttribute("aria-hidden", "false");
@@ -3347,17 +3730,14 @@
       modal.classList.add("sheet-hidden");
       modal.setAttribute("aria-hidden", "true");
       exportPreviewOpen = false;
+      exportSessionCounter += 1;
       syncBodyScrollLock();
       setTimeout(() => {
         if (!exportPreviewOpen) {
           modal.classList.add("hidden");
           const img = document.getElementById("export-preview-img");
           if (img) img.removeAttribute("src");
-          if (currentExportObjectUrl) {
-            URL.revokeObjectURL(currentExportObjectUrl);
-            currentExportObjectUrl = null;
-          }
-          currentExportBlob = null;
+          clearExportSessionResources();
         }
       }, 220);
     }
@@ -3366,31 +3746,76 @@
     document.getElementById("btn-export-close-x").addEventListener("click", closeExportPreviewModal);
     document.getElementById("btn-export-close").addEventListener("click", closeExportPreviewModal);
 
+    document.getElementById("btn-export-fmt-light").addEventListener("click", () => {
+      if (currentExportMode === "light") return;
+      selectExportMode("light", { persist: true });
+    });
+
+    document.getElementById("btn-export-fmt-png").addEventListener("click", () => {
+      if (currentExportMode === "png") return;
+      selectExportMode("png", { persist: true });
+    });
+
     document.getElementById("btn-export-share").addEventListener("click", async () => {
-      if (!currentExportBlob) return;
+      const res = currentExportResult;
+      if (!res || !res.blob) return;
       try {
-        const file = new File([currentExportBlob], EXPORT_FILENAME, { type: "image/png" });
+        // Síncrono antes do navigator.share para preservar ativação do gesto no iOS Safari
+        const file = new File([res.blob], res.filename, { type: res.mime });
         await navigator.share({
           files: [file],
           title: "MIMZY! - HSR Team Planner (Odisseia de Isee)"
         });
       } catch (err) {
         if (err && err.name !== "AbortError") {
-          showToast("Não foi possível compartilhar. Use Baixar PNG ou segure na imagem.");
+          showToast(`Não foi possível compartilhar. Use Baixar ${res.shortLabel} ou segure na imagem.`);
         }
       }
     });
 
     document.getElementById("btn-export-download").addEventListener("click", () => {
-      if (!currentExportBlob) return;
-      triggerBlobDownload(currentExportBlob, EXPORT_FILENAME);
-      showToast("Download iniciado!");
+      const res = currentExportResult;
+      if (!res || !res.blob) return;
+      triggerBlobDownload(res.blob, res.filename);
+      showToast(`Baixando ${res.shortLabel} (${formatExportBytes(res.blob.size)})!`);
+    });
+
+    document.getElementById("btn-export-copy").addEventListener("click", async () => {
+      if (!currentExportCanvas) return;
+      const copyBtn = document.getElementById("btn-export-copy");
+      const sessionId = exportSessionCounter;
+      copyBtn.disabled = true;
+      try {
+        // Clipboard de imagem exige image/png na maioria dos navegadores desktop
+        if (currentExportCache.png) {
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": currentExportCache.png.blob })]);
+        } else {
+          const pngBlobPromise = ensureExportFormatEncoded("png", sessionId).then((res) => {
+            if (!res) throw new Error("Exportação cancelada");
+            applyFormatOptionVisuals();
+            return res.blob;
+          });
+          try {
+            await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlobPromise })]);
+          } catch {
+            const resolvedBlob = await pngBlobPromise;
+            await navigator.clipboard.write([new ClipboardItem({ "image/png": resolvedBlob })]);
+          }
+        }
+        showToast("Imagem copiada! Agora basta colar (Ctrl+V) no Discord.");
+      } catch (err) {
+        console.warn("Clipboard de imagem indisponível:", err);
+        showToast("Não foi possível copiar a imagem. Use o botão Baixar.");
+      } finally {
+        copyBtn.disabled = false;
+      }
     });
 
     document.getElementById("btn-export").addEventListener("click", async () => {
       const btnExport = document.getElementById("btn-export");
       const area = document.getElementById("export-area");
-      const { isIOS, isSafari, isMobile } = detectExportEnv();
+      const env = detectExportEnv();
+      const { isIOS, isAndroid, isSafari, isMobile, isLowMemDevice } = env;
       let wrapper = null;
 
       if (btnExport.disabled) return;
@@ -3398,7 +3823,7 @@
       btnExport.classList.add("opacity-70", "cursor-wait");
 
       try {
-        showToast("Gerando imagem PNG...");
+        showToast("Gerando imagem...");
         let finalCanvas = null;
 
         try {
@@ -3456,15 +3881,16 @@
                 try { await img.decode(); } catch {}
               }
             } else {
-              img.style.display = "none";
               if (img.nextElementSibling) img.nextElementSibling.style.display = "flex";
+              img.remove();
             }
           }));
 
           const exportW = 1160;
           const exportH = Math.max(400, clone.scrollHeight);
-          const maxPixels = isIOS ? 8_000_000 : isSafari ? 10_000_000 : 16_000_000;
-          const safeRatio = Math.max(1, Math.min(isIOS ? 1.5 : 2, Math.floor(Math.sqrt(maxPixels / (exportW * exportH)) * 10) / 10));
+          const maxPixels = (isIOS || isLowMemDevice) ? 8_000_000 : (isMobile || isSafari ? 10_000_000 : 16_000_000);
+          const maxRatio = (isIOS || isLowMemDevice) ? 1.5 : (isMobile ? 1.75 : 2);
+          const safeRatio = Math.max(1, Math.min(maxRatio, Math.floor(Math.sqrt(maxPixels / (exportW * exportH)) * 10) / 10));
 
           const exportOpts = {
             backgroundColor: "#0b0f1d",
@@ -3492,17 +3918,17 @@
         }
 
         if (!finalCanvas) {
-          finalCanvas = await renderExportCanvasFallback(isIOS ? 1.5 : 2);
+          finalCanvas = await renderExportCanvasFallback((isIOS || isLowMemDevice) ? 1.5 : 2);
         }
 
-        const blob = await canvasToPngBlob(finalCanvas);
+        await openExportPreviewModal(finalCanvas, env);
 
-        if (isIOS || isSafari || isMobile) {
-          openExportPreviewModal(blob, EXPORT_FILENAME);
-          showToast("Imagem pronta! Toque em Compartilhar ou Baixar.");
+        if (isIOS) {
+          showToast("Imagem pronta! Toque em Compartilhar / Salvar.");
+        } else if (isAndroid || isMobile) {
+          showToast("Imagem pronta! Toque em Baixar ou Compartilhar.");
         } else {
-          triggerBlobDownload(blob, EXPORT_FILENAME);
-          showToast("Imagem exportada!");
+          showToast("Prévia pronta! Escolha WebP ou PNG para baixar.");
         }
       } catch (err) {
         console.error(err);
