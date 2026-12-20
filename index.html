@@ -2,13 +2,13 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MIMZY! - HSR Team Planner (Odisseia de Isee)</title>
   <meta name="description" content="Planejador interativo de times para a Odisseia de Isee em Honkai: Star Rail — criado pelo canal MIMZY! com integração para Discord." />
   <meta name="theme-color" content="#f59e0b" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="MIMZY! - HSR Team Planner (Odisseia de Isee)" />
-  <meta property="og:description" content="Monte seus 12 estágios da Odisseia de Isee, respeite banimentos, limite de 2 usos e exporte em PNG ou compartilhe direto no Discord." />
+  <meta property="og:description" content="Monte seus 12 estágios da Odisseia de Isee, respeite banimentos, limite de 2 usos e exporte em WebP/PNG ou compartilhe direto no Discord." />
   <meta property="og:url" content="https://jguilhermesm.github.io/HSRImages/" />
   <meta property="og:image" content="https://jguilhermesm.github.io/HSRImages/preview.png" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -17,22 +17,74 @@
   <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
   <style>
     :root { color-scheme: dark; }
+    html {
+      scroll-behavior: smooth;
+      -webkit-tap-highlight-color: transparent;
+    }
     body {
       background: radial-gradient(circle at top, #181f38 0%, #0d111f 55%, #090c16 100%);
       font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overscroll-behavior-y: contain;
     }
+    body.sheet-open {
+      overflow: hidden;
+    }
+
+    /* Separação estrita entre Desktop (100% Drag & Drop) e Mobile/Tablet (100% Tap Pop-up) */
+    body.mode-desktop .touch-only { display: none !important; }
+    body.mode-touch .desktop-only { display: none !important; }
+    body.mode-touch { padding-bottom: 5.25rem; }
+    body.mode-desktop { padding-bottom: 0; }
+
+    body.mode-desktop .workspace-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 1rem;
+      align-items: start;
+    }
+    body.mode-desktop .stages-col {
+      grid-column: span 8 / span 8;
+      max-height: calc(100vh - 88px);
+      overflow-y: auto;
+    }
+    body.mode-desktop .bank-col {
+      grid-column: span 4 / span 4;
+      position: sticky;
+      top: 72px;
+      max-height: calc(100vh - 88px);
+      display: flex;
+    }
+
+    body.mode-touch .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1rem;
+    }
+    body.mode-touch .stages-col {
+      max-height: none;
+      overflow-y: visible;
+    }
+
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
     ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.55); }
 
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+
     .char-card {
       position: relative;
       user-select: none;
-      touch-action: manipulation;
+      -webkit-user-select: none;
+      touch-action: pan-y;
       transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
     }
     .char-card:hover { transform: translateY(-1px); }
+    body.mode-touch .char-card:active { transform: scale(0.97); }
     .char-card.is-banned {
       border-color: rgba(239, 68, 68, 0.7) !important;
       background: rgba(127, 29, 29, 0.25) !important;
@@ -46,136 +98,195 @@
       cursor: not-allowed !important;
     }
     .char-card.is-maxed img { filter: grayscale(45%); }
+    .char-card.is-tb-locked {
+      border-color: rgba(251, 146, 60, 0.45) !important;
+      background: rgba(67, 20, 7, 0.25) !important;
+      opacity: 0.48;
+      cursor: not-allowed !important;
+    }
+    .char-card.is-tb-locked img { filter: grayscale(55%); }
+    .char-card.is-in-stage {
+      border-color: rgba(52, 211, 153, 0.85) !important;
+      background: rgba(6, 78, 59, 0.32) !important;
+      box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.35);
+      opacity: 1 !important;
+      cursor: pointer !important;
+    }
+    .char-card.is-in-stage img { filter: none !important; }
+
+    .empty-slot-btn {
+      user-select: none;
+      -webkit-user-select: none;
+      transition: transform 0.14s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .empty-slot-btn:active { transform: scale(0.96); }
 
     .sortable-ghost { opacity: 0.35; transform: scale(0.96); }
     .sortable-chosen { box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.85), 0 12px 24px rgba(0, 0, 0, 0.45); }
+
     .filter-pill.active {
       background: rgba(251, 191, 36, 0.18);
       border-color: rgba(251, 191, 36, 0.75);
       color: #fde68a;
     }
+    .filter-pill-cyan.active {
+      background: rgba(34, 211, 238, 0.2);
+      border-color: rgba(34, 211, 238, 0.8);
+      color: #a5f3fc;
+    }
+    .filter-pill-emerald.active {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: rgba(52, 211, 153, 0.8);
+      color: #a7f3d0;
+    }
+    .tb-toggle-btn.active {
+      background: rgba(251, 191, 36, 0.2);
+      color: #fde68a;
+      box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.65);
+    }
+
     .stage-tier-elite { border-color: rgba(56, 189, 248, 0.28); }
     .stage-tier-boss { border-color: rgba(168, 85, 247, 0.35); }
     .stage-tier-strong { border-color: rgba(239, 68, 68, 0.45); }
+
+    .stage-group-anchor {
+      scroll-margin-top: 72px;
+    }
+
+    /* Bottom sheet / pop-up animations */
+    .sheet-backdrop {
+      transition: opacity 0.2s ease;
+    }
+    .sheet-panel {
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+    .sheet-hidden .sheet-backdrop {
+      opacity: 0;
+    }
+    .sheet-hidden .sheet-panel {
+      transform: translateY(100%);
+      opacity: 0;
+    }
+    @media (min-width: 768px) {
+      .sheet-hidden .sheet-panel {
+        transform: translateY(16px) scale(0.98);
+      }
+    }
+
+    .safe-pb {
+      padding-bottom: max(0.65rem, env(safe-area-inset-bottom));
+    }
   </style>
 </head>
-<body class="text-slate-100 min-h-screen flex flex-col">
+<body class="text-slate-100 min-h-screen flex flex-col mode-desktop">
 
   <!-- TOP HEADER -->
-  <header class="border-b border-slate-800/90 bg-slate-950/85 backdrop-blur-md sticky top-0 z-30">
-    <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center font-black text-slate-950 text-sm shadow-lg shadow-amber-500/20">
+  <header class="border-b border-slate-800/90 bg-slate-950/90 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto px-2.5 sm:px-4 py-2 sm:py-3 flex items-center justify-between gap-1.5 sm:gap-2">
+      <div class="flex items-center gap-1.5 sm:gap-3 min-w-0">
+        <div class="w-7 h-7 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center font-black text-slate-950 text-[11px] sm:text-sm shadow-lg shadow-amber-500/20 shrink-0">
           HSR
         </div>
-        <div>
-          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white leading-tight">
-            MIMZY! - HSR Team Planner
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-lg lg:text-xl font-extrabold tracking-tight text-white leading-tight truncate">
+            <span class="sm:hidden">MIMZY!</span>
+            <span class="hidden sm:inline">MIMZY! - HSR Team Planner</span>
           </h1>
-          <p class="text-xs text-slate-400">
+          <p class="hidden sm:block text-[11px] lg:text-xs text-slate-400 truncate">
             <span id="header-subtitle">Odisseia de Isee (12 estágios • máx. 2 usos por personagem)</span> — feito pelo canal <a href="https://www.youtube.com/@mimzy_official" target="_blank" rel="noopener noreferrer" class="text-amber-300 hover:text-amber-200 font-semibold underline decoration-amber-400/50 hover:decoration-amber-300 underline-offset-2 transition">MIMZY!</a>
           </p>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <span id="save-indicator" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
+      <div class="flex items-center gap-1 sm:gap-1.5 lg:gap-2 shrink-0">
+        <span id="save-indicator" class="hidden xl:inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
           Salvo automaticamente
         </span>
-        <button id="btn-export" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition shadow-sm">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/></svg>
-          Exportar PNG
+        <button id="btn-seasonal-rules" type="button" title="Ver banimentos, exceções, personagens de teste e buffados desta rotação"
+          class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 lg:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 active:scale-95 text-amber-200 border border-amber-500/40 transition shadow-sm min-h-[34px]">
+          <svg class="hidden sm:block w-3.5 h-3.5 text-amber-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M12 2a10 10 0 100 20 10 10 0 000-20z"/></svg>
+          <span class="hidden lg:inline">Regras Sazonais</span>
+          <span class="lg:hidden">Regras</span>
         </button>
-        <button id="btn-copy-discord" title="Copiar código compacto dos seus times para colar no bot do Discord" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition shadow-sm">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
-          Copiar p/ Discord
+        <button id="btn-export" type="button" title="Exportar imagem dos seus times (WebP leve ou PNG)" class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 lg:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 transition shadow-sm min-h-[34px]">
+          <svg class="hidden sm:block w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/></svg>
+          <span class="hidden lg:inline">Exportar Imagem</span>
+          <span class="lg:hidden">Exportar</span>
         </button>
-        <button id="btn-reset" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-red-900/60 text-slate-200 hover:text-red-200 border border-slate-700 hover:border-red-500/50 transition">
-          Resetar Tudo
+        <button id="btn-copy-discord" title="Copiar código compacto dos seus times para colar no bot do Discord" class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 lg:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white transition shadow-sm min-h-[34px]">
+          <svg class="hidden sm:block w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+          <span class="hidden lg:inline">Copiar p/ Discord</span>
+          <span class="lg:hidden">Discord</span>
+        </button>
+        <button id="btn-reset" title="Resetar todo o planejamento" class="inline-flex items-center gap-1 px-2 sm:px-2.5 lg:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-slate-800 hover:bg-red-900/60 active:scale-95 text-slate-200 hover:text-red-200 border border-slate-700 hover:border-red-500/50 transition min-h-[34px]">
+          <span class="hidden lg:inline">Resetar Tudo</span>
+          <span class="lg:hidden">Reset</span>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- SEASONAL BANNER -->
-  <section class="max-w-[1600px] w-full mx-auto px-4 pt-4">
-    <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 shadow-xl">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <div class="flex items-center gap-2">
-          <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30">
-            Regras Sazonais
-          </span>
-          <h2 id="seasonal-title" class="text-sm font-bold text-slate-100">Resumo desta rotação — Dificuldade 4</h2>
-        </div>
-        <div id="summary-counts" class="flex flex-wrap items-center gap-2 text-[11px] font-medium"></div>
+  <!-- MOBILE CHANNEL CREDIT SUB-STRIP (scrolls away cleanly on narrow phones) -->
+  <div class="sm:hidden max-w-[1600px] w-full mx-auto px-3 pt-2 flex items-center justify-between gap-2 text-[11px] text-slate-400">
+    <span class="truncate">
+      <span id="mobile-header-subtitle">Odisseia de Isee • máx. 2 usos</span> • canal
+      <a href="https://www.youtube.com/@mimzy_official" target="_blank" rel="noopener noreferrer" class="text-amber-300 font-semibold underline decoration-amber-400/50 underline-offset-2">MIMZY!</a>
+    </span>
+    <span class="inline-flex items-center gap-1 text-[10px] text-emerald-300/90 shrink-0">
+      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+      Auto-save
+    </span>
+  </div>
+
+  <!-- MOBILE/TABLET ACCOUNT SYNC STRIP (visível no mobile/tablet quando aberto via link do bot do Discord) -->
+  <div id="mobile-account-banner" class="hidden touch-only max-w-[1600px] w-full mx-auto px-2.5 sm:px-4 pt-2">
+    <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border border-indigo-500/40 bg-indigo-950/40">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-2 h-2 rounded-full bg-indigo-400 shrink-0"></span>
+        <span id="mobile-account-label" class="text-[11px] font-bold text-indigo-200 truncate">Conta sincronizada</span>
       </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="rounded-xl border border-red-500/30 bg-red-950/20 p-3">
-          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-red-300 mb-1.5">
-            <span class="w-2 h-2 rounded-full bg-red-400"></span>
-            Banidos
-          </div>
-          <p id="seasonal-banned-text" class="text-xs text-slate-200 leading-relaxed">
-            Caminho <strong class="text-red-200">Caça</strong> e elemento <strong class="inline-flex items-center gap-1 text-red-200"><span style="background:#facc15;" class="w-1.5 h-1.5 rounded-full"></span>Imaginário</strong>.
-          </p>
-        </div>
-
-        <div class="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3">
-          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300 mb-2">
-            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-            Exceções Liberadas
-          </div>
-          <div id="seasonal-exceptions" class="flex flex-wrap gap-1.5"></div>
-        </div>
-
-        <div class="rounded-xl border border-cyan-500/30 bg-cyan-950/20 p-3">
-          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-cyan-300 mb-2">
-            <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
-            Personagens de Teste
-          </div>
-          <div id="seasonal-trial" class="flex flex-wrap gap-1.5"></div>
-        </div>
-
-        <div class="rounded-xl border border-amber-500/30 bg-amber-950/20 p-3">
-          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300 mb-2">
-            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-            Personagens Buffados
-          </div>
-          <div id="seasonal-buffed" class="flex flex-wrap gap-1.5"></div>
-        </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <label class="inline-flex items-center gap-1.5 text-[10.5px] font-semibold text-slate-200 cursor-pointer">
+          <input id="chk-only-owned-mobile-top" type="checkbox" class="w-3.5 h-3.5 rounded accent-indigo-400 cursor-pointer" checked />
+          <span>Só minha conta</span>
+        </label>
+        <button id="btn-clear-account-mobile-top" type="button" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800/90 text-slate-300 border border-slate-700">Limpar</button>
       </div>
     </div>
-  </section>
+  </div>
 
   <!-- MAIN WORKSPACE -->
-  <main class="max-w-[1600px] w-full mx-auto px-4 py-4 flex-1">
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+  <main class="max-w-[1600px] w-full mx-auto px-2.5 sm:px-4 py-3 sm:py-3.5 flex-1">
+    <div class="workspace-grid">
 
       <!-- LEFT: 12 STAGES -->
-      <section id="export-area" class="lg:col-span-8 xl:col-span-8 flex flex-col gap-4 rounded-2xl border border-slate-800/80 bg-slate-950/40 p-3 sm:p-4 lg:max-h-[calc(100vh-96px)] lg:overflow-y-auto">
+      <section id="export-area" class="stages-col flex flex-col gap-3.5 sm:gap-4 rounded-2xl border border-slate-800/80 bg-slate-950/40 p-2.5 sm:p-4">
         <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800/80">
           <div>
-            <h2 class="text-base font-extrabold text-white tracking-tight">12 Estágios — Odisseia de Isee</h2>
-            <p class="text-[11px] text-slate-400">
-              Cada personagem pode ser usado em <strong class="text-amber-300">até 2 estágios</strong> (<strong class="text-slate-200">0/2 → 1/2 → 2/2</strong>). Monte até 4 personagens por nódulo.
+            <h2 class="text-sm sm:text-base font-extrabold text-white tracking-tight">12 Estágios — Odisseia de Isee</h2>
+            <p class="text-[11px] text-slate-400 mt-0.5">
+              <span class="touch-only">Toque em <strong class="text-amber-300">+</strong> para selecionar os personagens ou toque em um personagem para editar.</span>
+              <span class="desktop-only">Arraste os personagens do banco para os estágios. Cada personagem pode ser usado em <strong class="text-amber-300">até 2 estágios</strong> (<strong class="text-slate-200">0/2 → 1/2 → 2/2</strong>).</span>
             </p>
           </div>
-          <div class="flex items-center gap-1.5 text-[10px] font-bold">
+          <div class="hidden sm:flex items-center gap-1.5 text-[10px] font-bold">
             <span class="px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">Elites</span>
             <span class="px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-300 border border-purple-500/30">Chefes</span>
             <span class="px-2 py-0.5 rounded-full bg-red-500/15 text-red-300 border border-red-500/30">Chefes Fortes</span>
           </div>
         </div>
 
-        <div id="stages-container" class="flex flex-col gap-5">
+        <!-- Quick Block Jump Pills (Mobile & Tablet only) -->
+        <div id="mobile-block-nav" class="export-hide touch-only flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 -mx-0.5 px-0.5"></div>
+
+        <div id="stages-container" class="flex flex-col gap-4 sm:gap-5">
           <!-- Stage groups injected by JS -->
         </div>
       </section>
 
-      <!-- RIGHT: CHARACTER BANK -->
-      <aside class="lg:col-span-4 xl:col-span-4 lg:sticky lg:top-[76px] lg:max-h-[calc(100vh-92px)] flex flex-col rounded-2xl border border-slate-800 bg-slate-900/90 backdrop-blur-md shadow-2xl overflow-hidden">
+      <!-- RIGHT: DESKTOP CHARACTER BANK (100% Drag & Drop — Desktop only) -->
+      <aside class="bank-col desktop-only flex-col rounded-2xl border border-slate-800 bg-slate-900/90 backdrop-blur-md shadow-2xl overflow-hidden">
         <div class="p-3.5 border-b border-slate-800 bg-slate-950/60 shrink-0 flex flex-col gap-2.5">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
@@ -186,6 +297,24 @@
               <input id="chk-hide-maxed" type="checkbox" class="rounded accent-amber-400 cursor-pointer" />
               Ocultar 2/2
             </label>
+          </div>
+
+          <!-- Contadores de Personagens Únicos & Vagas Preenchidas (no Banco) -->
+          <div id="summary-counts" class="grid grid-cols-2 gap-1.5 text-[11px] font-medium"></div>
+
+          <!-- Seletor do Desbravador: Caelus ou Stelle -->
+          <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border border-slate-700/80 bg-slate-950/70">
+            <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">Desbravador</span>
+            <div class="inline-flex items-center p-0.5 rounded-lg bg-slate-900 border border-slate-700/80">
+              <button type="button" data-tb-variant="caelus"
+                class="tb-toggle-btn px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-300 hover:text-white transition">
+                Caelus
+              </button>
+              <button type="button" data-tb-variant="stelle"
+                class="tb-toggle-btn px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-300 hover:text-white transition">
+                Stelle
+              </button>
+            </div>
           </div>
 
           <!-- Conta Sincronizada do Discord (visível apenas quando aberto via link do bot) -->
@@ -236,17 +365,265 @@
         </div>
 
         <!-- Scrollable character list -->
-        <div id="bank-list" class="p-3 overflow-y-auto flex-1 grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 gap-2 content-start min-h-[260px]"></div>
+        <div id="bank-list" class="p-3 overflow-y-auto flex-1 grid grid-cols-3 gap-2 content-start min-h-[260px]"></div>
       </aside>
 
     </div>
   </main>
 
-  <!-- TOAST -->
-  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-white shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
+  <!-- MOBILE & TABLET FLOATING BOTTOM DOCK -->
+  <nav id="mobile-dock" class="touch-only fixed bottom-0 inset-x-0 z-30 border-t border-slate-800/95 bg-slate-950/95 backdrop-blur-lg px-3 sm:px-5 pt-2 safe-pb shadow-[0_-8px_24px_rgba(0,0,0,0.5)]">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
+      <div id="mobile-dock-stats" class="flex items-center gap-2 text-[11px] sm:text-xs font-semibold min-w-0"></div>
+      <button id="btn-open-bank-sheet" type="button"
+        class="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl text-xs font-extrabold bg-gradient-to-r from-amber-400 to-amber-500 active:scale-95 text-slate-950 shadow-lg shadow-amber-500/20 shrink-0 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        Personagens
+      </button>
+    </div>
+  </nav>
+
+  <!-- MOBILE & TABLET CHARACTER PICKER POP-UP / BOTTOM SHEET (Never shown on Desktop) -->
+  <div id="picker-sheet" class="touch-only fixed inset-0 z-50 hidden sheet-hidden flex items-end md:items-center justify-center md:p-6" aria-hidden="true">
+    <div id="picker-backdrop" class="sheet-backdrop fixed inset-0 bg-black/75 backdrop-blur-sm"></div>
+
+    <div class="sheet-panel relative z-10 w-full md:max-w-3xl h-[88dvh] md:h-[84vh] flex flex-col rounded-t-3xl md:rounded-2xl border-t md:border border-slate-700/90 bg-slate-900 shadow-2xl overflow-hidden">
+      <!-- Drag handle indicator (phones) -->
+      <div class="md:hidden flex justify-center pt-2 pb-1 bg-slate-950/90 shrink-0">
+        <div class="w-10 h-1 rounded-full bg-slate-700"></div>
+      </div>
+
+      <!-- Pinned Sheet Header (Dynamic: Stage Context or Bank Mode) -->
+      <div id="picker-header" class="px-3.5 sm:px-4 pt-1.5 sm:pt-3 pb-2.5 border-b border-slate-800 bg-slate-950/90 shrink-0"></div>
+
+      <!-- Smart Filter Toolbar -->
+      <div class="px-3.5 sm:px-4 py-2 border-b border-slate-800/90 bg-slate-950/60 shrink-0 flex flex-col gap-1.5">
+        <!-- Conta Sincronizada dentro do Picker (quando aberto via bot do Discord) -->
+        <div id="picker-account-sync" class="hidden items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border border-indigo-500/40 bg-indigo-950/40">
+          <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-indigo-100 cursor-pointer min-w-0">
+            <input id="chk-only-owned-picker" type="checkbox" class="w-3.5 h-3.5 rounded accent-indigo-400 cursor-pointer shrink-0" checked />
+            <span id="picker-account-label" class="truncate">Só minha conta (+ Teste)</span>
+          </label>
+          <button id="btn-clear-account-picker" type="button" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700 shrink-0">Limpar</button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <svg class="w-4 h-4 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z"/></svg>
+            <input id="picker-search-input" type="text" placeholder="Buscar personagem..."
+              class="w-full pl-8 pr-8 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-base sm:text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 transition" />
+            <button id="picker-search-clear" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center text-xs font-bold">×</button>
+          </div>
+          <!-- Seletor rápido Caelus / Stelle no pop-up -->
+          <div class="inline-flex items-center p-0.5 rounded-xl bg-slate-900 border border-slate-700 shrink-0">
+            <button type="button" data-tb-variant="caelus"
+              class="tb-toggle-btn px-2 py-1 rounded-lg text-[10.5px] font-bold text-slate-300 transition">
+              Caelus
+            </button>
+            <button type="button" data-tb-variant="stelle"
+              class="tb-toggle-btn px-2 py-1 rounded-lg text-[10.5px] font-bold text-slate-300 transition">
+              Stelle
+            </button>
+          </div>
+          <span id="picker-count" class="text-[11px] font-bold px-2 py-1 rounded-lg bg-slate-800 text-amber-300 border border-slate-700 shrink-0">0</span>
+        </div>
+
+        <!-- Quick Toggle Pills (Weaknesses, Borrowed, Hide 2/2, Clear) -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <button id="btn-picker-weakness-filter" type="button"
+            class="hidden filter-pill-emerald inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-200 whitespace-nowrap shrink-0 transition">
+            <span>⚡ Fraquezas do chefe</span>
+          </button>
+          <button id="btn-picker-borrowed" type="button"
+            class="filter-pill-cyan inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-200 whitespace-nowrap shrink-0 transition">
+            <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+            <span>Emprestado</span>
+          </button>
+          <button id="btn-picker-hide-maxed" type="button"
+            class="filter-pill inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 whitespace-nowrap shrink-0 transition">
+            Ocultar 2/2
+          </button>
+          <button id="btn-picker-clear-filters" type="button"
+            class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-800 text-slate-300 whitespace-nowrap shrink-0 transition">
+            Limpar filtros
+          </button>
+        </div>
+
+        <!-- Single-row Horizontal Element, Path & Status Strips -->
+        <div id="picker-filter-elements" class="flex items-center gap-1 overflow-x-auto no-scrollbar"></div>
+        <div id="picker-filter-paths" class="flex items-center gap-1 overflow-x-auto no-scrollbar"></div>
+        <div id="picker-filter-status" class="flex items-center gap-1 overflow-x-auto no-scrollbar"></div>
+      </div>
+
+      <!-- Scrollable Character Grid (3 cols phone, 4 cols sm, 5 cols tablet) -->
+      <div id="picker-grid" class="p-3 overflow-y-auto flex-1 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2 content-start"></div>
+
+      <!-- Sticky Footer -->
+      <div id="picker-footer" class="px-3.5 sm:px-4 pt-2.5 safe-pb border-t border-slate-800 bg-slate-950/95 shrink-0 flex items-center justify-between gap-2"></div>
+    </div>
+  </div>
+
+  <!-- SLOT QUICK-ACTION SHEET (Mobile & Tablet only) -->
+  <div id="slot-action-sheet" class="touch-only fixed inset-0 z-50 hidden sheet-hidden flex items-end md:items-center justify-center md:p-4" aria-hidden="true">
+    <div id="slot-action-backdrop" class="sheet-backdrop fixed inset-0 bg-black/70 backdrop-blur-sm"></div>
+    <div id="slot-action-panel" class="sheet-panel relative z-10 w-full md:max-w-sm rounded-t-3xl md:rounded-2xl border-t md:border border-slate-700 bg-slate-900 p-4 safe-pb shadow-2xl"></div>
+  </div>
+
+  <!-- STAGE ASSIGNMENT SHEET (Mobile & Tablet "Banco Geral" → Pick Stages for Character) -->
+  <div id="assign-stage-sheet" class="touch-only fixed inset-0 z-[55] hidden sheet-hidden flex items-end md:items-center justify-center md:p-4" aria-hidden="true">
+    <div id="assign-stage-backdrop" class="sheet-backdrop fixed inset-0 bg-black/75 backdrop-blur-sm"></div>
+    <div class="sheet-panel relative z-10 w-full md:max-w-md max-h-[82dvh] flex flex-col rounded-t-3xl md:rounded-2xl border-t md:border border-slate-700 bg-slate-900 shadow-2xl overflow-hidden">
+      <div id="assign-stage-header" class="p-3.5 border-b border-slate-800 bg-slate-950/90 shrink-0"></div>
+      <div id="assign-stage-list" class="p-3 overflow-y-auto flex-1 flex flex-col gap-2"></div>
+      <div class="px-3.5 pt-2 safe-pb border-t border-slate-800 bg-slate-950/90 flex justify-end shrink-0">
+        <button id="btn-close-assign-stage" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEASONAL RULES POP-UP MODAL (Desktop, Tablet & Mobile) -->
+  <div id="seasonal-modal" class="fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4" aria-hidden="true">
+    <div class="w-full max-w-3xl max-h-[88vh] flex flex-col rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl overflow-hidden">
+      <div class="px-4 py-3.5 border-b border-slate-800 bg-slate-950/90 flex items-center justify-between gap-3 shrink-0">
+        <div class="flex flex-wrap items-center gap-2 min-w-0">
+          <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0">
+            Regras Sazonais
+          </span>
+          <h2 id="seasonal-title" class="text-sm sm:text-base font-extrabold text-white truncate">Resumo desta rotação — Dificuldade 4</h2>
+        </div>
+        <button id="btn-close-seasonal-modal" type="button" title="Fechar"
+          class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center text-sm font-bold shrink-0 transition">✕</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto flex-1">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="rounded-xl border border-red-500/30 bg-red-950/20 p-3.5">
+            <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-red-300 mb-1.5">
+              <span class="w-2 h-2 rounded-full bg-red-400"></span>
+              Banidos
+            </div>
+            <p id="seasonal-banned-text" class="text-xs text-slate-200 leading-relaxed">
+              Caminho <strong class="text-red-200">Caça</strong> e elemento <strong class="inline-flex items-center gap-1 text-red-200"><span style="background:#facc15;" class="w-1.5 h-1.5 rounded-full"></span>Imaginário</strong>.
+            </p>
+          </div>
+
+          <div class="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3.5">
+            <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300 mb-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              Exceções Liberadas
+            </div>
+            <div id="seasonal-exceptions" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div class="rounded-xl border border-cyan-500/30 bg-cyan-950/20 p-3.5">
+            <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-cyan-300 mb-2">
+              <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+              Personagens de Teste
+            </div>
+            <div id="seasonal-trial" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div class="rounded-xl border border-amber-500/30 bg-amber-950/20 p-3.5">
+            <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300 mb-2">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              Personagens Buffados
+            </div>
+            <div id="seasonal-buffed" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <div class="mt-3 p-3 rounded-xl border border-slate-800 bg-slate-950/60 text-[11px] text-slate-300 leading-relaxed">
+          <strong class="text-amber-300">Regra do Desbravador (Caelus / Stelle):</strong> apenas <strong>1 caminho</strong> pode ser usado nesta corrida — ao escolher um caminho, os demais ficam bloqueados até que ele seja removido dos estágios.
+        </div>
+      </div>
+
+      <div class="px-4 py-3 border-t border-slate-800 bg-slate-950/90 flex justify-end shrink-0">
+        <button id="btn-seasonal-modal-ok" type="button"
+          class="px-4 py-1.5 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+          Entendi
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXPORT IMAGE PREVIEW MODAL (WebP/JPG leve ou PNG original — Desktop, Android e iOS/Safari) -->
+  <div id="export-preview-modal" class="fixed inset-0 z-[65] hidden sheet-hidden flex items-end md:items-center justify-center md:p-4" aria-hidden="true">
+    <div id="export-preview-backdrop" class="sheet-backdrop fixed inset-0 bg-black/80 backdrop-blur-sm"></div>
+    <div class="sheet-panel relative z-10 w-full md:max-w-2xl max-h-[92dvh] flex flex-col rounded-t-3xl md:rounded-2xl border-t md:border border-slate-700 bg-slate-900 shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-800 bg-slate-950/90 flex items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0">
+          <h3 id="export-preview-title" class="text-sm font-extrabold text-white">Imagem pronta!</h3>
+          <p id="export-preview-subtitle" class="text-[11px] text-slate-400 leading-snug">Escolha o formato e toque em Baixar ou Compartilhar.</p>
+        </div>
+        <button id="btn-export-close-x" type="button" aria-label="Fechar prévia" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 flex items-center justify-center font-bold shrink-0 transition">✕</button>
+      </div>
+
+      <!-- FORMAT SELECTOR BAR -->
+      <div class="px-3.5 py-2.5 border-b border-slate-800/90 bg-slate-950/75 flex flex-col gap-1.5 shrink-0">
+        <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Formato da imagem">
+          <button id="btn-export-fmt-light" type="button" role="radio" aria-checked="true"
+            class="min-h-[44px] px-3 py-1.5 rounded-xl border text-left transition active:scale-[0.98] flex items-center justify-between gap-2 bg-amber-500/15 border-amber-400/70 text-amber-100">
+            <span class="flex flex-col min-w-0">
+              <span class="flex items-center gap-1.5">
+                <span id="export-fmt-light-label" class="text-xs font-extrabold tracking-tight">WebP</span>
+                <span id="export-fmt-light-badge" class="text-[9.5px] font-extrabold uppercase px-1.5 py-0.5 rounded-md bg-amber-400 text-slate-950">Leve</span>
+              </span>
+              <span id="export-fmt-light-size" class="text-[10.5px] text-amber-200/80 truncate">Padrão recomendado</span>
+            </span>
+            <span id="export-fmt-light-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
+          </button>
+
+          <button id="btn-export-fmt-png" type="button" role="radio" aria-checked="false"
+            class="min-h-[44px] px-3 py-1.5 rounded-xl border text-left transition active:scale-[0.98] flex items-center justify-between gap-2 bg-slate-900/90 border-slate-700/90 text-slate-300 hover:border-slate-500">
+            <span class="flex flex-col min-w-0">
+              <span class="flex items-center gap-1.5">
+                <span class="text-xs font-extrabold tracking-tight">PNG</span>
+                <span class="text-[9.5px] font-bold uppercase px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700">Original</span>
+              </span>
+              <span id="export-fmt-png-size" class="text-[10.5px] text-slate-400 truncate">Sem perdas</span>
+            </span>
+            <span id="export-fmt-png-dot" class="w-2.5 h-2.5 rounded-full bg-slate-700 shrink-0"></span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 text-[10.5px] text-slate-400 px-0.5">
+          <span id="export-preview-meta" class="truncate font-medium text-slate-300">Preparando...</span>
+          <span id="export-preview-compat-note" class="hidden text-slate-400 truncate text-right"></span>
+        </div>
+      </div>
+
+      <div class="p-3 overflow-y-auto flex-1 bg-slate-950/70 flex items-start justify-center">
+        <img id="export-preview-img" alt="Planejamento Odisseia de Isee"
+          style="-webkit-touch-callout: default;"
+          class="w-full h-auto rounded-xl border border-slate-800 shadow-lg select-auto transition-opacity duration-150" />
+      </div>
+
+      <div id="export-preview-actions" class="px-4 pt-3 safe-pb border-t border-slate-800 bg-slate-950/95 flex flex-wrap items-center justify-end gap-2 shrink-0">
+        <button id="btn-export-share" type="button"
+          class="hidden flex-1 sm:flex-none min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 12v7a2 2 0 002 2h12a2 2 0 002-2v-7M16 6l-4-4m0 0L8 6m4-4v13"/></svg>
+          <span id="btn-export-share-label">Compartilhar / Salvar</span>
+        </button>
+        <button id="btn-export-download" type="button"
+          class="flex-1 sm:flex-none min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-100 border border-slate-700 transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/></svg>
+          <span id="btn-export-download-label">Baixar WebP</span>
+        </button>
+        <button id="btn-export-copy" type="button"
+          class="hidden min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-100 border border-slate-700 transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+          <span>Copiar</span>
+        </button>
+        <button id="btn-export-close" type="button"
+          class="min-h-[44px] px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-slate-800/80 hover:bg-slate-700 active:scale-95 text-slate-300 border border-slate-700/80 transition">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- DISCORD CODE FALLBACK MODAL -->
-  <div id="discord-code-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
+  <div id="discord-code-modal" class="fixed inset-0 z-[65] bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="w-full max-w-md rounded-2xl border border-indigo-500/40 bg-slate-900 p-5 shadow-2xl">
       <div class="flex items-center justify-between gap-2 mb-2">
         <h3 class="text-base font-bold text-white">Código para o Discord</h3>
@@ -257,28 +634,31 @@
       </p>
       <textarea id="discord-code-textarea" readonly rows="4" class="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-[11px] font-mono text-indigo-200 focus:outline-none focus:border-indigo-400 mb-3"></textarea>
       <div class="flex justify-end gap-2">
-        <button id="btn-select-copy-discord" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">Copiar Código</button>
+        <button id="btn-select-copy-discord" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">Copiar Código</button>
       </div>
     </div>
   </div>
 
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-20 xl:bottom-4 left-1/2 -translate-x-1/2 z-[70] max-w-[90vw] text-center px-4 py-2 rounded-xl bg-slate-900/95 border border-amber-500/40 text-xs font-semibold text-white shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
   <!-- RESET CONFIRM MODAL -->
-  <div id="reset-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
+  <div id="reset-modal" class="fixed inset-0 z-[65] bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl">
       <h3 class="text-base font-bold text-white mb-1.5">Resetar todo o planejamento?</h3>
       <p class="text-xs text-slate-300 leading-relaxed mb-4">
         Todos os personagens alocados nos 12 estágios serão removidos e os contadores voltarão para 0/2.
       </p>
       <div class="flex justify-end gap-2">
-        <button id="btn-cancel-reset" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Cancelar</button>
-        <button id="btn-confirm-reset" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-600 hover:bg-red-500 text-white transition">Sim, resetar</button>
+        <button id="btn-cancel-reset" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Cancelar</button>
+        <button id="btn-confirm-reset" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-red-600 hover:bg-red-500 text-white transition">Sim, resetar</button>
       </div>
     </div>
   </div>
 
   <script>
     // =========================================================================
-    // 1. METADATA
+    // 1. METADATA & DEFAULT ROTATION (fallback local para rotacao_atual.json)
     // =========================================================================
     const IMG_DIR = "images/";
     const ELEMENTS = ["Todos", "Físico", "Fogo", "Gelo", "Raio", "Vento", "Quântico", "Imaginário"];
@@ -295,288 +675,97 @@
     };
 
     const DEFAULT_ROTATION = {
-  "versao": "5.0",
-  "ciclo_id": "5.0-isee-1",
-  "titulo": "Resumo desta rotação — Dificuldade 4",
-  "subtitulo_header": "Odisseia de Isee (12 estágios • máx. 2 usos por personagem)",
-  "max_usos_por_personagem": 2,
-  "limite_elenco": 24,
-  "regras": {
-    "banidos_caminhos": [
-      "Caça"
-    ],
-    "banidos_elementos": [
-      "Imaginário"
-    ],
-    "excecoes": [
-      "silver-wolf-lv999",
-      "boothill",
-      "rappa",
-      "ashveil"
-    ],
-    "teste": [
-      "phainon",
-      "saber",
-      "lingsha",
-      "robin"
-    ],
-    "buffados": [
-      "himeko-nova",
-      "castorice",
-      "the-herta",
-      "lingsha",
-      "yunli",
-      "jingliu",
-      "jing-yuan",
-      "bronya",
-      "bailu",
-      "hanya"
-    ]
-  },
-  "bifurcacao": [
-    [
-      "s7",
-      "s8"
-    ]
-  ],
-  "blocos": [
-    {
-      "title": "Bloco 1 — Nódulos Iniciais (Elites)",
-      "subtitle": "Fases mais tranquilas para poupar seus times mais fortes",
-      "badgeClass": "bg-sky-500/15 text-sky-300 border-sky-500/30",
-      "stages": [
+      "versao": "5.0",
+      "ciclo_id": "5.0-isee-1",
+      "titulo": "Resumo desta rotação — Dificuldade 4",
+      "subtitulo_header": "Odisseia de Isee (12 estágios • máx. 2 usos por personagem)",
+      "max_usos_por_personagem": 2,
+      "limite_elenco": 24,
+      "regras": {
+        "banidos_caminhos": ["Caça"],
+        "banidos_elementos": ["Imaginário"],
+        "excecoes": ["silver-wolf-lv999", "boothill", "rappa", "ashveil"],
+        "teste": ["phainon", "saber", "lingsha", "robin"],
+        "buffados": [
+          "himeko-nova", "castorice", "the-herta", "lingsha", "yunli",
+          "jingliu", "jing-yuan", "bronya", "bailu", "hanya"
+        ]
+      },
+      "bifurcacao": [["s7", "s8"]],
+      "blocos": [
         {
-          "id": "s1",
-          "num": 1,
-          "name": "Elite 1",
-          "tier": "elite",
-          "tags": [
-            "Sem mecânicas no momento"
-          ],
-          "weaknesses": [],
-          "img": null,
-          "maxSlots": 4
+          "title": "Bloco 1 — Nódulos Iniciais (Elites)",
+          "subtitle": "Fases mais tranquilas para poupar seus times mais fortes",
+          "badgeClass": "bg-sky-500/15 text-sky-300 border-sky-500/30",
+          "stages": [
+            { "id": "s1", "num": 1, "name": "Elite 1", "tier": "elite", "tags": ["Sem mecânicas no momento"], "weaknesses": [], "img": null, "maxSlots": 4 },
+            { "id": "s2", "num": 2, "name": "Elite 2", "tier": "elite", "tags": ["Sem mecânicas no momento"], "weaknesses": [], "img": null, "maxSlots": 4 }
+          ]
         },
         {
-          "id": "s2",
-          "num": 2,
-          "name": "Elite 2",
-          "tier": "elite",
-          "tags": [
-            "Sem mecânicas no momento"
-          ],
-          "weaknesses": [],
-          "img": null,
-          "maxSlots": 4
+          "title": "Bloco 2 — Argenti + Elite",
+          "subtitle": "Primeiro chefe da corrida seguido por um estágio de elite",
+          "badgeClass": "bg-purple-500/15 text-purple-300 border-purple-500/30",
+          "stages": [
+            { "id": "s3", "num": 3, "name": "Argenti", "tier": "boss", "tags": ["Invocações - Dano e Escudo"], "weaknesses": ["Físico", "Fogo", "Gelo"], "img": "argenti-boss.png", "maxSlots": 4 },
+            { "id": "s4", "num": 4, "name": "Elite 3", "tier": "elite", "tags": ["Sem mecânicas no momento"], "weaknesses": [], "img": null, "maxSlots": 4 }
+          ]
+        },
+        {
+          "title": "Bloco 3 — Letargia + Elite",
+          "subtitle": "DoT ou ataques em área ajudam bastante aqui",
+          "badgeClass": "bg-purple-500/15 text-purple-300 border-purple-500/30",
+          "stages": [
+            { "id": "s5", "num": 5, "name": "Letargia", "tier": "boss", "tags": ["DoT", "Ataque em Área", "Ataque Extra"], "weaknesses": ["Fogo", "Imaginário", "Vento"], "img": "letargia.png", "maxSlots": 4 },
+            { "id": "s6", "num": 6, "name": "Elite 4", "tier": "elite", "tags": ["Sem mecânicas no momento"], "weaknesses": [], "img": null, "maxSlots": 4 }
+          ]
+        },
+        {
+          "title": "Bloco 4 — Bifurcação de Chefes (Miolo)",
+          "subtitle": "Escolha uma rota: Yabuli + Cocolia OU Sam + Cocolia",
+          "badgeClass": "bg-purple-500/15 text-purple-300 border-purple-500/30",
+          "stages": [
+            { "id": "s7", "num": 7, "name": "Yabuli", "tier": "boss", "tags": ["Dano Verdadeiro Especial", "Euforia"], "weaknesses": ["Gelo", "Imaginário", "Quântico"], "img": "yabuli.png", "maxSlots": 4 },
+            { "id": "s8", "num": 8, "name": "Sam", "tier": "boss", "tags": ["Ponto de Perícia"], "weaknesses": ["Raio", "Imaginário", "Quântico"], "img": "sam.png", "maxSlots": 4 },
+            { "id": "s9", "num": 9, "name": "Cocolia", "tier": "boss", "tags": ["Invoca a Bronya e Pilares"], "weaknesses": ["Fogo", "Raio", "Quântico"], "img": "cocolia.png", "maxSlots": 4 }
+          ]
+        },
+        {
+          "title": "Bloco 5 — Último Chefe Normal",
+          "subtitle": "Último chefe regular antes da reta final",
+          "badgeClass": "bg-purple-500/15 text-purple-300 border-purple-500/30",
+          "stages": [
+            { "id": "s10", "num": 10, "name": "Icor", "tier": "boss", "tags": ["Escudo", "Tenacidade"], "weaknesses": ["Gelo", "Físico", "Imaginário"], "img": "icor.png", "maxSlots": 4 }
+          ]
+        },
+        {
+          "title": "Bloco 6 — Reta Final (Chefes Fortes)",
+          "subtitle": "Ordem exata ainda não confirmada oficialmente — trate como estimativa",
+          "badgeClass": "bg-red-500/15 text-red-300 border-red-500/30",
+          "stages": [
+            { "id": "s11", "num": 11, "name": "Servo", "tier": "strong", "tags": ["Invocações - Galhos"], "weaknesses": ["Fogo", "Gelo", "Quântico"], "img": "servo.png", "maxSlots": 4 },
+            { "id": "s12", "num": 12, "name": "Pom - Pom", "tier": "strong", "tags": ["Gerar Piadas"], "weaknesses": ["Fogo", "Imaginário", "Raio"], "img": "pom-pom.png", "maxSlots": 4 },
+            { "id": "s13", "num": 13, "name": "Arauto", "tier": "strong", "tags": ["Invocar Besouros"], "weaknesses": ["Físico", "Fogo", "Vento"], "img": "arauto.png", "maxSlots": 4 }
+          ]
         }
       ]
-    },
-    {
-      "title": "Bloco 2 — Argenti + Elite",
-      "subtitle": "Primeiro chefe da corrida seguido por um estágio de elite",
-      "badgeClass": "bg-purple-500/15 text-purple-300 border-purple-500/30",
-      "stages": [
-        {
-          "id": "s3",
-          "num": 3,
-          "name": "Argenti",
-          "tier": "boss",
-          "tags": [
-            "Invocações - Dano e Escudo"
-          ],
-          "weaknesses": [
-            "Físico",
-            "Fogo",
-            "Gelo"
-          ],
-          "img": "argenti-boss.png",
-          "maxSlots": 4
-        },
-        {
-          "id": "s4",
-          "num": 4,
-          "name": "Elite 3",
-          "tier": "elite",
-          "tags": [
-            "Sem mecânicas no momento"
-          ],
-          "weaknesses": [],
-          "img": null,
-          "maxSlots": 4
-        }
-      ]
-    },
-    {
-      "title": "Bloco 3 — Letargia + Elite",
-      "subtitle": "DoT ou ataques em área ajudam bastante aqui",
-      "badgeClass": "bg-purple-500/15 text-purple-300 border-purple-500/30",
-      "stages": [
-        {
-          "id": "s5",
-          "num": 5,
-          "name": "Letargia",
-          "tier": "boss",
-          "tags": [
-            "DoT",
-            "Ataque em Área",
-            "Ataque Extra"
-          ],
-          "weaknesses": [
-            "Fogo",
-            "Imaginário",
-            "Vento"
-          ],
-          "img": "letargia.png",
-          "maxSlots": 4
-        },
-        {
-          "id": "s6",
-          "num": 6,
-          "name": "Elite 4",
-          "tier": "elite",
-          "tags": [
-            "Sem mecânicas no momento"
-          ],
-          "weaknesses": [],
-          "img": null,
-          "maxSlots": 4
-        }
-      ]
-    },
-    {
-      "title": "Bloco 4 — Bifurcação de Chefes (Miolo)",
-      "subtitle": "Escolha uma rota: Yabuli + Cocolia OU Sam + Cocolia",
-      "badgeClass": "bg-purple-500/15 text-purple-300 border-purple-500/30",
-      "stages": [
-        {
-          "id": "s7",
-          "num": 7,
-          "name": "Yabuli",
-          "tier": "boss",
-          "tags": [
-            "Dano Verdadeiro Especial",
-            "Euforia"
-          ],
-          "weaknesses": [
-            "Gelo",
-            "Imaginário",
-            "Quântico"
-          ],
-          "img": "yabuli.png",
-          "maxSlots": 4
-        },
-        {
-          "id": "s8",
-          "num": 8,
-          "name": "Sam",
-          "tier": "boss",
-          "tags": [
-            "Ponto de Perícia"
-          ],
-          "weaknesses": [
-            "Raio",
-            "Imaginário",
-            "Quântico"
-          ],
-          "img": "sam.png",
-          "maxSlots": 4
-        },
-        {
-          "id": "s9",
-          "num": 9,
-          "name": "Cocolia",
-          "tier": "boss",
-          "tags": [
-            "Invoca a Bronya e Pilares"
-          ],
-          "weaknesses": [
-            "Fogo",
-            "Raio",
-            "Quântico"
-          ],
-          "img": "cocolia.png",
-          "maxSlots": 4
-        }
-      ]
-    },
-    {
-      "title": "Bloco 5 — Reta Final (Chefes Fortes)",
-      "subtitle": "Ordem exata ainda não confirmada oficialmente — trate como estimativa",
-      "badgeClass": "bg-red-500/15 text-red-300 border-red-500/30",
-      "stages": [
-        {
-          "id": "s10",
-          "num": 10,
-          "name": "Icor",
-          "tier": "strong",
-          "tags": [
-            "Escudo",
-            "Tenacidade"
-          ],
-          "weaknesses": [
-            "Gelo",
-            "Físico",
-            "Imaginário"
-          ],
-          "img": "icor.png",
-          "maxSlots": 4
-        },
-        {
-          "id": "s11",
-          "num": 11,
-          "name": "Servo",
-          "tier": "strong",
-          "tags": [
-            "Invocações - Galhos"
-          ],
-          "weaknesses": [
-            "Fogo",
-            "Gelo",
-            "Quântico"
-          ],
-          "img": "servo.png",
-          "maxSlots": 4
-        },
-        {
-          "id": "s12",
-          "num": 12,
-          "name": "Pom - Pom",
-          "tier": "strong",
-          "tags": [
-            "Gerar Piadas"
-          ],
-          "weaknesses": [
-            "Fogo",
-            "Imaginário",
-            "Raio"
-          ],
-          "img": "pom-pom.png",
-          "maxSlots": 4
-        },
-        {
-          "id": "s13",
-          "num": 13,
-          "name": "Arauto",
-          "tier": "strong",
-          "tags": [
-            "Invocar Besouros"
-          ],
-          "weaknesses": [
-            "Físico",
-            "Fogo",
-            "Vento"
-          ],
-          "img": "arauto.png",
-          "maxSlots": 4
-        }
-      ]
-    }
-  ]
-};
+    };
 
     let CURRENT_ROTATION = DEFAULT_ROTATION;
     let MAX_USES_PER_CHAR = DEFAULT_ROTATION.max_usos_por_personagem || 2;
     let ROSTER_LIMIT = DEFAULT_ROTATION.limite_elenco || 24;
+
+    // =========================================================================
+    // 1B. DETECÇÃO DE DISPOSITIVO (Desktop >=1280px mouse vs Mobile/Tablet)
+    // =========================================================================
+    const TABLET_MAX_WIDTH = 1279; // Celulares (<768px) e Tablets (768px–1279px) = 100% Pop-up por toque
+    let currentTouchMode = false;
+
+    function isMobileOrTabletMode() {
+      const isNarrow = window.innerWidth <= TABLET_MAX_WIDTH;
+      const isTouchOnly = window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+      return isNarrow || isTouchOnly;
+    }
 
     // =========================================================================
     // 2. REGRAS SAZONAIS (alimentadas por rotacao_atual.json com fallback local)
@@ -611,8 +800,20 @@
     // 3. OS ESTÁGIOS DA ODISSEIA DE ISEE (carregados de rotacao_atual.json)
     // =========================================================================
     let STAGE_GROUPS = DEFAULT_ROTATION.blocos || [];
-    let ALL_STAGES = STAGE_GROUPS.flatMap(g => g.stages);
+    let ALL_STAGES = STAGE_GROUPS.flatMap(g => g.stages || []);
     let STAGE_MAP = Object.fromEntries(ALL_STAGES.map(s => [s.id, s]));
+
+    function getGroupShortLabel(group, idx) {
+      if (group.shortLabel) return group.shortLabel;
+      const title = String(group.title || "");
+      const afterDash = title.includes("—") ? title.split("—")[1].trim() : title;
+      if (/bifurca/i.test(afterDash)) return "Bifurcação";
+      if (/reta final/i.test(afterDash)) return "Reta Final";
+      if (/último chefe/i.test(afterDash) && group.stages && group.stages.length === 1) return group.stages[0].name;
+      if (/elites/i.test(afterDash) && !/\+/.test(afterDash)) return "Elites";
+      const clean = afterDash.split("+")[0].replace(/\(.*?\)/g, "").trim();
+      return clean || `Bloco ${idx + 1}`;
+    }
 
     function applyRotationData(rot) {
       if (!rot || typeof rot !== "object") return;
@@ -636,12 +837,14 @@
 
       const subEl = document.getElementById("header-subtitle");
       if (subEl && rot.subtitulo_header) subEl.textContent = rot.subtitulo_header;
+      const mobSubEl = document.getElementById("mobile-header-subtitle");
+      if (mobSubEl && rot.subtitulo_header) mobSubEl.textContent = rot.subtitulo_header;
       const titleEl = document.getElementById("seasonal-title");
       if (titleEl && rot.titulo) titleEl.textContent = rot.titulo;
     }
 
     // =========================================================================
-    // 4. PERSONAGENS
+    // 4. PERSONAGENS (NÃO reordenar ou remover itens antigos — índice usado em ?m= e ISEE2)
     // =========================================================================
     const CHARACTERS = [
       // Preservação
@@ -650,7 +853,7 @@
       { id: "fu-xuan",              name: "Fu Xuan",                     element: "Quântico",   path: "Preservação", rarity: 5, img: "Fu Xuan.png" },
       { id: "march-7th-preservacao",name: "March 7th (Preservação)",     element: "Gelo",       path: "Preservação", rarity: 4, img: "March 7th (Preservação).png" },
       { id: "gepard",               name: "Gepard",                      element: "Gelo",       path: "Preservação", rarity: 5, img: "Gepard.png" },
-      { id: "caelus-preservacao",   name: "Caelus (Preservação)",        element: "Fogo",       path: "Preservação", rarity: 5, img: "Caelus (Preservação).png" },
+      { id: "caelus-preservacao",   name: "Caelus (Preservação)",        stelleName: "Stelle (Preservação)",  element: "Fogo",       path: "Preservação", rarity: 5, img: "Caelus (Preservação).png",  stelleImg: "Stelle (Preservação).png" },
 
       // Erudição
       { id: "rin-tohsaka",          name: "Rin Tohsaka",                 element: "Quântico",   path: "Erudição",    rarity: 5, img: "Rin Tohsaka.png" },
@@ -695,7 +898,7 @@
       { id: "tribbie",              name: "Tribbie",                     element: "Quântico",   path: "Harmonia",    rarity: 5, img: "Tribbie.png" },
       { id: "sunday",               name: "Sunday",                      element: "Imaginário", path: "Harmonia",    rarity: 5, img: "Sunday.png" },
       { id: "robin",                name: "Robin",                       element: "Físico",     path: "Harmonia",    rarity: 5, img: "Robin.png" },
-      { id: "caelus-harmonia",      name: "Caelus (Harmonia)",           element: "Imaginário", path: "Harmonia",    rarity: 5, img: "Caelus (Harmonia).png" },
+      { id: "caelus-harmonia",      name: "Caelus (Harmonia)",           stelleName: "Stelle (Harmonia)",     element: "Imaginário", path: "Harmonia",    rarity: 5, img: "Caelus (Harmonia).png",     stelleImg: "Stelle (Harmonia).png" },
       { id: "sparkle",              name: "Sparkle",                     element: "Quântico",   path: "Harmonia",    rarity: 5, img: "Sparkle.png" },
       { id: "ruan-mei",             name: "Ruan Mei",                    element: "Gelo",       path: "Harmonia",    rarity: 5, img: "Ruan Mei.png" },
       { id: "hanya",                name: "Hanya",                       element: "Físico",     path: "Harmonia",    rarity: 4, img: "Hanya.png" },
@@ -737,7 +940,7 @@
       { id: "arlan",                name: "Arlan",                       element: "Raio",       path: "Destruição",  rarity: 4, img: "Arlan.png" },
       { id: "clara",                name: "Clara",                       element: "Físico",     path: "Destruição",  rarity: 5, img: "Clara.png" },
       { id: "hook",                 name: "Hook",                        element: "Fogo",       path: "Destruição",  rarity: 4, img: "Hook.png" },
-      { id: "caelus-destruicao",    name: "Caelus (Destruição)",         element: "Físico",     path: "Destruição",  rarity: 5, img: "Caelus (Destruição).png" },
+      { id: "caelus-destruicao",    name: "Caelus (Destruição)",         stelleName: "Stelle (Destruição)",   element: "Físico",     path: "Destruição",  rarity: 5, img: "Caelus (Destruição).png",   stelleImg: "Stelle (Destruição).png" },
 
       // Recordação
       { id: "robin-summeretto",     name: "Robin • Summeretto",          element: "Vento",      path: "Recordação",  rarity: 5, img: "Robin • Summeretto.png" },
@@ -746,7 +949,7 @@
       { id: "hyacine",              name: "Hyacine",                     element: "Vento",      path: "Recordação",  rarity: 5, img: "Hyacine.png" },
       { id: "castorice",            name: "Castorice",                   element: "Quântico",   path: "Recordação",  rarity: 5, img: "Castorice.png" },
       { id: "aglaea",               name: "Aglaea",                      element: "Raio",       path: "Recordação",  rarity: 5, img: "Aglaea.png" },
-      { id: "caelus-recordacao",    name: "Caelus (Recordação)",         element: "Gelo",       path: "Recordação",  rarity: 5, img: "Caelus (Recordação).png" },
+      { id: "caelus-recordacao",    name: "Caelus (Recordação)",         stelleName: "Stelle (Recordação)",   element: "Gelo",       path: "Recordação",  rarity: 5, img: "Caelus (Recordação).png",   stelleImg: "Stelle (Recordação).png" },
 
       // Euforia
       { id: "aeon-aha",             name: "Aeon ★ Aha",                  element: "Quântico",   path: "Euforia",     rarity: 5, img: "Aeon ★ Aha.png" },
@@ -754,12 +957,58 @@
       { id: "aventurine-waveflair", name: "Aventurine • Waveflair",      element: "Quântico",   path: "Euforia",     rarity: 5, img: "Aventurine • Waveflair.png" },
       { id: "evanescia",            name: "Evanescia",                   element: "Físico",     path: "Euforia",     rarity: 5, img: "Evanescia.png" },
       { id: "silver-wolf-lv999",    name: "Silver Wolf LV.999",          element: "Imaginário", path: "Euforia",     rarity: 5, img: "Silver Wolf LV.999.png" },
-      { id: "caelus-euforia",       name: "Caelus (Euforia)",            element: "Raio",       path: "Euforia",     rarity: 5, img: "Caelus (Euforia).png" },
+      { id: "caelus-euforia",       name: "Caelus (Euforia)",            stelleName: "Stelle (Euforia)",      element: "Raio",       path: "Euforia",     rarity: 5, img: "Caelus (Euforia).png",      stelleImg: "Stelle (Euforia).png" },
       { id: "sparxie",              name: "Sparxie",                     element: "Fogo",       path: "Euforia",     rarity: 5, img: "Sparxie.png" },
       { id: "yao-guang",            name: "Yao Guang",                   element: "Físico",     path: "Euforia",     rarity: 5, img: "Yao Guang.png" }
     ];
 
     const CHAR_MAP = Object.fromEntries(CHARACTERS.map(c => [c.id, c]));
+    const CHAR_INDEX_MAP = Object.fromEntries(CHARACTERS.map((c, idx) => [c.id, idx]));
+
+    // Desbravador (Caelus / Stelle): caminhos mutuamente exclusivos + alternância visual
+    const TRAILBLAZER_IDS = new Set([
+      "caelus-preservacao",
+      "caelus-harmonia",
+      "caelus-destruicao",
+      "caelus-recordacao",
+      "caelus-euforia"
+    ]);
+
+    function isTrailblazer(charOrId) {
+      const id = typeof charOrId === "string" ? charOrId : (charOrId && charOrId.id);
+      return TRAILBLAZER_IDS.has(id);
+    }
+
+    function getCharDisplayName(char) {
+      if (!char) return "";
+      if (isTrailblazer(char) && state && state.trailblazerVariant === "stelle" && char.stelleName) {
+        return char.stelleName;
+      }
+      return char.name;
+    }
+
+    function getCharDisplayImg(char) {
+      if (!char) return "";
+      if (isTrailblazer(char) && state && state.trailblazerVariant === "stelle" && char.stelleImg) {
+        return char.stelleImg;
+      }
+      return char.img;
+    }
+
+    function getActiveTrailblazerId() {
+      for (const list of Object.values(state.stages || {})) {
+        for (const entry of list) {
+          if (TRAILBLAZER_IDS.has(entry.id)) return entry.id;
+        }
+      }
+      return null;
+    }
+
+    function isTrailblazerLocked(char) {
+      if (!isTrailblazer(char)) return false;
+      const activeId = getActiveTrailblazerId();
+      return Boolean(activeId && activeId !== char.id);
+    }
 
     // =========================================================================
     // 5. STATE & PERSISTENCE
@@ -772,7 +1021,8 @@
       return {
         stages,
         borrowedMode: false,
-        hideMaxed: false
+        hideMaxed: false,
+        trailblazerVariant: "caelus"
       };
     }
 
@@ -781,7 +1031,16 @@
     let filterPath = "Todos";
     let filterStatus = "Todos";
     let searchTerm = "";
+    let pickerMatchWeaknesses = false;
     let sortableInstances = [];
+
+    // Active overlay states
+    let pickerMode = null; // null | "stage" | "bank"
+    let pickerStageId = null;
+    let activeSlotAction = null; // null | { stageId, index }
+    let activeAssignCharId = null; // null | charId
+    let exportPreviewOpen = false;
+    let seasonalModalOpen = false;
 
     function loadState() {
       try {
@@ -801,6 +1060,7 @@
         }
         base.borrowedMode = Boolean(parsed && parsed.borrowedMode);
         base.hideMaxed = Boolean(parsed && parsed.hideMaxed);
+        base.trailblazerVariant = parsed && parsed.trailblazerVariant === "stelle" ? "stelle" : "caelus";
         return base;
       } catch {
         return createEmptyState();
@@ -825,11 +1085,9 @@
     // =========================================================================
     // 5B. INTEGRAÇÃO BOT <-> SITE (URL ?m= / ?elenco= / ?u= / ?plano= e Código Discord)
     // =========================================================================
-    let syncedRosterSet = null;   // Set<string> de slugs quando aberto pelo bot
+    let syncedRosterSet = null;
     let syncedUserName = "";
     let onlyOwnedFilter = false;
-
-    const CHAR_INDEX_MAP = Object.fromEntries(CHARACTERS.map((c, idx) => [c.id, idx]));
 
     function encodeBytesToBase64Url(bytes) {
       let bin = "";
@@ -890,7 +1148,6 @@
 
       if (total === 0) return null;
 
-      // Formato binário ultra-compacto ISEE2 (~184 chars mesmo com 12 estágios cheios!)
       if (canUseBinary && stagesBin.length <= 255) {
         const cicloBytes = new TextEncoder().encode(cicloId).slice(0, 255);
         const out = [2, cicloBytes.length, ...cicloBytes, stagesBin.length];
@@ -988,7 +1245,6 @@
         onlyOwnedFilter = true;
       }
 
-      // Opcional: carregar um plano compartilhado via ?plano=ISEE1:...
       const planoParam = (params.get("plano") || "").trim();
       if (planoParam) {
         const decoded = decodePlanFromCode(planoParam);
@@ -1015,21 +1271,69 @@
     }
 
     function updateAccountSyncUI() {
+      const hasSync = Boolean(syncedRosterSet && syncedRosterSet.size > 0);
+      const prefix = syncedUserName ? `Conta: ${syncedUserName}` : "Conta sincronizada";
+      const fullLabel = `${prefix} (${hasSync ? syncedRosterSet.size : 0} pers.)`;
+
       const banner = document.getElementById("account-sync-banner");
       const label = document.getElementById("account-sync-label");
       const chk = document.getElementById("chk-only-owned");
-      if (!banner || !label || !chk) return;
-
-      if (syncedRosterSet && syncedRosterSet.size > 0) {
-        banner.classList.remove("hidden");
-        banner.classList.add("flex");
-        const prefix = syncedUserName ? `Conta: ${syncedUserName}` : "Conta sincronizada";
-        label.textContent = `${prefix} (${syncedRosterSet.size} pers.)`;
-        chk.checked = onlyOwnedFilter;
-      } else {
-        banner.classList.add("hidden");
-        banner.classList.remove("flex");
+      if (banner && label && chk) {
+        if (hasSync) {
+          banner.classList.remove("hidden");
+          banner.classList.add("flex");
+          label.textContent = fullLabel;
+          chk.checked = onlyOwnedFilter;
+        } else {
+          banner.classList.add("hidden");
+          banner.classList.remove("flex");
+        }
       }
+
+      const mobBanner = document.getElementById("mobile-account-banner");
+      const mobLabel = document.getElementById("mobile-account-label");
+      const mobChk = document.getElementById("chk-only-owned-mobile-top");
+      if (mobBanner && mobLabel && mobChk) {
+        mobBanner.classList.toggle("hidden", !hasSync);
+        if (hasSync) {
+          mobLabel.textContent = fullLabel;
+          mobChk.checked = onlyOwnedFilter;
+        }
+      }
+
+      const pickerSync = document.getElementById("picker-account-sync");
+      const pickerLabel = document.getElementById("picker-account-label");
+      const pickerChk = document.getElementById("chk-only-owned-picker");
+      if (pickerSync && pickerLabel && pickerChk) {
+        if (hasSync) {
+          pickerSync.classList.remove("hidden");
+          pickerSync.classList.add("flex");
+          pickerLabel.textContent = `${prefix} • Só minha conta (+ Teste)`;
+          pickerChk.checked = onlyOwnedFilter;
+        } else {
+          pickerSync.classList.add("hidden");
+          pickerSync.classList.remove("flex");
+        }
+      }
+    }
+
+    function clearSyncedAccount() {
+      syncedRosterSet = null;
+      syncedUserName = "";
+      onlyOwnedFilter = false;
+      updateAccountSyncUI();
+      renderBank();
+      if (pickerMode) renderPickerSheet();
+      initSortables();
+      showToast("Filtro da conta removido — exibindo todos os personagens.");
+    }
+
+    function setOnlyOwnedFilter(checked) {
+      onlyOwnedFilter = Boolean(checked);
+      updateAccountSyncUI();
+      renderBank();
+      if (pickerMode) renderPickerSheet();
+      initSortables();
     }
 
     function getDisabledStagesMap() {
@@ -1045,10 +1349,9 @@
       return disabledMap;
     }
 
-    function getDisabledStageId() {
-      const map = getDisabledStagesMap();
-      const keys = Object.keys(map);
-      return keys.length ? keys[0] : null;
+    function getEnabledStages() {
+      const disabledMap = getDisabledStagesMap();
+      return ALL_STAGES.filter(s => !disabledMap[s.id]);
     }
 
     function showToast(msg) {
@@ -1064,17 +1367,95 @@
       }, 2400);
     }
 
+    function syncBodyScrollLock() {
+      const anyOpen = pickerMode !== null || activeSlotAction !== null || activeAssignCharId !== null || exportPreviewOpen || seasonalModalOpen;
+      document.body.classList.toggle("sheet-open", anyOpen);
+    }
+
+    // Core mutation helper used by Mobile/Tablet tap picker & stage assignment
+    function toggleCharInStage(stageId, charId) {
+      const stage = STAGE_MAP[stageId];
+      const char = CHAR_MAP[charId];
+      if (!stage || !char) return false;
+
+      if (getDisabledStagesMap()[stageId]) {
+        showToast("Este chefe está desabilitado pela escolha da bifurcação.");
+        return false;
+      }
+
+      if (!Array.isArray(state.stages[stageId])) state.stages[stageId] = [];
+      const list = state.stages[stageId];
+      const displayName = getCharDisplayName(char);
+      const existingIdx = list.findIndex(e => e.id === charId);
+      if (existingIdx >= 0) {
+        list.splice(existingIdx, 1);
+        saveState();
+        renderAll();
+        showToast(`${displayName} removido de ${stage.name}.`);
+        return true;
+      }
+
+      if (isCharBanned(char)) {
+        showToast("Personagem banido não pode entrar em estágios.");
+        return false;
+      }
+
+      const activeTbId = getActiveTrailblazerId();
+      if (isTrailblazer(char) && activeTbId && activeTbId !== charId) {
+        const activeTb = CHAR_MAP[activeTbId];
+        showToast(`Apenas 1 caminho do Desbravador pode ser usado — remova ${activeTb ? getCharDisplayName(activeTb) : "o atual"} primeiro.`);
+        return false;
+      }
+
+      if (list.length >= stage.maxSlots) {
+        showToast(`${stage.name} já está com ${stage.maxSlots} personagens.`);
+        return false;
+      }
+
+      const usage = getUsageCounts();
+      if ((usage[charId] || 0) >= MAX_USES_PER_CHAR) {
+        showToast(`${displayName} já atingiu o limite de ${MAX_USES_PER_CHAR}/${MAX_USES_PER_CHAR} usos.`);
+        return false;
+      }
+
+      list.push({ id: charId, borrowed: Boolean(state.borrowedMode) });
+      saveState();
+      renderAll();
+      return true;
+    }
+
     // =========================================================================
     // 6. RENDER HELPERS
     // =========================================================================
-    function buildTagsHtml(char, location, entryBorrowed, usageCount) {
+    function renderCharAvatarHtml(char, sizeClass = "w-10 h-10", roundedClass = "rounded-xl", textSize = "text-xs") {
+      const elemMeta = ELEMENT_COLORS[char.element] || ELEMENT_COLORS["Físico"];
+      const displayName = getCharDisplayName(char);
+      return `
+        <div class="relative ${sizeClass} ${roundedClass} overflow-hidden bg-slate-900 shrink-0">
+          <img src="${encodeURI(IMG_DIR + getCharDisplayImg(char))}" alt="${displayName}" loading="lazy"
+               class="w-full h-full object-cover object-top pointer-events-none"
+               onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+          <div style="display:none; background:${elemMeta.bg}; color:${elemMeta.text};"
+               class="w-full h-full items-center justify-center font-black ${textSize}">
+            ${displayName.slice(0, 2).toUpperCase()}
+          </div>
+        </div>
+      `;
+    }
+
+    function buildTagsHtml(char, location, entryBorrowed, usageCount, inActiveStage = false) {
       const tags = [];
       const banned = isCharBanned(char);
+      const tbLocked = (location === "bank" || location === "picker") && isTrailblazerLocked(char) && !inActiveStage;
       const isBuffed = SEASONAL_BUFFED.has(char.id);
       const isTrial = SEASONAL_TRIAL.has(char.id);
       const isBorrowed = location === "stage" ? Boolean(entryBorrowed) : Boolean(state.borrowedMode);
 
-      if (location === "bank") {
+      if (inActiveStage) {
+        tags.push(`<span class="px-1.5 py-[1px] rounded text-[8.5px] font-black uppercase tracking-wide bg-emerald-400 text-slate-950 leading-tight">No time ✓</span>`);
+      }
+
+      if (location === "bank" || location === "picker") {
         const badgeColor = usageCount === 0
           ? "bg-slate-800 text-slate-300 border border-slate-600"
           : usageCount === 1
@@ -1086,70 +1467,144 @@
       if (banned) {
         tags.push(`<span class="px-1.5 py-[1px] rounded text-[8.5px] font-black uppercase tracking-wide bg-red-600 text-white leading-tight">Banido</span>`);
       }
+      if (tbLocked) {
+        tags.push(`<span class="px-1.5 py-[1px] rounded text-[8.5px] font-black uppercase tracking-wide bg-orange-500/25 text-orange-200 border border-orange-500/45 leading-tight">Outro caminho</span>`);
+      }
       if (isBuffed) {
         tags.push(`<span class="px-1.5 py-[1px] rounded text-[8.5px] font-black uppercase tracking-wide bg-amber-400 text-slate-950 leading-tight">Buffada</span>`);
       }
       if (isTrial) {
         tags.push(`<span class="px-1.5 py-[1px] rounded text-[8.5px] font-black uppercase tracking-wide bg-sky-400 text-slate-950 leading-tight">Teste</span>`);
       }
-      if (isBorrowed) {
+      if (isBorrowed && !banned) {
         tags.push(`<span class="px-1.5 py-[1px] rounded text-[8.5px] font-black uppercase tracking-wide bg-teal-400 text-slate-950 leading-tight">Emprestado</span>`);
       }
 
       if (!tags.length) return "";
-      return `<div class="flex flex-wrap justify-center gap-1 mt-1 px-0.5">${tags.join("")}</div>`;
+      return `<div class="flex flex-wrap justify-center gap-0.5 sm:gap-1 mt-1 px-0.5">${tags.join("")}</div>`;
     }
 
-    function createCharCard(char, location, stageId = null, entryIndex = -1, entryBorrowed = false, usageCount = 0) {
+    function createCharCard(char, location, stageId = null, entryIndex = -1, entryBorrowed = false, usageCount = 0, options = {}) {
+      const inActiveStage = Boolean(options.inActiveStage);
       const banned = isCharBanned(char);
-      const isMaxed = location === "bank" && usageCount >= MAX_USES_PER_CHAR;
-      const blocked = banned || isMaxed;
+      const isMaxed = (location === "bank" || location === "picker") && usageCount >= MAX_USES_PER_CHAR && !inActiveStage;
+      const tbLocked = (location === "bank" || location === "picker") && isTrailblazerLocked(char) && !inActiveStage;
+      const blocked = banned || isMaxed || tbLocked;
       const elemMeta = ELEMENT_COLORS[char.element] || ELEMENT_COLORS["Físico"];
       const rarityBorder = char.rarity === 5 ? "border-amber-500/45" : "border-purple-400/40";
-      const safeSrc = encodeURI(IMG_DIR + char.img);
+      const displayName = getCharDisplayName(char);
+      const safeSrc = encodeURI(IMG_DIR + getCharDisplayImg(char));
 
       const card = document.createElement("div");
       card.dataset.charId = char.id;
       card.dataset.banned = banned ? "1" : "0";
       card.dataset.maxed = isMaxed ? "1" : "0";
-      card.className = `char-card flex flex-col items-center p-1.5 rounded-xl border bg-slate-950/90 ${rarityBorder} ${banned ? "is-banned" : isMaxed ? "is-maxed" : "cursor-grab active:cursor-grabbing hover:border-amber-400/80"}`;
+      card.dataset.tbLocked = tbLocked ? "1" : "0";
+
+      if (location === "stage" && stageId !== null && entryIndex >= 0 && currentTouchMode) {
+        card.dataset.stageCard = stageId;
+        card.dataset.slotIndex = String(entryIndex);
+      }
+      if (location === "picker") {
+        card.dataset.pickerChar = char.id;
+      }
+
+      const stateClass = inActiveStage
+        ? "is-in-stage"
+        : banned
+          ? "is-banned"
+          : tbLocked
+            ? "is-tb-locked"
+            : isMaxed
+              ? "is-maxed"
+              : (location === "picker" || currentTouchMode)
+                ? "cursor-pointer hover:border-amber-400/80"
+                : "cursor-grab active:cursor-grabbing hover:border-amber-400/80";
+
+      const cardPadding = location === "stage" ? "p-1 sm:p-1.5" : "p-1.5";
+      card.className = `char-card flex flex-col items-center ${cardPadding} rounded-xl border bg-slate-950/90 ${rarityBorder} ${stateClass}`;
 
       const removeBtn = location === "stage" && stageId !== null && entryIndex >= 0
         ? `<button type="button" data-remove-stage="${stageId}" data-remove-index="${entryIndex}" title="Remover deste estágio"
-             class="absolute -top-1.5 -right-1.5 z-10 w-5 h-5 rounded-full bg-slate-900 hover:bg-red-600 text-slate-300 hover:text-white border border-slate-600 flex items-center justify-center text-[10px] font-bold shadow transition">×</button>`
+             class="export-hide absolute -top-1.5 -right-1.5 z-10 w-5 h-5 rounded-full bg-slate-900 hover:bg-red-600 text-slate-300 hover:text-white border border-slate-600 flex items-center justify-center text-[11px] font-bold shadow transition">×</button>`
         : "";
+
+      const avatarSize = location === "stage"
+        ? "w-11 h-11 sm:w-14 sm:h-14"
+        : "w-14 h-14 sm:w-16 sm:h-16";
+
+      const pathVisibility = location === "stage" ? "hidden sm:block" : "block";
 
       card.innerHTML = `
         ${removeBtn}
-        <div class="relative w-14 h-14 sm:w-16 sm:h-16 rounded-lg overflow-hidden bg-slate-900 shrink-0">
-          <img src="${safeSrc}" alt="${char.name}" loading="lazy"
+        <div class="relative ${avatarSize} rounded-lg overflow-hidden bg-slate-900 shrink-0">
+          <img src="${safeSrc}" alt="${displayName}" loading="lazy"
                class="w-full h-full object-cover object-top pointer-events-none"
                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
           <div style="display:none; background:${elemMeta.bg}; color:${elemMeta.text};"
                class="w-full h-full items-center justify-center font-black text-xs">
-            ${char.name.slice(0, 2).toUpperCase()}
+            ${displayName.slice(0, 2).toUpperCase()}
           </div>
           <span title="${char.element}" style="background:${elemMeta.dot};"
                 class="absolute bottom-1 right-1 w-2.5 h-2.5 rounded-full ring-2 ring-slate-950"></span>
         </div>
-        ${buildTagsHtml(char, location, entryBorrowed, usageCount)}
-        <div class="mt-1 text-[10px] font-bold text-slate-100 text-center leading-tight line-clamp-2 w-full">
-          ${char.name}
+        ${buildTagsHtml(char, location, entryBorrowed, usageCount, inActiveStage)}
+        <div class="mt-1 text-[9px] sm:text-[10px] font-bold text-slate-100 text-center leading-tight line-clamp-2 break-words w-full">
+          ${displayName}
         </div>
-        <div class="text-[9px] text-slate-400 text-center leading-tight mt-0.5 truncate w-full">
+        <div class="${pathVisibility} text-[9px] text-slate-400 text-center leading-tight mt-0.5 truncate w-full">
           ${char.path}
         </div>
       `;
 
-      if (blocked && location === "bank") {
-        card.title = banned ? "Personagem banido nesta rotação" : "Já atingiu o limite de 2/2 usos";
+      if (blocked && (location === "bank" || location === "picker")) {
+        if (banned) {
+          card.title = "Personagem banido nesta rotação";
+        } else if (tbLocked) {
+          const activeTb = CHAR_MAP[getActiveTrailblazerId()];
+          card.title = `Outro caminho do Desbravador já está em uso (${activeTb ? getCharDisplayName(activeTb) : ""}). Remova-o para liberar este caminho.`;
+        } else {
+          card.title = `Já atingiu o limite de ${MAX_USES_PER_CHAR}/${MAX_USES_PER_CHAR} usos`;
+        }
+      } else if (location === "stage" && currentTouchMode) {
+        card.title = "Toque para editar posição, Emprestado ou remover";
       }
 
       return card;
     }
 
+    function getFilteredCharacters(extraWeaknesses = null) {
+      const usage = getUsageCounts();
+      const term = searchTerm.trim().toLowerCase();
+
+      return CHARACTERS.filter(char => {
+        const used = usage[char.id] || 0;
+        const inCurrentStage = pickerMode === "stage" && pickerStageId
+          ? (state.stages[pickerStageId] || []).some(e => e.id === char.id)
+          : false;
+
+        if (state.hideMaxed && used >= MAX_USES_PER_CHAR && !inCurrentStage) return false;
+        if (syncedRosterSet && onlyOwnedFilter && !state.borrowedMode && !inCurrentStage) {
+          const owned = syncedRosterSet.has(char.id);
+          const isTrial = SEASONAL_TRIAL.has(char.id);
+          if (!owned && !isTrial) return false;
+        }
+        if (extraWeaknesses && extraWeaknesses.length > 0 && !extraWeaknesses.includes(char.element)) return false;
+        if (filterElement !== "Todos" && char.element !== filterElement) return false;
+        if (filterPath !== "Todos" && char.path !== filterPath) return false;
+        if (!matchesStatus(char, filterStatus)) return false;
+        if (term) {
+          const namesToSearch = [char.name.toLowerCase()];
+          if (char.stelleName) namesToSearch.push(char.stelleName.toLowerCase());
+          if (isTrailblazer(char)) namesToSearch.push("desbravador");
+          if (!namesToSearch.some(n => n.includes(term))) return false;
+        }
+        return true;
+      });
+    }
+
     // =========================================================================
-    // 7. RENDER SEASONAL, FILTERS, STAGES & BANK
+    // 7. RENDER SEASONAL MODAL, TOGGLES, FILTERS, STAGES & BANK
     // =========================================================================
     function renderSeasonalChips(containerId, idSet, borderClass) {
       const wrap = document.getElementById(containerId);
@@ -1158,11 +1613,11 @@
         const char = CHAR_MAP[id];
         if (!char) return "";
         const elemMeta = ELEMENT_COLORS[char.element] || ELEMENT_COLORS["Físico"];
+        const displayName = getCharDisplayName(char);
         return `
           <div class="inline-flex items-center gap-1.5 pr-2 pl-1 py-1 rounded-lg bg-slate-950/80 border ${borderClass}">
-            <img src="${encodeURI(IMG_DIR + char.img)}" alt="${char.name}"
-                 class="w-6 h-6 rounded-md object-cover object-top bg-slate-900 shrink-0" />
-            <span class="text-[10.5px] font-semibold text-slate-100 leading-none">${char.name}</span>
+            ${renderCharAvatarHtml(char, "w-6 h-6", "rounded-md", "text-[9px]")}
+            <span class="text-[10.5px] font-semibold text-slate-100 leading-none">${displayName}</span>
             <span title="${char.element}" style="background:${elemMeta.dot};" class="w-1.5 h-1.5 rounded-full shrink-0"></span>
           </div>
         `;
@@ -1194,17 +1649,31 @@
       renderSeasonalChips("seasonal-buffed", SEASONAL_BUFFED, "border-amber-500/35");
     }
 
-    function renderFilters() {
-      const elemWrap = document.getElementById("filter-elements");
-      const pathWrap = document.getElementById("filter-paths");
-      const statusWrap = document.getElementById("filter-status");
+    function renderTrailblazerToggle() {
+      const current = state.trailblazerVariant === "stelle" ? "stelle" : "caelus";
+      document.querySelectorAll("[data-tb-variant]").forEach(btn => {
+        const isActive = btn.dataset.tbVariant === current;
+        btn.classList.toggle("active", isActive);
+        btn.setAttribute("aria-pressed", String(isActive));
+      });
+    }
+
+    function renderFilterPillsInto(elemContainerId, pathContainerId, statusContainerId, compactHorizontal = false) {
+      const elemWrap = document.getElementById(elemContainerId);
+      const pathWrap = document.getElementById(pathContainerId);
+      const statusWrap = document.getElementById(statusContainerId);
+      if (!elemWrap || !pathWrap || !statusWrap) return;
+
+      const pillSizing = compactHorizontal
+        ? "px-2.5 py-1 text-[11px] whitespace-nowrap shrink-0"
+        : "px-2 py-0.5 text-[10px]";
 
       elemWrap.innerHTML = ELEMENTS.map(el => {
         const meta = ELEMENT_COLORS[el];
         const dot = meta ? `<span style="background:${meta.dot};" class="w-1.5 h-1.5 rounded-full shrink-0"></span>` : "";
         return `
           <button type="button" data-filter-element="${el}"
-            class="filter-pill inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border border-slate-700 bg-slate-950/70 text-slate-300 hover:border-slate-500 transition ${filterElement === el ? "active" : ""}">
+            class="filter-pill inline-flex items-center gap-1 ${pillSizing} rounded-lg font-semibold border border-slate-700 bg-slate-950/80 text-slate-300 hover:border-slate-500 transition ${filterElement === el ? "active" : ""}">
             ${dot}<span>${el}</span>
           </button>
         `;
@@ -1212,7 +1681,7 @@
 
       pathWrap.innerHTML = PATHS.map(p => `
         <button type="button" data-filter-path="${p}"
-          class="filter-pill px-2 py-0.5 rounded-md text-[10px] font-semibold border border-slate-700 bg-slate-950/70 text-slate-300 hover:border-slate-500 transition ${filterPath === p ? "active" : ""}">
+          class="filter-pill ${pillSizing} rounded-lg font-semibold border border-slate-700 bg-slate-950/80 text-slate-300 hover:border-slate-500 transition ${filterPath === p ? "active" : ""}">
           ${p}
         </button>
       `).join("");
@@ -1221,9 +1690,46 @@
         const dot = s.dot ? `<span style="background:${s.dot};" class="w-1.5 h-1.5 rounded-full shrink-0"></span>` : "";
         return `
           <button type="button" data-filter-status="${s.id}"
-            class="filter-pill inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border border-slate-700 bg-slate-950/70 text-slate-300 hover:border-slate-500 transition ${filterStatus === s.id ? "active" : ""}">
+            class="filter-pill inline-flex items-center gap-1 ${pillSizing} rounded-lg font-semibold border border-slate-700 bg-slate-950/80 text-slate-300 hover:border-slate-500 transition ${filterStatus === s.id ? "active" : ""}">
             ${dot}<span>${s.id}</span>
           </button>
+        `;
+      }).join("");
+    }
+
+    function renderFilters() {
+      renderFilterPillsInto("filter-elements", "filter-paths", "filter-status", false);
+      renderFilterPillsInto("picker-filter-elements", "picker-filter-paths", "picker-filter-status", true);
+    }
+
+    function renderMobileBlockNav() {
+      const nav = document.getElementById("mobile-block-nav");
+      if (!nav) return;
+      const disabledMap = getDisabledStagesMap();
+
+      nav.innerHTML = STAGE_GROUPS.map((group, idx) => {
+        const groupId = group.id || `g${idx + 1}`;
+        const stages = group.stages || [];
+        const activeStages = stages.filter(s => !disabledMap[s.id]);
+        const filledStages = activeStages.filter(s => (state.stages[s.id] || []).length > 0).length;
+
+        let unchosenPairsInGroup = 0;
+        const stageIdSet = new Set(stages.map(s => s.id));
+        BRANCH_PAIRS.forEach(pair => {
+          if (Array.isArray(pair) && pair.length >= 2 && stageIdSet.has(pair[0]) && stageIdSet.has(pair[1])) {
+            if (!disabledMap[pair[0]] && !disabledMap[pair[1]]) unchosenPairsInGroup++;
+          }
+        });
+
+        const targetCount = Math.max(1, activeStages.length - unchosenPairsInGroup);
+        const done = filledStages >= targetCount && targetCount > 0;
+        return `
+          <a href="#stage-group-${groupId}"
+             class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold whitespace-nowrap shrink-0 transition active:scale-95 ${done ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-200" : "bg-slate-900/90 border-slate-700/90 text-slate-200"}">
+            <span class="text-[10px] opacity-70">B${idx + 1}</span>
+            <span>${getGroupShortLabel(group, idx)}</span>
+            <span class="text-[9.5px] px-1.5 py-[1px] rounded-full ${done ? "bg-emerald-400/20 text-emerald-300" : "bg-slate-800 text-slate-400"}">${filledStages}/${targetCount}</span>
+          </a>
         `;
       }).join("");
     }
@@ -1231,24 +1737,26 @@
     function renderStages() {
       const container = document.getElementById("stages-container");
       container.innerHTML = "";
+      const disabledMap = getDisabledStagesMap();
 
-      STAGE_GROUPS.forEach(group => {
+      STAGE_GROUPS.forEach((group, gIdx) => {
+        const groupId = group.id || `g${gIdx + 1}`;
         const section = document.createElement("div");
-        section.className = "flex flex-col gap-2.5";
+        section.id = `stage-group-${groupId}`;
+        section.className = "stage-group-anchor flex flex-col gap-2.5";
         section.innerHTML = `
-          <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+          <div class="flex flex-wrap items-center justify-between gap-2 px-0.5">
             <div>
               <span class="inline-flex items-center px-2 py-0.5 rounded-md border text-[10px] font-bold uppercase tracking-wider ${group.badgeClass}">${group.title}</span>
               <p class="text-[11px] text-slate-400 mt-0.5">${group.subtitle}</p>
             </div>
           </div>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 group-grid"></div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3 group-grid"></div>
         `;
 
         const grid = section.querySelector(".group-grid");
-        const disabledMap = getDisabledStagesMap();
 
-        group.stages.forEach(stage => {
+        (group.stages || []).forEach(stage => {
           const list = state.stages[stage.id] || [];
           const isBranchDisabled = Boolean(disabledMap[stage.id]);
           const chosenBranchName = disabledMap[stage.id] || "";
@@ -1259,20 +1767,20 @@
               : "stage-tier-strong";
 
           const tierBadge = stage.tier === "elite"
-            ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-sky-500/20 text-sky-300 border border-sky-500/30">Elite</span>`
+            ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-sky-500/20 text-sky-300 border border-sky-500/30 shrink-0">Elite</span>`
             : stage.tier === "boss"
-              ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-purple-500/20 text-purple-300 border border-purple-500/30">Chefe</span>`
-              : `<span class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-red-500/20 text-red-300 border border-red-500/30">Chefe Forte</span>`;
+              ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-purple-500/20 text-purple-300 border border-purple-500/30 shrink-0">Chefe</span>`
+              : `<span class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-red-500/20 text-red-300 border border-red-500/30 shrink-0">Chefe Forte</span>`;
 
           const avatarHtml = stage.img
-            ? `<img src="${encodeURI(IMG_DIR + stage.img)}" alt="${stage.name}" class="w-12 h-12 rounded-xl object-cover border border-slate-700 bg-slate-950 shrink-0" />`
-            : `<div class="w-12 h-12 rounded-xl border border-sky-500/30 bg-sky-950/35 flex items-center justify-center font-black text-sky-300 text-xs shrink-0">E${stage.num}</div>`;
+            ? `<img src="${encodeURI(IMG_DIR + stage.img)}" alt="${stage.name}" class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl object-cover border border-slate-700 bg-slate-950 shrink-0" />`
+            : `<div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl border border-sky-500/30 bg-sky-950/35 flex items-center justify-center font-black text-sky-300 text-xs shrink-0">E${stage.num}</div>`;
 
-          const tagsHtml = stage.tags.map(t =>
+          const tagsHtml = (stage.tags || []).map(t =>
             `<span class="px-1.5 py-0.5 rounded-md bg-slate-800 text-sky-300 border border-slate-700 text-[9.5px] font-semibold">${t}</span>`
           ).join("");
 
-          const weaknessesHtml = stage.weaknesses.length
+          const weaknessesHtml = (stage.weaknesses && stage.weaknesses.length)
             ? stage.weaknesses.map(w => {
                 const meta = ELEMENT_COLORS[w] || ELEMENT_COLORS["Físico"];
                 return `<span style="background:${meta.bg}; color:${meta.text}; border-color:${meta.border};"
@@ -1282,77 +1790,122 @@
               }).join("")
             : `<span class="text-[9.5px] text-slate-500 italic">Fraquezas variáveis</span>`;
 
+          // Botão "+ Time" / "Editar" aparece SOMENTE no Mobile & Tablet (nunca no Desktop)
+          const editBtnHtml = (currentTouchMode && !isBranchDisabled)
+            ? `<button type="button" data-open-stage-picker="${stage.id}"
+                 class="export-hide touch-only inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10.5px] font-bold ${list.length > 0 ? "bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700" : "bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40"} active:scale-95 transition shrink-0">
+                 ${list.length > 0 ? "Editar" : "+ Time"}
+               </button>`
+            : "";
+
           const card = document.createElement("div");
-          card.className = `rounded-2xl border ${tierBorder} bg-slate-900/75 p-3 flex flex-col gap-2.5 shadow-md transition ${isBranchDisabled ? "opacity-45 grayscale" : ""}`;
+          card.className = `rounded-2xl border ${tierBorder} bg-slate-900/75 p-2.5 sm:p-3 flex flex-col gap-2 sm:gap-2.5 shadow-md transition ${isBranchDisabled ? "opacity-45 grayscale" : ""}`;
           card.innerHTML = `
-            <div class="flex items-start gap-2.5">
+            <div class="flex items-start gap-2 sm:gap-2.5">
               ${avatarHtml}
               <div class="flex-1 min-w-0">
-                <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center justify-between gap-1.5">
                   <div class="flex items-center gap-1.5 min-w-0">
                     ${tierBadge}
-                    <h3 class="text-sm font-extrabold text-white truncate">${stage.name}</h3>
+                    <h3 class="text-xs sm:text-sm font-extrabold text-white truncate">${stage.name}</h3>
                   </div>
-                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${list.length >= stage.maxSlots ? "bg-amber-500/20 text-amber-300 border border-amber-500/40" : "bg-slate-800 text-slate-300 border border-slate-700"}">
-                    ${list.length}/${stage.maxSlots}
-                  </span>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    ${editBtnHtml}
+                    <span class="text-[10.5px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${list.length >= stage.maxSlots ? "bg-amber-500/20 text-amber-300 border border-amber-500/40" : "bg-slate-800 text-slate-300 border border-slate-700"}">
+                      ${list.length}/${stage.maxSlots}
+                    </span>
+                  </div>
                 </div>
                 <div class="flex flex-wrap gap-1 mt-1">${tagsHtml}</div>
                 <div class="flex flex-wrap gap-1 mt-1">${weaknessesHtml}</div>
               </div>
             </div>
             <div data-stage-id="${stage.id}" data-disabled="${isBranchDisabled ? "1" : "0"}"
-                 class="stage-dropzone min-h-[118px] p-2 rounded-xl border border-dashed ${isBranchDisabled ? "border-red-500/40 bg-slate-950/30 cursor-not-allowed" : "border-slate-700 bg-slate-950/60"} grid grid-cols-4 gap-2 content-start transition">
-              ${isBranchDisabled ? `<div class="col-span-4 flex items-center justify-center text-center py-6 px-2 text-[11px] font-bold text-red-300/90">Desabilitado — rota alternativa escolhida (${chosenBranchName}). Remova os personagens da outra rota para liberar.</div>` : ""}
+                 class="stage-dropzone min-h-[104px] sm:min-h-[118px] p-1.5 sm:p-2 rounded-xl border border-dashed ${isBranchDisabled ? "border-red-500/40 bg-slate-950/30 cursor-not-allowed" : "border-slate-700 bg-slate-950/60"} grid grid-cols-4 gap-1.5 sm:gap-2 content-start transition">
+              ${isBranchDisabled ? `<div class="col-span-4 flex items-center justify-center text-center py-5 px-2 text-[11px] font-bold text-red-300/90">Desabilitado — rota alternativa escolhida (${chosenBranchName}). Remova os personagens da outra rota para liberar.</div>` : ""}
             </div>
           `;
 
           const zone = card.querySelector(".stage-dropzone");
-          list.forEach((entry, idx) => {
-            const char = CHAR_MAP[entry.id];
-            if (char) zone.appendChild(createCharCard(char, "stage", stage.id, idx, entry.borrowed, 0));
-          });
+          if (!isBranchDisabled) {
+            list.forEach((entry, idx) => {
+              const char = CHAR_MAP[entry.id];
+              if (char) zone.appendChild(createCharCard(char, "stage", stage.id, idx, entry.borrowed, 0));
+            });
+
+            // Slots vazios clicáveis "+" renderizados SOMENTE no Mobile & Tablet (Desktop fica 100% drag & drop)
+            if (currentTouchMode) {
+              const remaining = Math.max(0, stage.maxSlots - list.length);
+              for (let i = 0; i < remaining; i++) {
+                const slotNum = list.length + i + 1;
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.dataset.openStagePicker = stage.id;
+                btn.className = "empty-slot-btn export-hide touch-only min-h-[90px] sm:min-h-[102px] rounded-xl border border-dashed border-slate-700/80 hover:border-amber-400/60 bg-slate-900/40 hover:bg-amber-500/5 flex flex-col items-center justify-center gap-1 text-slate-500 hover:text-amber-300 cursor-pointer";
+                btn.innerHTML = `
+                  <span class="w-7 h-7 rounded-full border border-slate-700/90 bg-slate-950/80 flex items-center justify-center text-base font-bold leading-none">+</span>
+                  <span class="text-[9px] font-semibold tracking-wide opacity-80">Slot ${slotNum}</span>
+                `;
+                zone.appendChild(btn);
+              }
+            }
+          }
 
           grid.appendChild(card);
         });
 
         container.appendChild(section);
       });
+
+      renderMobileBlockNav();
     }
 
-    function renderBank() {
-      const bankList = document.getElementById("bank-list");
+    function renderSummaryCounters() {
       const usage = getUsageCounts();
       const uniqueCount = Object.keys(usage).length;
       const totalSlotsUsed = Object.values(usage).reduce((a, b) => a + b, 0);
-      const term = searchTerm.trim().toLowerCase();
-
-      const available = CHARACTERS.filter(char => {
-        const used = usage[char.id] || 0;
-        if (state.hideMaxed && used >= MAX_USES_PER_CHAR) return false;
-        if (syncedRosterSet && onlyOwnedFilter && !state.borrowedMode) {
-          const owned = syncedRosterSet.has(char.id);
-          const isTrial = SEASONAL_TRIAL.has(char.id);
-          if (!owned && !isTrial) return false;
-        }
-        if (filterElement !== "Todos" && char.element !== filterElement) return false;
-        if (filterPath !== "Todos" && char.path !== filterPath) return false;
-        if (!matchesStatus(char, filterStatus)) return false;
-        if (term && !char.name.toLowerCase().includes(term)) return false;
-        return true;
-      });
-
-      document.getElementById("bank-count").textContent = available.length;
-
       const rosterColor = uniqueCount > ROSTER_LIMIT ? "text-red-300" : "text-amber-300";
-      document.getElementById("summary-counts").innerHTML = `
-        <span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300">
-          Personagens únicos: <strong class="${rosterColor}">${uniqueCount}/${ROSTER_LIMIT}</strong>
-        </span>
-        <span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300">
-          Vagas preenchidas: <strong class="text-sky-300">${totalSlotsUsed}</strong>
-        </span>
-      `;
+
+      const summaryEl = document.getElementById("summary-counts");
+      if (summaryEl) {
+        summaryEl.innerHTML = `
+          <div class="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-slate-300">
+            <span class="text-[10.5px]">Únicos</span>
+            <strong class="${rosterColor} font-extrabold">${uniqueCount}/${ROSTER_LIMIT}</strong>
+          </div>
+          <div class="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-slate-300">
+            <span class="text-[10.5px]">Vagas</span>
+            <strong class="text-sky-300 font-extrabold">${totalSlotsUsed}</strong>
+          </div>
+        `;
+      }
+
+      const dockStats = document.getElementById("mobile-dock-stats");
+      if (dockStats) {
+        dockStats.innerHTML = `
+          <div class="flex flex-col leading-tight">
+            <span class="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Progresso</span>
+            <div class="flex items-center gap-2 mt-0.5">
+              <span class="text-slate-200">Únicos <strong class="${rosterColor}">${uniqueCount}/${ROSTER_LIMIT}</strong></span>
+              <span class="text-slate-600">•</span>
+              <span class="text-slate-200">Vagas <strong class="text-sky-300">${totalSlotsUsed}/48</strong></span>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function renderBank() {
+      renderSummaryCounters();
+      renderTrailblazerToggle();
+      const bankList = document.getElementById("bank-list");
+      if (!bankList) return;
+
+      const usage = getUsageCounts();
+      const available = getFilteredCharacters(null);
+
+      const bankCountEl = document.getElementById("bank-count");
+      if (bankCountEl) bankCountEl.textContent = available.length;
 
       bankList.innerHTML = "";
       if (!available.length) {
@@ -1369,6 +1922,454 @@
       });
     }
 
+    // =========================================================================
+    // 8. MOBILE & TABLET CHARACTER PICKER POP-UP (Stage Mode & Bank Browse Mode)
+    // =========================================================================
+    function openStagePicker(stageId) {
+      if (!currentTouchMode) return;
+      if (getDisabledStagesMap()[stageId]) {
+        showToast("Este chefe está desabilitado pela escolha da bifurcação.");
+        return;
+      }
+      pickerMode = "stage";
+      pickerStageId = stageId;
+      pickerMatchWeaknesses = false;
+      showPickerSheet();
+    }
+
+    function openBankSheet() {
+      if (!currentTouchMode) return;
+      pickerMode = "bank";
+      pickerStageId = null;
+      pickerMatchWeaknesses = false;
+      showPickerSheet();
+    }
+
+    function showPickerSheet() {
+      const sheet = document.getElementById("picker-sheet");
+      sheet.classList.remove("hidden");
+      sheet.setAttribute("aria-hidden", "false");
+      syncBodyScrollLock();
+      renderPickerSheet();
+      requestAnimationFrame(() => {
+        sheet.classList.remove("sheet-hidden");
+      });
+    }
+
+    function closePickerSheet() {
+      const sheet = document.getElementById("picker-sheet");
+      sheet.classList.add("sheet-hidden");
+      sheet.setAttribute("aria-hidden", "true");
+      pickerMode = null;
+      pickerStageId = null;
+      pickerMatchWeaknesses = false;
+      syncBodyScrollLock();
+      setTimeout(() => {
+        if (pickerMode === null) sheet.classList.add("hidden");
+      }, 220);
+    }
+
+    function navigatePickerStage(delta) {
+      if (pickerMode !== "stage" || !pickerStageId) return;
+      const enabled = getEnabledStages();
+      const curIdx = enabled.findIndex(s => s.id === pickerStageId);
+      if (curIdx < 0) return;
+      const nextIdx = (curIdx + delta + enabled.length) % enabled.length;
+      pickerStageId = enabled[nextIdx].id;
+      pickerMatchWeaknesses = false;
+      renderPickerSheet();
+      const grid = document.getElementById("picker-grid");
+      if (grid) grid.scrollTop = 0;
+    }
+
+    function renderPickerSheet() {
+      if (!pickerMode) return;
+
+      const headerEl = document.getElementById("picker-header");
+      const gridEl = document.getElementById("picker-grid");
+      const footerEl = document.getElementById("picker-footer");
+      const weakBtn = document.getElementById("btn-picker-weakness-filter");
+      const borrowedBtn = document.getElementById("btn-picker-borrowed");
+      const hideMaxedBtn = document.getElementById("btn-picker-hide-maxed");
+      const clearFiltersBtn = document.getElementById("btn-picker-clear-filters");
+      const searchInput = document.getElementById("picker-search-input");
+      const searchClear = document.getElementById("picker-search-clear");
+
+      if (searchInput.value !== searchTerm) searchInput.value = searchTerm;
+      searchClear.classList.toggle("hidden", !searchTerm);
+
+      borrowedBtn.classList.toggle("active", Boolean(state.borrowedMode));
+      hideMaxedBtn.classList.toggle("active", Boolean(state.hideMaxed));
+
+      updateAccountSyncUI();
+      renderTrailblazerToggle();
+
+      const usage = getUsageCounts();
+      const uniqueCount = Object.keys(usage).length;
+      const rosterColor = uniqueCount > ROSTER_LIMIT ? "text-red-300" : "text-amber-300";
+
+      let stage = null;
+      let stageList = [];
+      let stageCharIds = new Set();
+
+      if (pickerMode === "stage" && pickerStageId) {
+        stage = STAGE_MAP[pickerStageId];
+        stageList = state.stages[pickerStageId] || [];
+        stageCharIds = new Set(stageList.map(e => e.id));
+
+        const hasWeaknesses = stage && stage.weaknesses && stage.weaknesses.length > 0;
+        weakBtn.classList.toggle("hidden", !hasWeaknesses);
+        weakBtn.classList.toggle("active", hasWeaknesses && pickerMatchWeaknesses);
+
+        const avatarHtml = stage.img
+          ? `<img src="${encodeURI(IMG_DIR + stage.img)}" alt="${stage.name}" class="w-10 h-10 rounded-xl object-cover border border-slate-700 bg-slate-900 shrink-0" />`
+          : `<div class="w-10 h-10 rounded-xl border border-sky-500/30 bg-sky-950/40 flex items-center justify-center font-black text-sky-300 text-xs shrink-0">E${stage.num}</div>`;
+
+        const weaknessesHtml = hasWeaknesses
+          ? stage.weaknesses.map(w => {
+              const meta = ELEMENT_COLORS[w] || ELEMENT_COLORS["Físico"];
+              return `<span style="background:${meta.bg}; color:${meta.text}; border-color:${meta.border};"
+                            class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[9.5px] font-bold">
+                        <span style="background:${meta.dot};" class="w-1.5 h-1.5 rounded-full"></span>${w}
+                      </span>`;
+            }).join("")
+          : `<span class="text-[10px] text-slate-500 italic">Fraquezas variáveis</span>`;
+
+        const miniSlots = [];
+        for (let i = 0; i < stage.maxSlots; i++) {
+          const entry = stageList[i];
+          if (entry && CHAR_MAP[entry.id]) {
+            const c = CHAR_MAP[entry.id];
+            const cName = getCharDisplayName(c);
+            miniSlots.push(`
+              <button type="button" data-picker-remove-idx="${i}" title="Toque para remover ${cName}"
+                class="relative flex items-center gap-1.5 p-1 pr-2 rounded-xl border ${entry.borrowed ? "border-cyan-400/70 bg-cyan-950/30" : "border-emerald-500/45 bg-slate-900"} active:scale-95 transition min-w-0">
+                ${renderCharAvatarHtml(c, "w-7 h-7", "rounded-lg", "text-[10px]")}
+                <span class="text-[10px] font-bold text-slate-100 truncate">${cName}</span>
+                <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-slate-800 border border-slate-600 text-[10px] text-slate-300 flex items-center justify-center font-bold">×</span>
+              </button>
+            `);
+          } else {
+            miniSlots.push(`
+              <div class="flex items-center justify-center h-[38px] rounded-xl border border-dashed border-slate-700/80 bg-slate-900/40 text-[10px] font-bold text-slate-500">
+                Slot ${i + 1}
+              </div>
+            `);
+          }
+        }
+
+        headerEl.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <button type="button" id="btn-picker-prev" title="Estágio anterior"
+                class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-700 flex items-center justify-center shrink-0 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+              </button>
+              ${avatarHtml}
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <h3 class="text-sm font-extrabold text-white truncate">${stage.name}</h3>
+                  <span class="text-[10.5px] font-black px-1.5 py-0.5 rounded-md ${stageList.length >= stage.maxSlots ? "bg-amber-500/20 text-amber-300 border border-amber-500/40" : "bg-slate-800 text-slate-300 border border-slate-700"}">${stageList.length}/${stage.maxSlots}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1 mt-0.5">${weaknessesHtml}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" id="btn-picker-next" title="Próximo estágio"
+                class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-700 flex items-center justify-center transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+              </button>
+              <button type="button" id="btn-picker-close" title="Fechar"
+                class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 border border-slate-700 flex items-center justify-center text-sm font-bold transition">✕</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5 mt-2.5">${miniSlots.join("")}</div>
+        `;
+      } else {
+        weakBtn.classList.add("hidden");
+        headerEl.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-white">Banco de Personagens</h3>
+              <p class="text-[11px] text-slate-400">Toque em um personagem para escolher em quais estágios alocá-lo.</p>
+            </div>
+            <button type="button" id="btn-picker-close" title="Fechar"
+              class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 border border-slate-700 flex items-center justify-center text-sm font-bold shrink-0 transition">✕</button>
+          </div>
+        `;
+      }
+
+      const hasAnyFilter = filterElement !== "Todos" || filterPath !== "Todos" || filterStatus !== "Todos" || Boolean(searchTerm.trim()) || pickerMatchWeaknesses;
+      clearFiltersBtn.classList.toggle("hidden", !hasAnyFilter);
+
+      renderFilters();
+
+      const extraWeak = pickerMode === "stage" && stage && pickerMatchWeaknesses ? stage.weaknesses : null;
+      const available = getFilteredCharacters(extraWeak);
+      document.getElementById("picker-count").textContent = available.length;
+
+      gridEl.innerHTML = "";
+      if (!available.length) {
+        gridEl.innerHTML = `
+          <div class="col-span-full text-center py-10 text-xs text-slate-400">
+            Nenhum personagem encontrado com esses filtros.
+          </div>
+        `;
+      } else {
+        available.forEach(char => {
+          const inStage = stageCharIds.has(char.id);
+          const card = createCharCard(char, "picker", pickerStageId, -1, false, usage[char.id] || 0, { inActiveStage: inStage });
+          gridEl.appendChild(card);
+        });
+      }
+
+      if (pickerMode === "stage" && stage) {
+        footerEl.innerHTML = `
+          <div class="text-[11px] text-slate-300 font-semibold">
+            Únicos: <strong class="${rosterColor}">${uniqueCount}/${ROSTER_LIMIT}</strong>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btn-picker-footer-next"
+              class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-100 border border-slate-700 transition">
+              Próximo →
+            </button>
+            <button type="button" id="btn-picker-done"
+              class="px-4 py-2 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 transition">
+              Concluir
+            </button>
+          </div>
+        `;
+      } else {
+        footerEl.innerHTML = `
+          <div class="text-[11px] text-slate-300 font-semibold">
+            Únicos: <strong class="${rosterColor}">${uniqueCount}/${ROSTER_LIMIT}</strong>
+          </div>
+          <button type="button" id="btn-picker-done"
+            class="px-4 py-2 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 transition">
+            Concluir
+          </button>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // 9. SLOT QUICK-ACTION SHEET (Mobile & Tablet only)
+    // =========================================================================
+    function openSlotActionSheet(stageId, index) {
+      if (!currentTouchMode) return;
+      const list = state.stages[stageId];
+      if (!list || !list[index]) return;
+      activeSlotAction = { stageId, index };
+      const sheet = document.getElementById("slot-action-sheet");
+      sheet.classList.remove("hidden");
+      sheet.setAttribute("aria-hidden", "false");
+      syncBodyScrollLock();
+      renderSlotActionSheet();
+      requestAnimationFrame(() => {
+        sheet.classList.remove("sheet-hidden");
+      });
+    }
+
+    function closeSlotActionSheet() {
+      const sheet = document.getElementById("slot-action-sheet");
+      sheet.classList.add("sheet-hidden");
+      sheet.setAttribute("aria-hidden", "true");
+      activeSlotAction = null;
+      syncBodyScrollLock();
+      setTimeout(() => {
+        if (activeSlotAction === null) sheet.classList.add("hidden");
+      }, 220);
+    }
+
+    function renderSlotActionSheet() {
+      if (!activeSlotAction) return;
+      const { stageId, index } = activeSlotAction;
+      const stage = STAGE_MAP[stageId];
+      const list = state.stages[stageId] || [];
+      const entry = list[index];
+      if (!stage || !entry) {
+        closeSlotActionSheet();
+        return;
+      }
+      const char = CHAR_MAP[entry.id];
+      const displayName = getCharDisplayName(char);
+      const elemMeta = ELEMENT_COLORS[char.element] || ELEMENT_COLORS["Físico"];
+      const canMoveLeft = index > 0;
+      const canMoveRight = index < list.length - 1;
+
+      const panel = document.getElementById("slot-action-panel");
+      panel.innerHTML = `
+        <div class="md:hidden flex justify-center mb-3">
+          <div class="w-10 h-1 rounded-full bg-slate-700"></div>
+        </div>
+        <div class="flex items-center gap-3 pb-3 border-b border-slate-800">
+          ${renderCharAvatarHtml(char, "w-12 h-12", "rounded-xl border border-slate-700", "text-xs")}
+          <div class="min-w-0 flex-1">
+            <h4 class="text-sm font-extrabold text-white truncate">${displayName}</h4>
+            <p class="text-[11px] text-slate-400 flex items-center gap-1.5 mt-0.5">
+              <span style="background:${elemMeta.dot};" class="w-2 h-2 rounded-full inline-block"></span>
+              <span>${char.element} • ${char.path}</span>
+            </p>
+            <p class="text-[10.5px] text-amber-300/90 font-semibold mt-0.5">
+              ${stage.name} • Posição ${index + 1} de ${list.length}
+            </p>
+          </div>
+          <button type="button" data-slot-act="close" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-300 flex items-center justify-center font-bold">✕</button>
+        </div>
+
+        <div class="flex flex-col gap-2 mt-3">
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-slot-act="move-left" ${canMoveLeft ? "" : "disabled"}
+              class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-bold border transition ${canMoveLeft ? "bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-100 border-slate-700" : "bg-slate-900/60 text-slate-600 border-slate-800 cursor-not-allowed"}">
+              ← Mover p/ Esquerda
+            </button>
+            <button type="button" data-slot-act="move-right" ${canMoveRight ? "" : "disabled"}
+              class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-bold border transition ${canMoveRight ? "bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-100 border-slate-700" : "bg-slate-900/60 text-slate-600 border-slate-800 cursor-not-allowed"}">
+              Mover p/ Direita →
+            </button>
+          </div>
+
+          <button type="button" data-slot-act="toggle-borrowed"
+            class="flex items-center justify-between py-2.5 px-3.5 rounded-xl text-xs font-bold border active:scale-[0.98] transition ${entry.borrowed ? "bg-cyan-500/20 border-cyan-400/70 text-cyan-200" : "bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200"}">
+            <span class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full ${entry.borrowed ? "bg-cyan-400" : "bg-slate-600"}"></span>
+              Marcar como EMPRESTADO
+            </span>
+            <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-md ${entry.borrowed ? "bg-cyan-400 text-slate-950" : "bg-slate-900 text-slate-400"}">
+              ${entry.borrowed ? "Ativo" : "Off"}
+            </span>
+          </button>
+
+          <button type="button" data-slot-act="edit-stage"
+            class="flex items-center justify-center gap-2 py-2.5 px-3.5 rounded-xl text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 active:scale-[0.98] text-amber-200 border border-amber-500/35 transition">
+            Editar time de ${stage.name}
+          </button>
+
+          <button type="button" data-slot-act="remove"
+            class="flex items-center justify-center gap-2 py-2.5 px-3.5 rounded-xl text-xs font-bold bg-red-600/20 hover:bg-red-600/30 active:scale-[0.98] text-red-200 border border-red-500/45 transition">
+            Remover de ${stage.name}
+          </button>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 10. STAGE ASSIGNMENT SHEET (Mobile & Tablet "Banco Geral" → Pick Stages)
+    // =========================================================================
+    function openAssignStageSheet(charId) {
+      if (!currentTouchMode) return;
+      const char = CHAR_MAP[charId];
+      if (!char) return;
+      if (isCharBanned(char)) {
+        showToast("Personagem banido não pode entrar em estágios.");
+        return;
+      }
+      if (isTrailblazerLocked(char)) {
+        const activeTb = CHAR_MAP[getActiveTrailblazerId()];
+        showToast(`Apenas 1 caminho do Desbravador pode ser usado — remova ${activeTb ? getCharDisplayName(activeTb) : "o atual"} primeiro.`);
+        return;
+      }
+      activeAssignCharId = charId;
+      const sheet = document.getElementById("assign-stage-sheet");
+      sheet.classList.remove("hidden");
+      sheet.setAttribute("aria-hidden", "false");
+      syncBodyScrollLock();
+      renderAssignStageSheet();
+      requestAnimationFrame(() => {
+        sheet.classList.remove("sheet-hidden");
+      });
+    }
+
+    function closeAssignStageSheet() {
+      const sheet = document.getElementById("assign-stage-sheet");
+      sheet.classList.add("sheet-hidden");
+      sheet.setAttribute("aria-hidden", "true");
+      activeAssignCharId = null;
+      syncBodyScrollLock();
+      setTimeout(() => {
+        if (activeAssignCharId === null) sheet.classList.add("hidden");
+      }, 220);
+    }
+
+    function renderAssignStageSheet() {
+      if (!activeAssignCharId) return;
+      const char = CHAR_MAP[activeAssignCharId];
+      const displayName = getCharDisplayName(char);
+      const usage = getUsageCounts();
+      const used = usage[char.id] || 0;
+      const disabledMap = getDisabledStagesMap();
+
+      document.getElementById("assign-stage-header").innerHTML = `
+        <div class="flex items-center gap-3">
+          ${renderCharAvatarHtml(char, "w-11 h-11", "rounded-xl border border-slate-700", "text-xs")}
+          <div class="min-w-0 flex-1">
+            <h4 class="text-sm font-extrabold text-white truncate">${displayName}</h4>
+            <p class="text-[11px] text-slate-400">
+              Usos atuais: <strong class="${used >= MAX_USES_PER_CHAR ? "text-red-300" : "text-amber-300"}">${used}/${MAX_USES_PER_CHAR}</strong> • Toque nos estágios desejados
+            </p>
+          </div>
+          <button type="button" id="btn-x-assign-stage" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-300 flex items-center justify-center font-bold">✕</button>
+        </div>
+        <div class="mt-2.5 flex items-center justify-between gap-2">
+          <button type="button" id="btn-assign-toggle-borrowed"
+            class="filter-pill-cyan inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-200 transition ${state.borrowedMode ? "active" : ""}">
+            <span class="w-2 h-2 rounded-full ${state.borrowedMode ? "bg-cyan-400" : "bg-slate-600"}"></span>
+            <span>Modo Emprestado: ${state.borrowedMode ? "Ativo" : "Off"}</span>
+          </button>
+        </div>
+      `;
+
+      const listEl = document.getElementById("assign-stage-list");
+      listEl.innerHTML = ALL_STAGES.map(stage => {
+        const stageEntries = state.stages[stage.id] || [];
+        const isIn = stageEntries.some(e => e.id === char.id);
+        const isDisabled = Boolean(disabledMap[stage.id]);
+        const isFull = stageEntries.length >= stage.maxSlots && !isIn;
+        const isMaxedOut = used >= MAX_USES_PER_CHAR && !isIn;
+        const blocked = isDisabled || isFull || isMaxedOut;
+
+        const weakMatch = (stage.weaknesses || []).includes(char.element);
+        const weakPill = weakMatch
+          ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/35">⚡ Fraqueza</span>`
+          : "";
+
+        let statusText = `${stageEntries.length}/${stage.maxSlots}`;
+        let statusClass = "bg-slate-800 text-slate-300 border-slate-700";
+        if (isIn) {
+          statusText = "No time ✓";
+          statusClass = "bg-emerald-500/20 text-emerald-300 border-emerald-500/50";
+        } else if (isDisabled) {
+          statusText = "Desabilitado";
+          statusClass = "bg-red-950/50 text-red-300 border-red-500/30";
+        } else if (isFull) {
+          statusText = `Cheio ${stage.maxSlots}/${stage.maxSlots}`;
+          statusClass = "bg-slate-800 text-slate-500 border-slate-700";
+        }
+
+        return `
+          <button type="button" data-assign-to-stage="${stage.id}" ${blocked ? "disabled" : ""}
+            class="w-full flex items-center justify-between gap-2 p-2.5 rounded-xl border text-left transition ${isIn ? "border-emerald-500/60 bg-emerald-950/30" : blocked ? "border-slate-800 bg-slate-950/40 opacity-50 cursor-not-allowed" : "border-slate-700/80 bg-slate-950/70 hover:border-amber-400/60 active:scale-[0.98]"}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              ${stage.img
+                ? `<img src="${encodeURI(IMG_DIR + stage.img)}" alt="${stage.name}" class="w-9 h-9 rounded-lg object-cover border border-slate-700 shrink-0" />`
+                : `<div class="w-9 h-9 rounded-lg border border-sky-500/30 bg-sky-950/35 flex items-center justify-center font-black text-sky-300 text-[11px] shrink-0">E${stage.num}</div>`}
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs font-extrabold text-white truncate">${stage.name}</span>
+                  ${weakPill}
+                </div>
+                <div class="text-[10px] text-slate-400 truncate">${stage.weaknesses && stage.weaknesses.length ? stage.weaknesses.join(" • ") : "Fraquezas variáveis"}</div>
+              </div>
+            </div>
+            <span class="px-2 py-1 rounded-lg text-[10px] font-bold border shrink-0 ${statusClass}">${statusText}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // 11. SORTABLEJS (100% ATIVO SOMENTE NO DESKTOP — DESATIVADO NO MOBILE/TABLET)
+    // =========================================================================
     function destroySortables() {
       sortableInstances.forEach(s => s.destroy());
       sortableInstances = [];
@@ -1376,19 +2377,28 @@
 
     function initSortables() {
       destroySortables();
-      const bankEl = document.getElementById("bank-list");
+      // Em celulares e tablets: 0% arrastar — somente toque e pop-up
+      if (currentTouchMode) return;
 
-      sortableInstances.push(new Sortable(bankEl, {
-        group: { name: "hsr-isee", pull: "clone", put: false },
-        sort: false,
-        animation: 140,
-        filter: ".is-banned, .is-maxed",
-        preventOnFilter: true,
-        onMove: (evt) => {
-          if (evt.dragged.dataset.banned === "1" || evt.dragged.dataset.maxed === "1") return false;
-          return true;
-        }
-      }));
+      const bankEl = document.getElementById("bank-list");
+      if (bankEl) {
+        sortableInstances.push(new Sortable(bankEl, {
+          group: { name: "hsr-isee", pull: "clone", put: false },
+          sort: false,
+          draggable: ".char-card",
+          animation: 140,
+          filter: ".is-banned, .is-maxed, .is-tb-locked",
+          preventOnFilter: true,
+          onMove: (evt) => {
+            if (
+              evt.dragged.dataset.banned === "1" ||
+              evt.dragged.dataset.maxed === "1" ||
+              evt.dragged.dataset.tbLocked === "1"
+            ) return false;
+            return true;
+          }
+        }));
+      }
 
       document.querySelectorAll(".stage-dropzone").forEach(zone => {
         const stageId = zone.dataset.stageId;
@@ -1396,6 +2406,9 @@
         sortableInstances.push(new Sortable(zone, {
           group: { name: "hsr-isee", pull: !isDisabled, put: !isDisabled },
           disabled: isDisabled,
+          draggable: ".char-card",
+          filter: "[data-remove-stage]",
+          preventOnFilter: false,
           animation: 140,
           onAdd: (evt) => {
             const charId = evt.item.dataset.charId;
@@ -1412,18 +2425,29 @@
               return;
             }
 
+            const activeTbId = getActiveTrailblazerId();
+            if (isTrailblazer(char) && activeTbId && activeTbId !== charId) {
+              const activeTb = CHAR_MAP[activeTbId];
+              showToast(`Apenas 1 caminho do Desbravador pode ser usado — remova ${activeTb ? getCharDisplayName(activeTb) : "o atual"} primeiro.`);
+              renderAll();
+              return;
+            }
+
             const stage = STAGE_MAP[stageId];
             const fromStageId = evt.from.dataset.stageId;
             const usage = getUsageCounts();
+            const displayName = getCharDisplayName(char);
+
+            if (!Array.isArray(state.stages[stageId])) state.stages[stageId] = [];
 
             if (state.stages[stageId].some(e => e.id === charId)) {
-              showToast(`${char.name} já está neste estágio.`);
+              showToast(`${displayName} já está neste estágio.`);
               renderAll();
               return;
             }
 
             if (state.stages[stageId].length >= stage.maxSlots) {
-              showToast(`${stage.name} já está com 4 personagens.`);
+              showToast(`${stage.name} já está com ${stage.maxSlots} personagens.`);
               renderAll();
               return;
             }
@@ -1436,7 +2460,7 @@
               state.stages[stageId].push(movedEntry);
             } else {
               if ((usage[charId] || 0) >= MAX_USES_PER_CHAR) {
-                showToast(`${char.name} já atingiu o limite de 2/2 usos.`);
+                showToast(`${displayName} já atingiu o limite de ${MAX_USES_PER_CHAR}/${MAX_USES_PER_CHAR} usos.`);
                 renderAll();
                 return;
               }
@@ -1457,9 +2481,30 @@
             });
             state.stages[stageId] = reordered;
             saveState();
+            renderAll();
           }
         }));
       });
+    }
+
+    function syncInteractionMode(forceRender = false) {
+      const nextTouch = isMobileOrTabletMode();
+      const changed = nextTouch !== currentTouchMode;
+      currentTouchMode = nextTouch;
+
+      document.body.classList.toggle("mode-touch", currentTouchMode);
+      document.body.classList.toggle("mode-desktop", !currentTouchMode);
+
+      // Ao voltar para Desktop, fecha imediatamente qualquer pop-up de seleção mobile/tablet
+      if (!currentTouchMode) {
+        if (activeAssignCharId) closeAssignStageSheet();
+        if (activeSlotAction) closeSlotActionSheet();
+        if (pickerMode) closePickerSheet();
+      }
+
+      if (changed || forceRender) {
+        renderAll();
+      }
     }
 
     function renderAll() {
@@ -1468,41 +2513,133 @@
       renderStages();
       renderBank();
       initSortables();
+      if (currentTouchMode) {
+        if (pickerMode) renderPickerSheet();
+        if (activeSlotAction) renderSlotActionSheet();
+        if (activeAssignCharId) renderAssignStageSheet();
+      }
     }
 
     // =========================================================================
-    // 8. EVENTS
+    // 12. EVENTS
     // =========================================================================
+    let resizeTimer = null;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => syncInteractionMode(false), 120);
+    });
+
+    // Mobile/Tablet bottom dock "Personagens" button
+    document.getElementById("btn-open-bank-sheet").addEventListener("click", openBankSheet);
+
+    // Picker & sheet backdrops
+    document.getElementById("picker-backdrop").addEventListener("click", closePickerSheet);
+    document.getElementById("slot-action-backdrop").addEventListener("click", closeSlotActionSheet);
+    document.getElementById("assign-stage-backdrop").addEventListener("click", closeAssignStageSheet);
+    document.getElementById("btn-close-assign-stage").addEventListener("click", closeAssignStageSheet);
+
+    // Picker toolbar controls
+    document.getElementById("btn-picker-weakness-filter").addEventListener("click", () => {
+      pickerMatchWeaknesses = !pickerMatchWeaknesses;
+      renderPickerSheet();
+    });
+
+    document.getElementById("btn-picker-borrowed").addEventListener("click", () => {
+      state.borrowedMode = !state.borrowedMode;
+      borrowedChk.checked = state.borrowedMode;
+      saveState();
+      renderBank();
+      renderPickerSheet();
+    });
+
+    document.getElementById("btn-picker-hide-maxed").addEventListener("click", () => {
+      state.hideMaxed = !state.hideMaxed;
+      hideMaxedChk.checked = state.hideMaxed;
+      saveState();
+      renderBank();
+      renderPickerSheet();
+    });
+
+    document.getElementById("btn-picker-clear-filters").addEventListener("click", () => {
+      filterElement = "Todos";
+      filterPath = "Todos";
+      filterStatus = "Todos";
+      searchTerm = "";
+      pickerMatchWeaknesses = false;
+      document.getElementById("search-input").value = "";
+      document.getElementById("picker-search-input").value = "";
+      renderFilters();
+      renderBank();
+      renderPickerSheet();
+      initSortables();
+    });
+
+    document.getElementById("picker-search-input").addEventListener("input", (e) => {
+      searchTerm = e.target.value;
+      document.getElementById("search-input").value = searchTerm;
+      renderBank();
+      renderPickerSheet();
+    });
+
+    document.getElementById("picker-search-clear").addEventListener("click", () => {
+      searchTerm = "";
+      document.getElementById("search-input").value = "";
+      document.getElementById("picker-search-input").value = "";
+      renderBank();
+      renderPickerSheet();
+    });
+
+    // Global delegated clicks
     document.addEventListener("click", (e) => {
+      // Caelus / Stelle Switcher (Desktop & Mobile/Tablet)
+      const tbBtn = e.target.closest("[data-tb-variant]");
+      if (tbBtn) {
+        const nextVariant = tbBtn.dataset.tbVariant === "stelle" ? "stelle" : "caelus";
+        if (state.trailblazerVariant !== nextVariant) {
+          state.trailblazerVariant = nextVariant;
+          saveState();
+          renderAll();
+        }
+        return;
+      }
+
+      // Filter Element
       const elBtn = e.target.closest("[data-filter-element]");
       if (elBtn) {
         filterElement = elBtn.dataset.filterElement;
         renderFilters();
         renderBank();
+        if (pickerMode) renderPickerSheet();
         initSortables();
         return;
       }
 
+      // Filter Path
       const pathBtn = e.target.closest("[data-filter-path]");
       if (pathBtn) {
         filterPath = pathBtn.dataset.filterPath;
         renderFilters();
         renderBank();
+        if (pickerMode) renderPickerSheet();
         initSortables();
         return;
       }
 
+      // Filter Status (Buffado, Teste, Banido)
       const statusBtn = e.target.closest("[data-filter-status]");
       if (statusBtn) {
         filterStatus = statusBtn.dataset.filterStatus;
         renderFilters();
         renderBank();
+        if (pickerMode) renderPickerSheet();
         initSortables();
         return;
       }
 
+      // Remove button on stage card (Desktop & Mobile/Tablet)
       const rmBtn = e.target.closest("[data-remove-stage]");
       if (rmBtn) {
+        e.stopPropagation();
         const sId = rmBtn.dataset.removeStage;
         const idx = parseInt(rmBtn.dataset.removeIndex, 10);
         if (state.stages[sId] && !Number.isNaN(idx)) {
@@ -1512,8 +2649,166 @@
         }
         return;
       }
+
+      // Abaixo: interações exclusivas de Mobile & Tablet (nunca disparam no Desktop)
+      if (!currentTouchMode) return;
+
+      // Open Stage Picker (from + slot or "Editar" / "+ Time" button)
+      const openStageBtn = e.target.closest("[data-open-stage-picker]");
+      if (openStageBtn) {
+        openStagePicker(openStageBtn.dataset.openStagePicker);
+        return;
+      }
+
+      // Picker header/footer navigation & close buttons
+      if (e.target.closest("#btn-picker-close") || e.target.closest("#btn-picker-done")) {
+        closePickerSheet();
+        return;
+      }
+      if (e.target.closest("#btn-picker-prev")) {
+        navigatePickerStage(-1);
+        return;
+      }
+      if (e.target.closest("#btn-picker-next") || e.target.closest("#btn-picker-footer-next")) {
+        navigatePickerStage(1);
+        return;
+      }
+
+      // Remove character directly from mini-slot bar inside Picker
+      const miniRmBtn = e.target.closest("[data-picker-remove-idx]");
+      if (miniRmBtn && pickerMode === "stage" && pickerStageId) {
+        const idx = parseInt(miniRmBtn.dataset.pickerRemoveIdx, 10);
+        if (state.stages[pickerStageId] && !Number.isNaN(idx)) {
+          state.stages[pickerStageId].splice(idx, 1);
+          saveState();
+          renderAll();
+        }
+        return;
+      }
+
+      // Tap character inside Bottom Sheet / Pop-up Picker
+      const pickerCard = e.target.closest("[data-picker-char]");
+      if (pickerCard) {
+        const charId = pickerCard.dataset.pickerChar;
+        if (pickerMode === "stage" && pickerStageId) {
+          toggleCharInStage(pickerStageId, charId);
+        } else if (pickerMode === "bank") {
+          openAssignStageSheet(charId);
+        }
+        return;
+      }
+
+      // Stage Assignment Sheet interactions
+      if (e.target.closest("#btn-x-assign-stage")) {
+        closeAssignStageSheet();
+        return;
+      }
+      if (e.target.closest("#btn-assign-toggle-borrowed")) {
+        state.borrowedMode = !state.borrowedMode;
+        borrowedChk.checked = state.borrowedMode;
+        saveState();
+        renderBank();
+        if (pickerMode) renderPickerSheet();
+        renderAssignStageSheet();
+        return;
+      }
+      const assignStageBtn = e.target.closest("[data-assign-to-stage]");
+      if (assignStageBtn && activeAssignCharId) {
+        toggleCharInStage(assignStageBtn.dataset.assignToStage, activeAssignCharId);
+        return;
+      }
+
+      // Slot Quick-Action Sheet buttons
+      const slotActBtn = e.target.closest("[data-slot-act]");
+      if (slotActBtn && activeSlotAction) {
+        const act = slotActBtn.dataset.slotAct;
+        const { stageId, index } = activeSlotAction;
+        const list = state.stages[stageId];
+        if (!list || !list[index]) {
+          closeSlotActionSheet();
+          return;
+        }
+        if (act === "close") {
+          closeSlotActionSheet();
+        } else if (act === "toggle-borrowed") {
+          list[index].borrowed = !list[index].borrowed;
+          saveState();
+          renderAll();
+        } else if (act === "move-left" && index > 0) {
+          [list[index - 1], list[index]] = [list[index], list[index - 1]];
+          activeSlotAction.index = index - 1;
+          saveState();
+          renderAll();
+        } else if (act === "move-right" && index < list.length - 1) {
+          [list[index + 1], list[index]] = [list[index], list[index + 1]];
+          activeSlotAction.index = index + 1;
+          saveState();
+          renderAll();
+        } else if (act === "edit-stage") {
+          const targetStage = stageId;
+          closeSlotActionSheet();
+          openStagePicker(targetStage);
+        } else if (act === "remove") {
+          list.splice(index, 1);
+          closeSlotActionSheet();
+          saveState();
+          renderAll();
+        }
+        return;
+      }
+
+      // Tap placed character card inside a stage -> open Quick-Action Sheet (Mobile & Tablet only)
+      const stageCard = e.target.closest("[data-stage-card]");
+      if (stageCard) {
+        const sId = stageCard.dataset.stageCard;
+        const idx = parseInt(stageCard.dataset.slotIndex, 10);
+        if (!Number.isNaN(idx)) {
+          openSlotActionSheet(sId, idx);
+        }
+        return;
+      }
     });
 
+    // Seasonal Rules Pop-up Modal
+    const seasonalModal = document.getElementById("seasonal-modal");
+    const openSeasonalModal = () => {
+      renderSeasonalBanner();
+      seasonalModalOpen = true;
+      seasonalModal.classList.remove("hidden");
+      seasonalModal.classList.add("flex");
+      seasonalModal.setAttribute("aria-hidden", "false");
+      syncBodyScrollLock();
+    };
+    const closeSeasonalModal = () => {
+      seasonalModalOpen = false;
+      seasonalModal.classList.add("hidden");
+      seasonalModal.classList.remove("flex");
+      seasonalModal.setAttribute("aria-hidden", "true");
+      syncBodyScrollLock();
+    };
+    document.getElementById("btn-seasonal-rules").addEventListener("click", openSeasonalModal);
+    document.getElementById("btn-close-seasonal-modal").addEventListener("click", closeSeasonalModal);
+    document.getElementById("btn-seasonal-modal-ok").addEventListener("click", closeSeasonalModal);
+    seasonalModal.addEventListener("click", (e) => {
+      if (e.target === seasonalModal) closeSeasonalModal();
+    });
+
+    // Escape key closes active overlays
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      if (exportPreviewOpen) { closeExportPreviewModal(); return; }
+      if (seasonalModalOpen) { closeSeasonalModal(); return; }
+      if (discordModal && !discordModal.classList.contains("hidden")) { closeDiscordModal(); return; }
+      if (activeAssignCharId) { closeAssignStageSheet(); return; }
+      if (activeSlotAction) { closeSlotActionSheet(); return; }
+      if (pickerMode) { closePickerSheet(); return; }
+      if (!resetModal.classList.contains("hidden")) {
+        resetModal.classList.add("hidden");
+        resetModal.classList.remove("flex");
+      }
+    });
+
+    // Desktop bank controls
     document.getElementById("search-input").addEventListener("input", (e) => {
       searchTerm = e.target.value;
       renderBank();
@@ -1526,6 +2821,7 @@
       state.borrowedMode = e.target.checked;
       saveState();
       renderBank();
+      if (pickerMode) renderPickerSheet();
       initSortables();
     });
 
@@ -1535,125 +2831,21 @@
       state.hideMaxed = e.target.checked;
       saveState();
       renderBank();
+      if (pickerMode) renderPickerSheet();
       initSortables();
     });
 
-    // Reset Modal
-    const resetModal = document.getElementById("reset-modal");
-    document.getElementById("btn-reset").addEventListener("click", () => {
-      resetModal.classList.remove("hidden");
-      resetModal.classList.add("flex");
+    // Conta sincronizada (Desktop + Mobile/Tablet top strip + Picker)
+    ["chk-only-owned", "chk-only-owned-mobile-top", "chk-only-owned-picker"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("change", (e) => setOnlyOwnedFilter(e.target.checked));
     });
-    document.getElementById("btn-cancel-reset").addEventListener("click", () => {
-      resetModal.classList.add("hidden");
-      resetModal.classList.remove("flex");
-    });
-    document.getElementById("btn-confirm-reset").addEventListener("click", () => {
-      state = createEmptyState();
-      borrowedChk.checked = false;
-      hideMaxedChk.checked = false;
-      saveState();
-      renderAll();
-      resetModal.classList.add("hidden");
-      resetModal.classList.remove("flex");
-      showToast("Planejamento resetado!");
+    ["btn-clear-account", "btn-clear-account-mobile-top", "btn-clear-account-picker"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("click", clearSyncedAccount);
     });
 
-    // Export PNG com html-to-image (renderização nativa do navegador, sem cortes de texto)
-    document.getElementById("btn-export").addEventListener("click", async () => {
-      const area = document.getElementById("export-area");
-      let wrapper = null;
-      try {
-        showToast("Gerando imagem PNG...");
-
-        wrapper = document.createElement("div");
-        wrapper.style.position = "fixed";
-        wrapper.style.left = "-99999px";
-        wrapper.style.top = "0";
-        wrapper.style.width = "1160px";
-        wrapper.style.background = "#0b0f1d";
-        wrapper.style.zIndex = "-1";
-
-        const clone = area.cloneNode(true);
-        clone.id = "export-area-clone";
-        clone.style.width = "1160px";
-        clone.style.maxHeight = "none";
-        clone.style.height = "auto";
-        clone.style.overflow = "visible";
-        clone.style.background = "#0b0f1d";
-        clone.style.padding = "24px";
-
-        // Remove os botões X do clone para a imagem ficar limpa
-        clone.querySelectorAll("[data-remove-stage]").forEach((btn) => btn.remove());
-
-        // Evita truncamento em nomes longos na imagem final
-        clone.querySelectorAll(".truncate, .line-clamp-2").forEach((el) => {
-          el.classList.remove("truncate", "line-clamp-2");
-          el.style.whiteSpace = "normal";
-          el.style.overflow = "visible";
-        });
-
-        wrapper.appendChild(clone);
-        document.body.appendChild(wrapper);
-
-        if (document.fonts && document.fonts.ready) {
-          await document.fonts.ready;
-        }
-
-        const imgs = Array.from(clone.querySelectorAll("img"));
-        await Promise.all(imgs.map((img) => {
-          if (img.complete) return Promise.resolve();
-          return new Promise((resolve) => {
-            img.onload = resolve;
-            img.onerror = resolve;
-          });
-        }));
-
-        const dataUrl = await htmlToImage.toPng(clone, {
-          backgroundColor: "#0b0f1d",
-          pixelRatio: 2,
-          width: 1160,
-          height: clone.scrollHeight
-        });
-
-        const link = document.createElement("a");
-        link.download = "mimzy-hsr-odisseia-isee.png";
-        link.href = dataUrl;
-        link.click();
-        showToast("Imagem exportada!");
-      } catch (err) {
-        console.error(err);
-        showToast("Erro ao exportar imagem.");
-      } finally {
-        if (wrapper && wrapper.parentNode) {
-          wrapper.parentNode.removeChild(wrapper);
-        }
-      }
-    });
-
-    // Conta sincronizada (checkbox e limpar)
-    const onlyOwnedChk = document.getElementById("chk-only-owned");
-    if (onlyOwnedChk) {
-      onlyOwnedChk.addEventListener("change", (e) => {
-        onlyOwnedFilter = e.target.checked;
-        renderBank();
-        initSortables();
-      });
-    }
-    const clearAccBtn = document.getElementById("btn-clear-account");
-    if (clearAccBtn) {
-      clearAccBtn.addEventListener("click", () => {
-        syncedRosterSet = null;
-        syncedUserName = "";
-        onlyOwnedFilter = false;
-        updateAccountSyncUI();
-        renderBank();
-        initSortables();
-        showToast("Filtro da conta removido — exibindo todos os personagens.");
-      });
-    }
-
-    // Copiar Código para Discord
+    // Copiar Código para Discord (ISEE2 / ISEE1)
     const discordModal = document.getElementById("discord-code-modal");
     const discordTextarea = document.getElementById("discord-code-textarea");
     const closeDiscordModal = () => {
@@ -1671,6 +2863,9 @@
     };
 
     document.getElementById("btn-close-discord-modal").addEventListener("click", closeDiscordModal);
+    discordModal.addEventListener("click", (e) => {
+      if (e.target === discordModal) closeDiscordModal();
+    });
     document.getElementById("btn-select-copy-discord").addEventListener("click", async () => {
       const code = discordTextarea.value;
       try {
@@ -1703,10 +2898,1053 @@
       }
     });
 
-    // Inicialização: aplica parâmetros da URL, renderiza imediatamente com fallback e busca rotacao_atual.json
+    // Reset Modal
+    const resetModal = document.getElementById("reset-modal");
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      resetModal.classList.remove("hidden");
+      resetModal.classList.add("flex");
+    });
+    document.getElementById("btn-cancel-reset").addEventListener("click", () => {
+      resetModal.classList.add("hidden");
+      resetModal.classList.remove("flex");
+    });
+    document.getElementById("btn-confirm-reset").addEventListener("click", () => {
+      const prevVariant = state.trailblazerVariant;
+      state = createEmptyState();
+      state.trailblazerVariant = prevVariant;
+      borrowedChk.checked = false;
+      hideMaxedChk.checked = false;
+      saveState();
+      renderAll();
+      resetModal.classList.add("hidden");
+      resetModal.classList.remove("flex");
+      showToast("Planejamento resetado!");
+    });
+
+    // =========================================================================
+    // 13. EXPORT DE IMAGEM — WebP/JPG (leve) + PNG (original)
+    //     Compatível com Desktop, Android (incluindo econômicos), Tablet e iOS/Safari
+    // =========================================================================
+    const EXPORT_BASENAME = "mimzy-hsr-odisseia-isee";
+    const EXPORT_FORMAT_PREF_KEY = "mimzy_hsr_export_format_pref_v1";
+    const EXPORT_FORMAT_META = {
+      webp: { key: "webp", mime: "image/webp", ext: "webp", quality: 0.90, shortLabel: "WebP", badge: "Leve", hint: "Padrão recomendado" },
+      jpeg: { key: "jpeg", mime: "image/jpeg", ext: "jpg",  quality: 0.92, shortLabel: "JPG",  badge: "Leve", hint: "Padrão recomendado" },
+      png:  { key: "png",  mime: "image/png",  ext: "png",  quality: undefined, shortLabel: "PNG", badge: "Original", hint: "Sem perdas" }
+    };
+
+    const exportDataUrlCache = new Map();
+    let _webpEncodeSupportedCache = null;
+    let currentExportCanvas = null;
+    let currentExportEnv = null;
+    let currentExportCache = {};
+    let currentExportMode = "light"; // "light" | "png"
+    let currentExportLightKey = "webp"; // "webp" | "jpeg"
+    let currentExportResult = null;
+    let exportFormatSwitching = false;
+    let exportSessionCounter = 0;
+
+    function supportsCanvasWebpEncode() {
+      if (_webpEncodeSupportedCache !== null) return _webpEncodeSupportedCache;
+      try {
+        const c = document.createElement("canvas");
+        c.width = 2;
+        c.height = 2;
+        const dataUrl = c.toDataURL("image/webp");
+        _webpEncodeSupportedCache = typeof dataUrl === "string" && dataUrl.startsWith("data:image/webp");
+      } catch {
+        _webpEncodeSupportedCache = false;
+      }
+      return _webpEncodeSupportedCache;
+    }
+
+    function loadExportModePref() {
+      try {
+        const saved = localStorage.getItem(EXPORT_FORMAT_PREF_KEY);
+        return saved === "png" ? "png" : "light";
+      } catch {
+        return "light";
+      }
+    }
+
+    function saveExportModePref(mode) {
+      try {
+        localStorage.setItem(EXPORT_FORMAT_PREF_KEY, mode === "png" ? "png" : "light");
+      } catch {}
+    }
+
+    function formatExportBytes(bytes) {
+      if (!Number.isFinite(bytes) || bytes <= 0) return "";
+      if (bytes < 1024 * 1024) {
+        return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+      }
+      return `${(bytes / (1024 * 1024)).toFixed(2).replace(".", ",")} MB`;
+    }
+
+    function detectExportEnv() {
+      const ua = navigator.userAgent || "";
+      const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      const isAndroid = /Android/i.test(ua);
+      const isSafari = /^((?!chrome|android|crios|fxios|edg).)*safari/i.test(ua) || isIOS;
+      const isMobile = isMobileOrTabletMode() || isIOS || isAndroid;
+      const deviceMem = Number(navigator.deviceMemory || 0);
+      const isLowMemDevice = isMobile && deviceMem > 0 && deviceMem <= 4;
+      const supportsWebp = !isIOS && supportsCanvasWebpEncode();
+      return { isIOS, isAndroid, isSafari, isMobile, isLowMemDevice, supportsWebp };
+    }
+
+    const EXPORT_REMOTE_ASSET_BASE = "https://jguilhermesm.github.io/HSRImages/";
+
+    async function fetchBlobAsDataUrl(url, fetchOpts = {}) {
+      const res = await fetch(url, fetchOpts);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      return await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    async function toDataUrlCached(src) {
+      if (!src) return null;
+      if (src.startsWith("data:")) return src;
+      if (exportDataUrlCache.has(src)) return exportDataUrlCache.get(src);
+
+      const isFileProtocol = window.location.protocol === "file:";
+
+      if (isFileProtocol) {
+        // Navegadores bloqueiam fetch() e contaminam o canvas ao ler imagens via file:// (origin 'null').
+        // Quando aberto localmente direto pelo arquivo, tenta carregar o asset via CORS do GitHub Pages.
+        try {
+          const cleanRel = src.replace(/^\.?\//, "");
+          const remoteUrl = /^https?:\/\//i.test(src) ? src : (EXPORT_REMOTE_ASSET_BASE + cleanRel);
+          const dataUrl = await fetchBlobAsDataUrl(remoteUrl, { mode: "cors", cache: "force-cache" });
+          exportDataUrlCache.set(src, dataUrl);
+          return dataUrl;
+        } catch {
+          exportDataUrlCache.set(src, null);
+          return null;
+        }
+      }
+
+      try {
+        const dataUrl = await fetchBlobAsDataUrl(src, { cache: "force-cache" });
+        exportDataUrlCache.set(src, dataUrl);
+        return dataUrl;
+      } catch {
+        try {
+          const img = await loadImageEl(src);
+          if (!img || !img.naturalWidth) return null;
+          const c = document.createElement("canvas");
+          c.width = img.naturalWidth;
+          c.height = img.naturalHeight;
+          c.getContext("2d").drawImage(img, 0, 0);
+          const dataUrl = c.toDataURL("image/png");
+          exportDataUrlCache.set(src, dataUrl);
+          return dataUrl;
+        } catch {
+          return null;
+        }
+      }
+    }
+
+    function loadImageEl(src) {
+      return new Promise((resolve) => {
+        if (!src) { resolve(null); return; }
+        const img = new Image();
+        img.decoding = "async";
+        img.onload = () => resolve(img.naturalWidth > 0 ? img : null);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    function isCanvasNonBlank(canvas) {
+      try {
+        if (!canvas || canvas.width < 10 || canvas.height < 10) return false;
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        if (!ctx) return false;
+        let nonBgSamples = 0;
+        const cols = 6;
+        const rows = 8;
+        for (let r = 1; r < rows; r++) {
+          for (let c = 1; c < cols; c++) {
+            const x = Math.floor((canvas.width * c) / cols);
+            const y = Math.floor((canvas.height * r) / rows);
+            const px = ctx.getImageData(x, y, 1, 1).data;
+            if (px[3] > 0 && (Math.abs(px[0] - 11) > 12 || Math.abs(px[1] - 15) > 12 || Math.abs(px[2] - 29) > 12)) {
+              nonBgSamples++;
+            }
+          }
+        }
+        return nonBgSamples >= 3;
+      } catch {
+        return false;
+      }
+    }
+
+    function resolveFormatKeyFromMime(mime, fallbackKey) {
+      if (mime === "image/webp") return "webp";
+      if (mime === "image/jpeg") return "jpeg";
+      if (mime === "image/png") return "png";
+      return fallbackKey;
+    }
+
+    function canvasToEncodedResult(canvas, requestedFormatKey) {
+      const requestedMeta = EXPORT_FORMAT_META[requestedFormatKey] || EXPORT_FORMAT_META.png;
+      return new Promise((resolve, reject) => {
+        const buildResult = (blob) => {
+          const actualMime = (blob && blob.type) ? blob.type : requestedMeta.mime;
+          const actualKey = resolveFormatKeyFromMime(actualMime, requestedMeta.key);
+          const actualMeta = EXPORT_FORMAT_META[actualKey] || requestedMeta;
+          resolve({
+            blob,
+            mime: actualMeta.mime,
+            ext: actualMeta.ext,
+            formatKey: actualMeta.key,
+            shortLabel: actualMeta.shortLabel,
+            filename: `${EXPORT_BASENAME}.${actualMeta.ext}`,
+            width: canvas.width,
+            height: canvas.height,
+            objectUrl: URL.createObjectURL(blob)
+          });
+        };
+
+        if (canvas.toBlob) {
+          canvas.toBlob((blob) => {
+            if (blob && blob.size > 0) {
+              buildResult(blob);
+            } else {
+              reject(new Error(`Blob vazio ao converter canvas (${requestedMeta.mime})`));
+            }
+          }, requestedMeta.mime, requestedMeta.quality);
+          return;
+        }
+
+        try {
+          const dataUrl = canvas.toDataURL(requestedMeta.mime, requestedMeta.quality);
+          const header = dataUrl.split(",")[0] || "";
+          const mimeMatch = header.match(/data:([^;]+);/);
+          const actualMime = mimeMatch ? mimeMatch[1] : requestedMeta.mime;
+          const bin = atob(dataUrl.split(",")[1]);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          buildResult(new Blob([bytes], { type: actualMime }));
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
+
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    function drawCoverImage(ctx, img, x, y, w, h, radius) {
+      ctx.save();
+      drawRoundRect(ctx, x, y, w, h, radius);
+      ctx.clip();
+      const imgRatio = img.naturalWidth / img.naturalHeight;
+      const boxRatio = w / h;
+      let dw = w, dh = h, dx = x, dy = y;
+      if (imgRatio > boxRatio) {
+        dh = h;
+        dw = h * imgRatio;
+        dx = x - (dw - w) / 2;
+      } else {
+        dw = w;
+        dh = w / imgRatio;
+        dy = y;
+      }
+      ctx.drawImage(img, dx, dy, dw, dh);
+      ctx.restore();
+    }
+
+    function wrapCanvasText(ctx, text, maxWidth, maxLines = 2) {
+      const words = String(text || "").split(/\s+/);
+      const lines = [];
+      let current = "";
+      for (const word of words) {
+        const test = current ? `${current} ${word}` : word;
+        if (ctx.measureText(test).width <= maxWidth) {
+          current = test;
+        } else {
+          if (current) lines.push(current);
+          current = word;
+          if (lines.length === maxLines - 1) break;
+        }
+      }
+      if (current && lines.length < maxLines) lines.push(current);
+      return lines;
+    }
+
+    async function renderExportCanvasFallback(scale = 1.5) {
+      const W = 1160;
+      const PAD = 28;
+      const COL_GAP = 14;
+      const CARD_W = (W - PAD * 2 - COL_GAP) / 2;
+      const CARD_H = 248;
+      const ROW_GAP = 14;
+      const GROUP_HEADER_H = 44;
+      const GROUP_GAP = 20;
+      const HEADER_H = 74;
+
+      let totalH = PAD + HEADER_H + 14;
+      STAGE_GROUPS.forEach((group) => {
+        const rows = Math.ceil((group.stages || []).length / 2);
+        totalH += GROUP_HEADER_H + rows * CARD_H + Math.max(0, rows - 1) * ROW_GAP + GROUP_GAP;
+      });
+      totalH += PAD;
+
+      const maxPixels = 8_500_000;
+      const safeScale = Math.max(1, Math.min(scale, Math.floor(Math.sqrt(maxPixels / (W * totalH)) * 10) / 10));
+
+      const imgUrls = new Set();
+      ALL_STAGES.forEach((s) => {
+        if (s.img) imgUrls.add(encodeURI(IMG_DIR + s.img));
+        (state.stages[s.id] || []).forEach((e) => {
+          const c = CHAR_MAP[e.id];
+          if (c) imgUrls.add(encodeURI(IMG_DIR + getCharDisplayImg(c)));
+        });
+      });
+
+      const loadedMap = new Map();
+      await Promise.all(Array.from(imgUrls).map(async (url) => {
+        const dataUrl = await toDataUrlCached(url);
+        if (!dataUrl) return;
+        const img = await loadImageEl(dataUrl);
+        if (img) loadedMap.set(url, img);
+      }));
+
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(W * safeScale);
+      canvas.height = Math.round(totalH * safeScale);
+      const ctx = canvas.getContext("2d");
+      ctx.scale(safeScale, safeScale);
+
+      ctx.fillStyle = "#0b0f1d";
+      ctx.fillRect(0, 0, W, totalH);
+
+      const fontBase = '-apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif';
+      const usage = getUsageCounts();
+      const uniqueCount = Object.keys(usage).length;
+      const totalSlotsUsed = Object.values(usage).reduce((a, b) => a + b, 0);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `800 22px ${fontBase}`;
+      ctx.fillText("12 Estágios — Odisseia de Isee", PAD, PAD + 26);
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = `500 13px ${fontBase}`;
+      ctx.fillText(`MIMZY! HSR Team Planner • Personagens únicos: ${uniqueCount}/${ROSTER_LIMIT} • Vagas: ${totalSlotsUsed}/48`, PAD, PAD + 48);
+
+      ctx.strokeStyle = "rgba(51, 65, 85, 0.7)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(PAD, PAD + HEADER_H - 8);
+      ctx.lineTo(W - PAD, PAD + HEADER_H - 8);
+      ctx.stroke();
+
+      const disabledMap = getDisabledStagesMap();
+      let cursorY = PAD + HEADER_H + 10;
+
+      STAGE_GROUPS.forEach((group) => {
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = `800 13px ${fontBase}`;
+        ctx.fillText(String(group.title || "").toUpperCase(), PAD, cursorY + 14);
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = `500 11.5px ${fontBase}`;
+        ctx.fillText(String(group.subtitle || ""), PAD, cursorY + 32);
+        cursorY += GROUP_HEADER_H;
+
+        (group.stages || []).forEach((stage, sIdx) => {
+          const col = sIdx % 2;
+          const row = Math.floor(sIdx / 2);
+          const x = PAD + col * (CARD_W + COL_GAP);
+          const y = cursorY + row * (CARD_H + ROW_GAP);
+          const list = state.stages[stage.id] || [];
+          const isDisabled = Boolean(disabledMap[stage.id]);
+          const chosenBranchName = disabledMap[stage.id] || "";
+
+          const tierStroke = stage.tier === "elite"
+            ? "rgba(56, 189, 248, 0.35)"
+            : stage.tier === "boss"
+              ? "rgba(168, 85, 247, 0.45)"
+              : "rgba(239, 68, 68, 0.55)";
+
+          ctx.save();
+          if (isDisabled) ctx.globalAlpha = 0.48;
+
+          drawRoundRect(ctx, x, y, CARD_W, CARD_H, 16);
+          ctx.fillStyle = "#11182c";
+          ctx.fill();
+          ctx.strokeStyle = tierStroke;
+          ctx.lineWidth = 1.25;
+          ctx.stroke();
+
+          const avX = x + 12, avY = y + 12, avS = 46;
+          const stageImgUrl = stage.img ? encodeURI(IMG_DIR + stage.img) : null;
+          const stageImg = stageImgUrl ? loadedMap.get(stageImgUrl) : null;
+          if (stageImg) {
+            drawCoverImage(ctx, stageImg, avX, avY, avS, avS, 10);
+          } else {
+            drawRoundRect(ctx, avX, avY, avS, avS, 10);
+            ctx.fillStyle = "rgba(12, 74, 110, 0.45)";
+            ctx.fill();
+            ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
+            ctx.stroke();
+            ctx.fillStyle = "#7dd3fc";
+            ctx.font = `800 13px ${fontBase}`;
+            ctx.textAlign = "center";
+            ctx.fillText(`E${stage.num}`, avX + avS / 2, avY + avS / 2 + 5);
+            ctx.textAlign = "left";
+          }
+
+          ctx.fillStyle = "#ffffff";
+          ctx.font = `800 15px ${fontBase}`;
+          ctx.fillText(stage.name, avX + avS + 10, y + 28);
+
+          ctx.fillStyle = list.length >= stage.maxSlots ? "#fcd34d" : "#cbd5e1";
+          ctx.font = `700 12px ${fontBase}`;
+          ctx.textAlign = "right";
+          ctx.fillText(`${list.length}/${stage.maxSlots}`, x + CARD_W - 14, y + 28);
+          ctx.textAlign = "left";
+
+          let pillX = avX + avS + 10;
+          const pillY = y + 36;
+          if (stage.weaknesses && stage.weaknesses.length) {
+            stage.weaknesses.forEach((w) => {
+              const meta = ELEMENT_COLORS[w] || ELEMENT_COLORS["Físico"];
+              ctx.font = `700 10px ${fontBase}`;
+              const tw = ctx.measureText(w).width + 20;
+              drawRoundRect(ctx, pillX, pillY, tw, 18, 6);
+              ctx.fillStyle = meta.bg;
+              ctx.fill();
+              ctx.strokeStyle = meta.border;
+              ctx.lineWidth = 1;
+              ctx.stroke();
+
+              ctx.beginPath();
+              ctx.arc(pillX + 8, pillY + 9, 3, 0, Math.PI * 2);
+              ctx.fillStyle = meta.dot;
+              ctx.fill();
+
+              ctx.fillStyle = meta.text;
+              ctx.fillText(w, pillX + 14, pillY + 12.5);
+              pillX += tw + 5;
+            });
+          } else {
+            ctx.fillStyle = "#64748b";
+            ctx.font = `italic 10.5px ${fontBase}`;
+            ctx.fillText("Fraquezas variáveis", pillX, pillY + 12);
+          }
+
+          const dzX = x + 12, dzY = y + 68, dzW = CARD_W - 24, dzH = CARD_H - 80;
+          drawRoundRect(ctx, dzX, dzY, dzW, dzH, 12);
+          ctx.fillStyle = "rgba(2, 6, 23, 0.72)";
+          ctx.fill();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = isDisabled ? "rgba(239, 68, 68, 0.45)" : "rgba(51, 65, 85, 0.85)";
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          if (isDisabled) {
+            ctx.fillStyle = "#fca5a5";
+            ctx.font = `700 12px ${fontBase}`;
+            ctx.textAlign = "center";
+            ctx.fillText(`Desabilitado — rota alternativa escolhida (${chosenBranchName})`, dzX + dzW / 2, dzY + dzH / 2 + 4);
+            ctx.textAlign = "left";
+          } else {
+            const slotGap = 8;
+            const slotW = (dzW - 16 - slotGap * 3) / 4;
+            const slotH = dzH - 16;
+
+            list.forEach((entry, idx) => {
+              const char = CHAR_MAP[entry.id];
+              if (!char) return;
+              const displayName = getCharDisplayName(char);
+              const sx = dzX + 8 + idx * (slotW + slotGap);
+              const sy = dzY + 8;
+              const elemMeta = ELEMENT_COLORS[char.element] || ELEMENT_COLORS["Físico"];
+
+              drawRoundRect(ctx, sx, sy, slotW, slotH, 10);
+              ctx.fillStyle = "#080d1a";
+              ctx.fill();
+              ctx.strokeStyle = char.rarity === 5 ? "rgba(245, 158, 11, 0.55)" : "rgba(192, 132, 252, 0.5)";
+              ctx.lineWidth = 1;
+              ctx.stroke();
+
+              const imgS = 58;
+              const imgX = sx + (slotW - imgS) / 2;
+              const imgY = sy + 8;
+              const cUrl = encodeURI(IMG_DIR + getCharDisplayImg(char));
+              const cImg = loadedMap.get(cUrl);
+              if (cImg) {
+                drawCoverImage(ctx, cImg, imgX, imgY, imgS, imgS, 8);
+              } else {
+                drawRoundRect(ctx, imgX, imgY, imgS, imgS, 8);
+                ctx.fillStyle = elemMeta.bg;
+                ctx.fill();
+                ctx.fillStyle = elemMeta.text;
+                ctx.font = `800 14px ${fontBase}`;
+                ctx.textAlign = "center";
+                ctx.fillText(displayName.slice(0, 2).toUpperCase(), imgX + imgS / 2, imgY + imgS / 2 + 5);
+              }
+
+              ctx.beginPath();
+              ctx.arc(imgX + imgS - 6, imgY + imgS - 6, 5, 0, Math.PI * 2);
+              ctx.fillStyle = elemMeta.dot;
+              ctx.fill();
+              ctx.strokeStyle = "#080d1a";
+              ctx.lineWidth = 2;
+              ctx.stroke();
+
+              let badgeY = imgY + imgS + 5;
+              const badges = [];
+              if (SEASONAL_BUFFED.has(char.id)) badges.push({ label: "BUFFADA", bg: "#fbbf24", fg: "#020617" });
+              if (SEASONAL_TRIAL.has(char.id)) badges.push({ label: "TESTE", bg: "#38bdf8", fg: "#020617" });
+              if (entry.borrowed) badges.push({ label: "EMPRESTADO", bg: "#2dd4bf", fg: "#020617" });
+
+              if (badges.length) {
+                const b = badges[0];
+                ctx.font = `800 8.5px ${fontBase}`;
+                const bw = Math.min(slotW - 10, ctx.measureText(b.label).width + 10);
+                const bx = sx + (slotW - bw) / 2;
+                drawRoundRect(ctx, bx, badgeY, bw, 13, 3);
+                ctx.fillStyle = b.bg;
+                ctx.fill();
+                ctx.fillStyle = b.fg;
+                ctx.textAlign = "center";
+                ctx.fillText(b.label, sx + slotW / 2, badgeY + 9.5);
+                badgeY += 16;
+              }
+
+              ctx.fillStyle = "#f1f5f9";
+              ctx.font = `700 10.5px ${fontBase}`;
+              ctx.textAlign = "center";
+              const lines = wrapCanvasText(ctx, displayName, slotW - 10, 2);
+              lines.forEach((line, lIdx) => {
+                ctx.fillText(line, sx + slotW / 2, badgeY + 12 + lIdx * 12);
+              });
+              ctx.textAlign = "left";
+            });
+          }
+
+          ctx.restore();
+        });
+
+        const rows = Math.ceil((group.stages || []).length / 2);
+        cursorY += rows * CARD_H + Math.max(0, rows - 1) * ROW_GAP + GROUP_GAP;
+      });
+
+      return canvas;
+    }
+
+    function triggerBlobDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      link.rel = "noopener";
+      link.style.display = "none";
+      document.body.appendChild(link);
+      link.click();
+      setTimeout(() => {
+        if (link.parentNode) link.parentNode.removeChild(link);
+        URL.revokeObjectURL(url);
+      }, 6000);
+    }
+
+    function clearExportSessionResources() {
+      Object.values(currentExportCache).forEach((entry) => {
+        if (entry && entry.objectUrl) {
+          URL.revokeObjectURL(entry.objectUrl);
+        }
+      });
+      currentExportCache = {};
+      currentExportResult = null;
+      if (currentExportCanvas) {
+        try {
+          currentExportCanvas.width = 0;
+          currentExportCanvas.height = 0;
+        } catch {}
+        currentExportCanvas = null;
+      }
+      currentExportEnv = null;
+      exportFormatSwitching = false;
+    }
+
+    function canNativeShareExportResult(res) {
+      if (!res || !res.blob) return false;
+      try {
+        if (navigator.share && navigator.canShare && typeof File !== "undefined") {
+          const testFile = new File([res.blob], res.filename, { type: res.mime });
+          return navigator.canShare({ files: [testFile] });
+        }
+      } catch {
+        return false;
+      }
+      return false;
+    }
+
+    function canDesktopCopyImage(env) {
+      if (!env || env.isMobile) return false;
+      return Boolean(navigator.clipboard && navigator.clipboard.write && typeof ClipboardItem !== "undefined");
+    }
+
+    function applyActionButtonTone(btn, isPrimary) {
+      if (!btn) return;
+      const primaryClasses = ["bg-amber-500", "hover:bg-amber-400", "text-slate-950", "font-extrabold"];
+      const secondaryClasses = ["bg-slate-800", "hover:bg-slate-700", "text-slate-100", "border", "border-slate-700", "font-bold"];
+      btn.classList.remove(...primaryClasses, ...secondaryClasses);
+      btn.classList.add(...(isPrimary ? primaryClasses : secondaryClasses));
+    }
+
+    function applyFormatOptionVisuals() {
+      const lightBtn = document.getElementById("btn-export-fmt-light");
+      const pngBtn = document.getElementById("btn-export-fmt-png");
+      const lightLabel = document.getElementById("export-fmt-light-label");
+      const lightBadge = document.getElementById("export-fmt-light-badge");
+      const lightSize = document.getElementById("export-fmt-light-size");
+      const lightDot = document.getElementById("export-fmt-light-dot");
+      const pngSize = document.getElementById("export-fmt-png-size");
+      const pngDot = document.getElementById("export-fmt-png-dot");
+
+      const lightMeta = EXPORT_FORMAT_META[currentExportLightKey] || EXPORT_FORMAT_META.webp;
+      const lightActive = currentExportMode === "light";
+
+      lightLabel.textContent = lightMeta.shortLabel;
+      lightBadge.textContent = lightMeta.badge;
+
+      const lightCached = currentExportCache[currentExportLightKey];
+      const pngCached = currentExportCache.png;
+
+      lightSize.textContent = lightCached ? formatExportBytes(lightCached.blob.size) : lightMeta.hint;
+      pngSize.textContent = pngCached ? formatExportBytes(pngCached.blob.size) : EXPORT_FORMAT_META.png.hint;
+
+      const activeBtnClasses = ["bg-amber-500/15", "border-amber-400/70", "text-amber-100"];
+      const inactiveBtnClasses = ["bg-slate-900/90", "border-slate-700/90", "text-slate-300", "hover:border-slate-500"];
+
+      lightBtn.setAttribute("aria-checked", lightActive ? "true" : "false");
+      pngBtn.setAttribute("aria-checked", lightActive ? "false" : "true");
+
+      lightBtn.classList.remove(...activeBtnClasses, ...inactiveBtnClasses);
+      lightBtn.classList.add(...(lightActive ? activeBtnClasses : inactiveBtnClasses));
+      lightSize.className = `text-[10.5px] truncate ${lightActive ? "text-amber-200/85" : "text-slate-400"}`;
+      lightDot.className = `w-2.5 h-2.5 rounded-full shrink-0 ${lightActive ? "bg-amber-400" : "bg-slate-700"}`;
+
+      pngBtn.classList.remove(...activeBtnClasses, ...inactiveBtnClasses);
+      pngBtn.classList.add(...(lightActive ? inactiveBtnClasses : activeBtnClasses));
+      pngSize.className = `text-[10.5px] truncate ${!lightActive ? "text-amber-200/85" : "text-slate-400"}`;
+      pngDot.className = `w-2.5 h-2.5 rounded-full shrink-0 ${!lightActive ? "bg-amber-400" : "bg-slate-700"}`;
+    }
+
+    function updateExportModalControls() {
+      const res = currentExportResult;
+      const env = currentExportEnv || detectExportEnv();
+      if (!res) return;
+
+      const titleEl = document.getElementById("export-preview-title");
+      const subtitleEl = document.getElementById("export-preview-subtitle");
+      const metaEl = document.getElementById("export-preview-meta");
+      const compatNoteEl = document.getElementById("export-preview-compat-note");
+      const imgEl = document.getElementById("export-preview-img");
+      const shareBtn = document.getElementById("btn-export-share");
+      const shareLabel = document.getElementById("btn-export-share-label");
+      const downloadBtn = document.getElementById("btn-export-download");
+      const downloadLabel = document.getElementById("btn-export-download-label");
+      const copyBtn = document.getElementById("btn-export-copy");
+      const closeBtn = document.getElementById("btn-export-close");
+
+      applyFormatOptionVisuals();
+
+      imgEl.src = res.objectUrl;
+      imgEl.style.opacity = "1";
+
+      titleEl.textContent = `Imagem ${res.shortLabel} pronta!`;
+
+      const sizeText = formatExportBytes(res.blob.size);
+      metaEl.textContent = `${res.shortLabel} • ${sizeText} • ${res.width}×${res.height}px`;
+
+      if (currentExportLightKey === "jpeg") {
+        compatNoteEl.textContent = env.isIOS ? "iOS usa JPG leve" : "Safari usa JPG leve";
+        compatNoteEl.classList.remove("hidden");
+      } else {
+        compatNoteEl.textContent = "";
+        compatNoteEl.classList.add("hidden");
+      }
+
+      const canShare = canNativeShareExportResult(res);
+      const canCopy = canDesktopCopyImage(env);
+
+      shareBtn.classList.toggle("hidden", !canShare);
+      copyBtn.classList.toggle("hidden", !canCopy);
+
+      downloadLabel.textContent = `Baixar ${res.shortLabel}`;
+
+      if (env.isIOS) {
+        shareLabel.textContent = "Compartilhar / Salvar";
+        subtitleEl.textContent = canShare
+          ? "Toque em Compartilhar / Salvar para guardar nas Fotos ou enviar no Discord/WhatsApp."
+          : "Segure o dedo na imagem para salvar nas Fotos ou toque em Baixar.";
+        applyActionButtonTone(shareBtn, canShare);
+        applyActionButtonTone(downloadBtn, !canShare);
+        shareBtn.style.order = "1";
+        downloadBtn.style.order = "2";
+        copyBtn.style.order = "3";
+        closeBtn.style.order = "4";
+      } else if (env.isAndroid || env.isMobile) {
+        shareLabel.textContent = "Compartilhar";
+        subtitleEl.textContent = canShare
+          ? "Toque em Baixar para salvar na galeria ou em Compartilhar para enviar direto."
+          : "Toque em Baixar para salvar a imagem no aparelho.";
+        applyActionButtonTone(downloadBtn, true);
+        applyActionButtonTone(shareBtn, false);
+        downloadBtn.style.order = "1";
+        shareBtn.style.order = "2";
+        copyBtn.style.order = "3";
+        closeBtn.style.order = "4";
+      } else {
+        shareLabel.textContent = "Compartilhar";
+        subtitleEl.textContent = canCopy
+          ? "Escolha o formato ideal, clique em Baixar ou copie direto para colar no Discord."
+          : "Escolha entre formato leve ou PNG original e clique em Baixar.";
+        applyActionButtonTone(downloadBtn, true);
+        applyActionButtonTone(shareBtn, false);
+        downloadBtn.style.order = "1";
+        copyBtn.style.order = "2";
+        shareBtn.style.order = "3";
+        closeBtn.style.order = "4";
+      }
+    }
+
+    async function ensureExportFormatEncoded(formatKey, sessionId) {
+      if (currentExportCache[formatKey]) {
+        return currentExportCache[formatKey];
+      }
+      if (!currentExportCanvas) {
+        throw new Error("Canvas de exportação indisponível.");
+      }
+
+      let encoded = await canvasToEncodedResult(currentExportCanvas, formatKey);
+
+      // Segurança extra: se algum navegador/WebView pediu WebP e devolveu PNG silenciosamente,
+      // faz fallback automático para JPEG leve para não entregar PNG disfarçado de WebP.
+      if (formatKey === "webp" && encoded.formatKey === "png") {
+        URL.revokeObjectURL(encoded.objectUrl);
+        currentExportLightKey = "jpeg";
+        encoded = await canvasToEncodedResult(currentExportCanvas, "jpeg");
+      }
+
+      if (sessionId !== exportSessionCounter || !currentExportCanvas) {
+        URL.revokeObjectURL(encoded.objectUrl);
+        return null;
+      }
+
+      currentExportCache[encoded.formatKey] = encoded;
+      return encoded;
+    }
+
+    async function selectExportMode(mode, { persist = false } = {}) {
+      if (!currentExportCanvas) return false;
+      const targetMode = mode === "png" ? "png" : "light";
+      const sessionId = exportSessionCounter;
+
+      if (exportFormatSwitching) return false;
+      exportFormatSwitching = true;
+
+      const lightBtn = document.getElementById("btn-export-fmt-light");
+      const pngBtn = document.getElementById("btn-export-fmt-png");
+      const imgEl = document.getElementById("export-preview-img");
+      const metaEl = document.getElementById("export-preview-meta");
+
+      const targetKey = targetMode === "png" ? "png" : currentExportLightKey;
+      const needsEncode = !currentExportCache[targetKey];
+
+      if (needsEncode) {
+        lightBtn.disabled = true;
+        pngBtn.disabled = true;
+        if (imgEl.getAttribute("src")) imgEl.style.opacity = "0.55";
+        metaEl.textContent = `Convertendo para ${EXPORT_FORMAT_META[targetKey].shortLabel}...`;
+      }
+
+      try {
+        const encoded = await ensureExportFormatEncoded(targetKey, sessionId);
+        if (!encoded || sessionId !== exportSessionCounter) return false;
+
+        currentExportMode = targetMode;
+        currentExportResult = encoded;
+        if (persist) saveExportModePref(targetMode);
+        updateExportModalControls();
+        return true;
+      } catch (err) {
+        console.error("Erro ao converter formato da imagem:", err);
+        if (sessionId === exportSessionCounter) {
+          imgEl.style.opacity = "1";
+          showToast("Não foi possível converter para esse formato.");
+        }
+        return false;
+      } finally {
+        lightBtn.disabled = false;
+        pngBtn.disabled = false;
+        exportFormatSwitching = false;
+      }
+    }
+
+    async function openExportPreviewModal(canvas, env) {
+      clearExportSessionResources();
+      exportSessionCounter += 1;
+
+      currentExportCanvas = canvas;
+      currentExportEnv = env;
+      currentExportLightKey = env.supportsWebp ? "webp" : "jpeg";
+
+      const initialMode = loadExportModePref();
+      const ok = await selectExportMode(initialMode, { persist: false });
+      if (!ok) {
+        clearExportSessionResources();
+        throw new Error("Falha ao gerar prévia da imagem.");
+      }
+
+      const modal = document.getElementById("export-preview-modal");
+      exportPreviewOpen = true;
+      modal.classList.remove("hidden");
+      modal.setAttribute("aria-hidden", "false");
+      syncBodyScrollLock();
+      requestAnimationFrame(() => {
+        modal.classList.remove("sheet-hidden");
+      });
+    }
+
+    function closeExportPreviewModal() {
+      const modal = document.getElementById("export-preview-modal");
+      modal.classList.add("sheet-hidden");
+      modal.setAttribute("aria-hidden", "true");
+      exportPreviewOpen = false;
+      exportSessionCounter += 1;
+      syncBodyScrollLock();
+      setTimeout(() => {
+        if (!exportPreviewOpen) {
+          modal.classList.add("hidden");
+          const img = document.getElementById("export-preview-img");
+          if (img) img.removeAttribute("src");
+          clearExportSessionResources();
+        }
+      }, 220);
+    }
+
+    document.getElementById("export-preview-backdrop").addEventListener("click", closeExportPreviewModal);
+    document.getElementById("btn-export-close-x").addEventListener("click", closeExportPreviewModal);
+    document.getElementById("btn-export-close").addEventListener("click", closeExportPreviewModal);
+
+    document.getElementById("btn-export-fmt-light").addEventListener("click", () => {
+      if (currentExportMode === "light") return;
+      selectExportMode("light", { persist: true });
+    });
+
+    document.getElementById("btn-export-fmt-png").addEventListener("click", () => {
+      if (currentExportMode === "png") return;
+      selectExportMode("png", { persist: true });
+    });
+
+    document.getElementById("btn-export-share").addEventListener("click", async () => {
+      const res = currentExportResult;
+      if (!res || !res.blob) return;
+      try {
+        // Síncrono antes do navigator.share para preservar ativação do gesto no iOS Safari
+        const file = new File([res.blob], res.filename, { type: res.mime });
+        await navigator.share({
+          files: [file],
+          title: "MIMZY! - HSR Team Planner (Odisseia de Isee)"
+        });
+      } catch (err) {
+        if (err && err.name !== "AbortError") {
+          showToast(`Não foi possível compartilhar. Use Baixar ${res.shortLabel} ou segure na imagem.`);
+        }
+      }
+    });
+
+    document.getElementById("btn-export-download").addEventListener("click", () => {
+      const res = currentExportResult;
+      if (!res || !res.blob) return;
+      triggerBlobDownload(res.blob, res.filename);
+      showToast(`Baixando ${res.shortLabel} (${formatExportBytes(res.blob.size)})!`);
+    });
+
+    document.getElementById("btn-export-copy").addEventListener("click", async () => {
+      if (!currentExportCanvas) return;
+      const copyBtn = document.getElementById("btn-export-copy");
+      const sessionId = exportSessionCounter;
+      copyBtn.disabled = true;
+      try {
+        // Clipboard de imagem exige image/png na maioria dos navegadores desktop
+        if (currentExportCache.png) {
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": currentExportCache.png.blob })]);
+        } else {
+          const pngBlobPromise = ensureExportFormatEncoded("png", sessionId).then((res) => {
+            if (!res) throw new Error("Exportação cancelada");
+            applyFormatOptionVisuals();
+            return res.blob;
+          });
+          try {
+            await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlobPromise })]);
+          } catch {
+            const resolvedBlob = await pngBlobPromise;
+            await navigator.clipboard.write([new ClipboardItem({ "image/png": resolvedBlob })]);
+          }
+        }
+        showToast("Imagem copiada! Agora basta colar (Ctrl+V) no Discord.");
+      } catch (err) {
+        console.warn("Clipboard de imagem indisponível:", err);
+        showToast("Não foi possível copiar a imagem. Use o botão Baixar.");
+      } finally {
+        copyBtn.disabled = false;
+      }
+    });
+
+    document.getElementById("btn-export").addEventListener("click", async () => {
+      const btnExport = document.getElementById("btn-export");
+      const area = document.getElementById("export-area");
+      const env = detectExportEnv();
+      const { isIOS, isAndroid, isSafari, isMobile, isLowMemDevice } = env;
+      let wrapper = null;
+
+      if (btnExport.disabled) return;
+      btnExport.disabled = true;
+      btnExport.classList.add("opacity-70", "cursor-wait");
+
+      try {
+        showToast("Gerando imagem...");
+        let finalCanvas = null;
+
+        try {
+          wrapper = document.createElement("div");
+          wrapper.style.position = "fixed";
+          wrapper.style.left = "0";
+          wrapper.style.top = "0";
+          wrapper.style.width = "1160px";
+          wrapper.style.background = "#0b0f1d";
+          wrapper.style.opacity = "0.001";
+          wrapper.style.pointerEvents = "none";
+          wrapper.style.zIndex = "-1";
+
+          const clone = area.cloneNode(true);
+          clone.id = "export-area-clone";
+          clone.style.width = "1160px";
+          clone.style.maxHeight = "none";
+          clone.style.height = "auto";
+          clone.style.overflow = "visible";
+          clone.style.background = "#0b0f1d";
+          clone.style.padding = "24px";
+
+          clone.querySelectorAll("[data-remove-stage], .export-hide").forEach((el) => el.remove());
+
+          clone.querySelectorAll("[class*='backdrop-blur']").forEach((el) => {
+            el.style.backdropFilter = "none";
+            el.style.webkitBackdropFilter = "none";
+          });
+
+          clone.querySelectorAll(".group-grid").forEach((grid) => {
+            grid.style.display = "grid";
+            grid.style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
+            grid.style.gap = "12px";
+          });
+
+          clone.querySelectorAll(".truncate, .line-clamp-2").forEach((el) => {
+            el.classList.remove("truncate", "line-clamp-2");
+            el.style.whiteSpace = "normal";
+            el.style.overflow = "visible";
+          });
+
+          wrapper.appendChild(clone);
+          document.body.appendChild(wrapper);
+
+          const imgs = Array.from(clone.querySelectorAll("img"));
+          await Promise.all(imgs.map(async (img) => {
+            img.removeAttribute("loading");
+            img.loading = "eager";
+            img.decoding = "sync";
+            const src = img.getAttribute("src");
+            const dataUrl = await toDataUrlCached(src);
+            if (dataUrl) {
+              img.src = dataUrl;
+              if (img.decode) {
+                try { await img.decode(); } catch {}
+              }
+            } else {
+              if (img.nextElementSibling) img.nextElementSibling.style.display = "flex";
+              img.remove();
+            }
+          }));
+
+          const exportW = 1160;
+          const exportH = Math.max(400, clone.scrollHeight);
+          const maxPixels = (isIOS || isLowMemDevice) ? 8_000_000 : (isMobile || isSafari ? 10_000_000 : 16_000_000);
+          const maxRatio = (isIOS || isLowMemDevice) ? 1.5 : (isMobile ? 1.75 : 2);
+          const safeRatio = Math.max(1, Math.min(maxRatio, Math.floor(Math.sqrt(maxPixels / (exportW * exportH)) * 10) / 10));
+
+          const exportOpts = {
+            backgroundColor: "#0b0f1d",
+            pixelRatio: safeRatio,
+            width: exportW,
+            height: exportH,
+            skipFonts: true,
+            cacheBust: false
+          };
+
+          if (isSafari) {
+            await htmlToImage.toPng(clone, { ...exportOpts, pixelRatio: 1 }).catch(() => {});
+          }
+
+          const candidate = await htmlToImage.toCanvas(clone, exportOpts);
+          if (isCanvasNonBlank(candidate)) {
+            finalCanvas = candidate;
+          }
+        } catch (htiErr) {
+          console.warn("html-to-image falhou, ativando fallback Canvas 2D:", htiErr);
+        } finally {
+          if (wrapper && wrapper.parentNode) {
+            wrapper.parentNode.removeChild(wrapper);
+          }
+        }
+
+        if (!finalCanvas) {
+          finalCanvas = await renderExportCanvasFallback((isIOS || isLowMemDevice) ? 1.5 : 2);
+        }
+
+        await openExportPreviewModal(finalCanvas, env);
+
+        if (isIOS) {
+          showToast("Imagem pronta! Toque em Compartilhar / Salvar.");
+        } else if (isAndroid || isMobile) {
+          showToast("Imagem pronta! Toque em Baixar ou Compartilhar.");
+        } else {
+          showToast("Prévia pronta! Escolha WebP ou PNG para baixar.");
+        }
+      } catch (err) {
+        console.error(err);
+        showToast("Erro ao exportar imagem.");
+      } finally {
+        btnExport.disabled = false;
+        btnExport.classList.remove("opacity-70", "cursor-wait");
+      }
+    });
+
+    // =========================================================================
+    // 14. INICIALIZAÇÃO (Modo Desktop vs Mobile/Tablet + URL params + rotacao_atual.json)
+    // =========================================================================
     async function initApp() {
       applyUrlParams();
-      renderAll();
+      syncInteractionMode(true);
 
       try {
         const res = await fetch(`./rotacao_atual.json?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-store" });

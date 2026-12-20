@@ -204,15 +204,15 @@
       ]
     },
     {
-      "title": "Bloco 5 — Reta Final (Chefes Fortes)",
-      "subtitle": "Ordem exata ainda não confirmada oficialmente — trate como estimativa",
-      "badgeClass": "bg-red-500/15 text-red-300 border-red-500/30",
+      "title": "Bloco 5 — Último Chefe Normal",
+      "subtitle": "Último chefe regular antes da reta final",
+      "badgeClass": "bg-purple-500/15 text-purple-300 border-purple-500/30",
       "stages": [
         {
           "id": "s10",
           "num": 10,
           "name": "Icor",
-          "tier": "strong",
+          "tier": "boss",
           "tags": [
             "Escudo",
             "Tenacidade"
@@ -224,7 +224,14 @@
           ],
           "img": "icor.png",
           "maxSlots": 4
-        },
+        }
+      ]
+    },
+    {
+      "title": "Bloco 6 — Reta Final (Chefes Fortes)",
+      "subtitle": "Ordem exata ainda não confirmada oficialmente — trate como estimativa",
+      "badgeClass": "bg-red-500/15 text-red-300 border-red-500/30",
+      "stages": [
         {
           "id": "s11",
           "num": 11,
