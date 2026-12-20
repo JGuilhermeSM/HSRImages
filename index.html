@@ -4,6 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MIMZY! - HSR Team Planner (Odisseia de Isee)</title>
+  <meta name="description" content="Planejador interativo de times para a Odisseia de Isee em Honkai: Star Rail — criado pelo canal MIMZY! com integração para Discord." />
+  <meta name="theme-color" content="#f59e0b" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="MIMZY! - HSR Team Planner (Odisseia de Isee)" />
+  <meta property="og:description" content="Monte seus 12 estágios da Odisseia de Isee, respeite banimentos, limite de 2 usos e exporte em PNG ou compartilhe direto no Discord." />
+  <meta property="og:url" content="https://jguilhermesm.github.io/HSRImages/" />
+  <meta property="og:image" content="https://jguilhermesm.github.io/HSRImages/preview.png" />
+  <meta name="twitter:card" content="summary_large_image" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
@@ -128,34 +136,39 @@
   <!-- TOP HEADER (Compact single-row on mobile, full on desktop) -->
   <header class="border-b border-slate-800/90 bg-slate-950/90 backdrop-blur-md sticky top-0 z-30">
     <div class="max-w-[1600px] mx-auto px-3 sm:px-4 py-2 sm:py-3 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
         <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center font-black text-slate-950 text-xs sm:text-sm shadow-lg shadow-amber-500/20 shrink-0">
           HSR
         </div>
         <div class="min-w-0">
           <h1 class="text-sm sm:text-xl font-extrabold tracking-tight text-white leading-tight truncate">
-            <span class="sm:hidden">MIMZY! Planner</span>
+            <span class="sm:hidden">MIMZY!</span>
             <span class="hidden sm:inline">MIMZY! - HSR Team Planner</span>
           </h1>
           <p class="hidden sm:block text-xs text-slate-400">
-            Odisseia de Isee (12 estágios • máx. 2 usos por personagem) — feito pelo canal <a href="https://www.youtube.com/@mimzy_official" target="_blank" rel="noopener noreferrer" class="text-amber-300 hover:text-amber-200 font-semibold underline decoration-amber-400/50 hover:decoration-amber-300 underline-offset-2 transition">MIMZY!</a>
+            <span id="header-subtitle">Odisseia de Isee (12 estágios • máx. 2 usos por personagem)</span> — feito pelo canal <a href="https://www.youtube.com/@mimzy_official" target="_blank" rel="noopener noreferrer" class="text-amber-300 hover:text-amber-200 font-semibold underline decoration-amber-400/50 hover:decoration-amber-300 underline-offset-2 transition">MIMZY!</a>
           </p>
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <div class="flex items-center gap-1 sm:gap-2 shrink-0">
         <span id="save-indicator" class="hidden md:inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
           Salvo automaticamente
         </span>
-        <button id="btn-export" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 transition shadow-sm min-h-[34px]">
+        <button id="btn-export" class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 transition shadow-sm min-h-[34px]">
           <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/></svg>
           <span class="hidden sm:inline">Exportar PNG</span>
           <span class="sm:hidden">PNG</span>
         </button>
-        <button id="btn-reset" class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-slate-800 hover:bg-red-900/60 active:scale-95 text-slate-200 hover:text-red-200 border border-slate-700 hover:border-red-500/50 transition min-h-[34px]">
+        <button id="btn-copy-discord" title="Copiar código compacto dos seus times para colar no bot do Discord" class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white transition shadow-sm min-h-[34px]">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+          <span class="hidden sm:inline">Copiar p/ Discord</span>
+          <span class="sm:hidden">Discord</span>
+        </button>
+        <button id="btn-reset" title="Resetar todo o planejamento" class="inline-flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-slate-800 hover:bg-red-900/60 active:scale-95 text-slate-200 hover:text-red-200 border border-slate-700 hover:border-red-500/50 transition min-h-[34px]">
           <span class="hidden sm:inline">Resetar Tudo</span>
-          <span class="sm:hidden">Resetar</span>
+          <span class="sm:hidden">Reset</span>
         </button>
       </div>
     </div>
@@ -164,13 +177,30 @@
   <!-- MOBILE CHANNEL CREDIT SUB-STRIP (scrolls away cleanly) -->
   <div class="sm:hidden max-w-[1600px] w-full mx-auto px-3 pt-2.5 flex items-center justify-between gap-2 text-[11px] text-slate-400">
     <span class="truncate">
-      Odisseia de Isee • máx. 2 usos • canal
+      <span id="mobile-header-subtitle">Odisseia de Isee • máx. 2 usos</span> • canal
       <a href="https://www.youtube.com/@mimzy_official" target="_blank" rel="noopener noreferrer" class="text-amber-300 font-semibold underline decoration-amber-400/50 underline-offset-2">MIMZY!</a>
     </span>
     <span class="inline-flex items-center gap-1 text-[10px] text-emerald-300/90 shrink-0">
       <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
       Auto-save
     </span>
+  </div>
+
+  <!-- MOBILE ACCOUNT SYNC STRIP (visível no mobile quando aberto via link do bot do Discord) -->
+  <div id="mobile-account-banner" class="hidden lg:hidden max-w-[1600px] w-full mx-auto px-2.5 pt-2">
+    <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border border-indigo-500/40 bg-indigo-950/40">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-2 h-2 rounded-full bg-indigo-400 shrink-0"></span>
+        <span id="mobile-account-label" class="text-[11px] font-bold text-indigo-200 truncate">Conta sincronizada</span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <label class="inline-flex items-center gap-1.5 text-[10.5px] font-semibold text-slate-200 cursor-pointer">
+          <input id="chk-only-owned-mobile-top" type="checkbox" class="w-3.5 h-3.5 rounded accent-indigo-400 cursor-pointer" checked />
+          <span>Só minha conta</span>
+        </label>
+        <button id="btn-clear-account-mobile-top" type="button" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800/90 text-slate-300 border border-slate-700">Limpar</button>
+      </div>
+    </div>
   </div>
 
   <!-- SEASONAL BANNER (Collapsible on mobile, expanded by default on desktop) -->
@@ -181,8 +211,8 @@
           <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30">
             Regras Sazonais
           </span>
-          <h2 class="text-xs sm:text-sm font-bold text-slate-100">Resumo desta rotação — Dificuldade 4</h2>
-          <span class="lg:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-red-950/50 text-red-200 border border-red-500/30">
+          <h2 id="seasonal-title" class="text-xs sm:text-sm font-bold text-slate-100">Resumo desta rotação — Dificuldade 4</h2>
+          <span id="mobile-seasonal-banned-summary" class="lg:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-red-950/50 text-red-200 border border-red-500/30">
             <span class="w-1.5 h-1.5 rounded-full bg-red-400"></span>
             Banidos: Caça / Imaginário
           </span>
@@ -205,7 +235,7 @@
               <span class="w-2 h-2 rounded-full bg-red-400"></span>
               Banidos
             </div>
-            <p class="text-xs text-slate-200 leading-relaxed">
+            <p id="seasonal-banned-text" class="text-xs text-slate-200 leading-relaxed">
               Caminho <strong class="text-red-200">Caça</strong> e elemento <strong class="inline-flex items-center gap-1 text-red-200"><span style="background:#facc15;" class="w-1.5 h-1.5 rounded-full"></span>Imaginário</strong>.
             </p>
           </div>
@@ -281,6 +311,23 @@
             </label>
           </div>
 
+          <!-- Conta Sincronizada do Discord (visível apenas quando aberto via link do bot) -->
+          <div id="account-sync-banner" class="hidden flex-col gap-1.5 p-2.5 rounded-xl border border-indigo-500/40 bg-indigo-950/35">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="w-2 h-2 rounded-full bg-indigo-400 shrink-0"></span>
+                <span id="account-sync-label" class="text-[11px] font-bold text-indigo-200 truncate">Conta sincronizada</span>
+              </div>
+              <button id="btn-clear-account" type="button" title="Desativar filtro da conta" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800/80 hover:bg-slate-700 text-slate-300 transition shrink-0">
+                Limpar
+              </button>
+            </div>
+            <label class="inline-flex items-center gap-2 text-[11px] text-slate-200 cursor-pointer">
+              <input id="chk-only-owned" type="checkbox" class="w-3.5 h-3.5 rounded accent-indigo-400 cursor-pointer" checked />
+              <span>Mostrar apenas personagens da minha conta <span class="text-slate-400">(+ Teste)</span></span>
+            </label>
+          </div>
+
           <!-- Modo Emprestado Checkbox -->
           <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-cyan-500/30 bg-cyan-950/25 cursor-pointer hover:bg-cyan-950/35 transition">
             <input id="chk-borrowed-mode" type="checkbox" class="mt-0.5 w-4 h-4 rounded accent-cyan-400 cursor-pointer shrink-0" />
@@ -345,6 +392,15 @@
 
       <!-- Smart Filter Toolbar -->
       <div class="px-3.5 sm:px-4 py-2 border-b border-slate-800/90 bg-slate-950/60 shrink-0 flex flex-col gap-1.5">
+        <!-- Conta Sincronizada dentro do Picker (quando aberto via bot do Discord) -->
+        <div id="picker-account-sync" class="hidden items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border border-indigo-500/40 bg-indigo-950/40">
+          <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-indigo-100 cursor-pointer min-w-0">
+            <input id="chk-only-owned-picker" type="checkbox" class="w-3.5 h-3.5 rounded accent-indigo-400 cursor-pointer shrink-0" checked />
+            <span id="picker-account-label" class="truncate">Só minha conta (+ Teste)</span>
+          </label>
+          <button id="btn-clear-account-picker" type="button" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700 shrink-0">Limpar</button>
+        </div>
+
         <div class="flex items-center gap-2">
           <div class="relative flex-1">
             <svg class="w-4 h-4 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z"/></svg>
@@ -441,11 +497,28 @@
     </div>
   </div>
 
+  <!-- DISCORD CODE FALLBACK MODAL -->
+  <div id="discord-code-modal" class="fixed inset-0 z-[65] bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl border border-indigo-500/40 bg-slate-900 p-5 shadow-2xl">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <h3 class="text-base font-bold text-white">Código para o Discord</h3>
+        <button id="btn-close-discord-modal" type="button" class="text-slate-400 hover:text-white text-sm font-bold px-2 py-0.5 rounded bg-slate-800">×</button>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed mb-3">
+        Copie o código abaixo e cole no bot usando o comando <strong class="text-indigo-300">/odisseia_compartilhar</strong>:
+      </p>
+      <textarea id="discord-code-textarea" readonly rows="4" class="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-[11px] font-mono text-indigo-200 focus:outline-none focus:border-indigo-400 mb-3"></textarea>
+      <div class="flex justify-end gap-2">
+        <button id="btn-select-copy-discord" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">Copiar Código</button>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST -->
   <div id="toast" class="fixed bottom-20 lg:bottom-4 left-1/2 -translate-x-1/2 z-[70] max-w-[90vw] text-center px-4 py-2 rounded-xl bg-slate-900/95 border border-amber-500/40 text-xs font-semibold text-white shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
 
   <!-- RESET CONFIRM MODAL -->
-  <div id="reset-modal" class="fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
+  <div id="reset-modal" class="fixed inset-0 z-[65] bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl">
       <h3 class="text-base font-bold text-white mb-1.5">Resetar todo o planejamento?</h3>
       <p class="text-xs text-slate-300 leading-relaxed mb-4">
@@ -460,7 +533,7 @@
 
   <script>
     // =========================================================================
-    // 1. METADATA
+    // 1. METADATA & DEFAULT ROTATION (fallback local para rotacao_atual.json)
     // =========================================================================
     const IMG_DIR = "images/";
     const ELEMENTS = ["Todos", "Físico", "Fogo", "Gelo", "Raio", "Vento", "Quântico", "Imaginário"];
@@ -476,20 +549,89 @@
       "Imaginário": { dot: "#facc15", bg: "rgba(234,179,8,0.16)",   text: "#fde047", border: "rgba(234,179,8,0.35)" }
     };
 
-    const MAX_USES_PER_CHAR = 2;
-    const ROSTER_LIMIT = 24;
+    const DEFAULT_ROTATION = {
+      "versao": "5.0",
+      "ciclo_id": "5.0-isee-1",
+      "titulo": "Resumo desta rotação — Dificuldade 4",
+      "subtitulo_header": "Odisseia de Isee (12 estágios • máx. 2 usos por personagem)",
+      "max_usos_por_personagem": 2,
+      "limite_elenco": 24,
+      "regras": {
+        "banidos_caminhos": ["Caça"],
+        "banidos_elementos": ["Imaginário"],
+        "excecoes": ["silver-wolf-lv999", "boothill", "rappa", "ashveil"],
+        "teste": ["phainon", "saber", "lingsha", "robin"],
+        "buffados": [
+          "himeko-nova", "castorice", "the-herta", "lingsha", "yunli",
+          "jingliu", "jing-yuan", "bronya", "bailu", "hanya"
+        ]
+      },
+      "bifurcacao": [["s7", "s8"]],
+      "blocos": [
+        {
+          "title": "Bloco 1 — Nódulos Iniciais (Elites)",
+          "subtitle": "Fases mais tranquilas para poupar seus times mais fortes",
+          "badgeClass": "bg-sky-500/15 text-sky-300 border-sky-500/30",
+          "stages": [
+            { "id": "s1", "num": 1, "name": "Elite 1", "tier": "elite", "tags": ["Sem mecânicas no momento"], "weaknesses": [], "img": null, "maxSlots": 4 },
+            { "id": "s2", "num": 2, "name": "Elite 2", "tier": "elite", "tags": ["Sem mecânicas no momento"], "weaknesses": [], "img": null, "maxSlots": 4 }
+          ]
+        },
+        {
+          "title": "Bloco 2 — Argenti + Elite",
+          "subtitle": "Primeiro chefe da corrida seguido por um estágio de elite",
+          "badgeClass": "bg-purple-500/15 text-purple-300 border-purple-500/30",
+          "stages": [
+            { "id": "s3", "num": 3, "name": "Argenti", "tier": "boss", "tags": ["Invocações - Dano e Escudo"], "weaknesses": ["Físico", "Fogo", "Gelo"], "img": "argenti-boss.png", "maxSlots": 4 },
+            { "id": "s4", "num": 4, "name": "Elite 3", "tier": "elite", "tags": ["Sem mecânicas no momento"], "weaknesses": [], "img": null, "maxSlots": 4 }
+          ]
+        },
+        {
+          "title": "Bloco 3 — Letargia + Elite",
+          "subtitle": "DoT ou ataques em área ajudam bastante aqui",
+          "badgeClass": "bg-purple-500/15 text-purple-300 border-purple-500/30",
+          "stages": [
+            { "id": "s5", "num": 5, "name": "Letargia", "tier": "boss", "tags": ["DoT", "Ataque em Área", "Ataque Extra"], "weaknesses": ["Fogo", "Imaginário", "Vento"], "img": "letargia.png", "maxSlots": 4 },
+            { "id": "s6", "num": 6, "name": "Elite 4", "tier": "elite", "tags": ["Sem mecânicas no momento"], "weaknesses": [], "img": null, "maxSlots": 4 }
+          ]
+        },
+        {
+          "title": "Bloco 4 — Bifurcação de Chefes (Miolo)",
+          "subtitle": "Escolha uma rota: Yabuli + Cocolia OU Sam + Cocolia",
+          "badgeClass": "bg-purple-500/15 text-purple-300 border-purple-500/30",
+          "stages": [
+            { "id": "s7", "num": 7, "name": "Yabuli", "tier": "boss", "tags": ["Dano Verdadeiro Especial", "Euforia"], "weaknesses": ["Gelo", "Imaginário", "Quântico"], "img": "yabuli.png", "maxSlots": 4 },
+            { "id": "s8", "num": 8, "name": "Sam", "tier": "boss", "tags": ["Ponto de Perícia"], "weaknesses": ["Raio", "Imaginário", "Quântico"], "img": "sam.png", "maxSlots": 4 },
+            { "id": "s9", "num": 9, "name": "Cocolia", "tier": "boss", "tags": ["Invoca a Bronya e Pilares"], "weaknesses": ["Fogo", "Raio", "Quântico"], "img": "cocolia.png", "maxSlots": 4 }
+          ]
+        },
+        {
+          "title": "Bloco 5 — Reta Final (Chefes Fortes)",
+          "subtitle": "Ordem exata ainda não confirmada oficialmente — trate como estimativa",
+          "badgeClass": "bg-red-500/15 text-red-300 border-red-500/30",
+          "stages": [
+            { "id": "s10", "num": 10, "name": "Icor", "tier": "strong", "tags": ["Escudo", "Tenacidade"], "weaknesses": ["Gelo", "Físico", "Imaginário"], "img": "icor.png", "maxSlots": 4 },
+            { "id": "s11", "num": 11, "name": "Servo", "tier": "strong", "tags": ["Invocações - Galhos"], "weaknesses": ["Fogo", "Gelo", "Quântico"], "img": "servo.png", "maxSlots": 4 },
+            { "id": "s12", "num": 12, "name": "Pom - Pom", "tier": "strong", "tags": ["Gerar Piadas"], "weaknesses": ["Fogo", "Imaginário", "Raio"], "img": "pom-pom.png", "maxSlots": 4 },
+            { "id": "s13", "num": 13, "name": "Arauto", "tier": "strong", "tags": ["Invocar Besouros"], "weaknesses": ["Físico", "Fogo", "Vento"], "img": "arauto.png", "maxSlots": 4 }
+          ]
+        }
+      ]
+    };
+
+    let CURRENT_ROTATION = DEFAULT_ROTATION;
+    let MAX_USES_PER_CHAR = DEFAULT_ROTATION.max_usos_por_personagem || 2;
+    let ROSTER_LIMIT = DEFAULT_ROTATION.limite_elenco || 24;
 
     // =========================================================================
-    // 2. REGRAS SAZONAIS
+    // 2. REGRAS SAZONAIS (alimentadas por rotacao_atual.json com fallback local)
     // =========================================================================
-    const SEASONAL_BANNED_PATHS = new Set(["Caça"]);
-    const SEASONAL_BANNED_ELEMENTS = new Set(["Imaginário"]);
-    const SEASONAL_EXCEPTIONS = new Set(["silver-wolf-lv999", "boothill", "rappa", "ashveil"]);
-    const SEASONAL_TRIAL = new Set(["phainon", "saber", "lingsha", "robin"]);
-    const SEASONAL_BUFFED = new Set([
-      "himeko-nova", "castorice", "the-herta", "lingsha", "yunli",
-      "jingliu", "jing-yuan", "bronya", "bailu", "hanya"
-    ]);
+    let SEASONAL_BANNED_PATHS = new Set(DEFAULT_ROTATION.regras.banidos_caminhos || []);
+    let SEASONAL_BANNED_ELEMENTS = new Set(DEFAULT_ROTATION.regras.banidos_elementos || []);
+    let SEASONAL_EXCEPTIONS = new Set(DEFAULT_ROTATION.regras.excecoes || []);
+    let SEASONAL_TRIAL = new Set(DEFAULT_ROTATION.regras.teste || []);
+    let SEASONAL_BUFFED = new Set(DEFAULT_ROTATION.regras.buffados || []);
+    let BRANCH_PAIRS = Array.isArray(DEFAULT_ROTATION.bifurcacao) ? DEFAULT_ROTATION.bifurcacao : [["s7", "s8"]];
 
     function isCharBanned(char) {
       if (SEASONAL_EXCEPTIONS.has(char.id)) return false;
@@ -511,74 +653,53 @@
     }
 
     // =========================================================================
-    // 3. OS 12 ESTÁGIOS DA ODISSEIA DE ISEE
+    // 3. OS ESTÁGIOS DA ODISSEIA DE ISEE (carregados de rotacao_atual.json)
     // =========================================================================
-    const STAGE_GROUPS = [
-      {
-        id: "g1",
-        shortLabel: "Elites",
-        title: "Bloco 1 — Nódulos Iniciais (Elites)",
-        subtitle: "Fases mais tranquilas para poupar seus times mais fortes",
-        badgeClass: "bg-sky-500/15 text-sky-300 border-sky-500/30",
-        stages: [
-          { id: "s1", num: 1, name: "Elite 1", tier: "elite", tags: ["Sem mecânicas no momento"], weaknesses: [], img: null, maxSlots: 4 },
-          { id: "s2", num: 2, name: "Elite 2", tier: "elite", tags: ["Sem mecânicas no momento"], weaknesses: [], img: null, maxSlots: 4 }
-        ]
-      },
-      {
-        id: "g2",
-        shortLabel: "Argenti",
-        title: "Bloco 2 — Argenti + Elite",
-        subtitle: "Primeiro chefe da corrida seguido por um estágio de elite",
-        badgeClass: "bg-purple-500/15 text-purple-300 border-purple-500/30",
-        stages: [
-          { id: "s3", num: 3, name: "Argenti", tier: "boss", tags: ["Invocações - Dano e Escudo"], weaknesses: ["Físico", "Fogo", "Gelo"], img: "argenti-boss.png", maxSlots: 4 },
-          { id: "s4", num: 4, name: "Elite 3", tier: "elite", tags: ["Sem mecânicas no momento"], weaknesses: [], img: null, maxSlots: 4 }
-        ]
-      },
-      {
-        id: "g3",
-        shortLabel: "Letargia",
-        title: "Bloco 3 — Letargia + Elite",
-        subtitle: "DoT ou ataques em área ajudam bastante aqui",
-        badgeClass: "bg-purple-500/15 text-purple-300 border-purple-500/30",
-        stages: [
-          { id: "s5", num: 5, name: "Letargia", tier: "boss", tags: ["DoT", "Ataque em Área", "Ataque Extra"], weaknesses: ["Fogo", "Imaginário", "Vento"], img: "letargia.png", maxSlots: 4 },
-          { id: "s6", num: 6, name: "Elite 4",  tier: "elite", tags: ["Sem mecânicas no momento"], weaknesses: [], img: null, maxSlots: 4 }
-        ]
-      },
-      {
-        id: "g4",
-        shortLabel: "Bifurcação",
-        title: "Bloco 4 — Bifurcação de Chefes (Miolo)",
-        subtitle: "Escolha uma rota: Yabuli + Cocolia OU Sam + Cocolia",
-        badgeClass: "bg-purple-500/15 text-purple-300 border-purple-500/30",
-        stages: [
-          { id: "s7", num: 7, name: "Yabuli",  tier: "boss", tags: ["Dano Verdadeiro Especial", "Euforia"], weaknesses: ["Gelo", "Imaginário", "Quântico"], img: "yabuli.png",  maxSlots: 4 },
-          { id: "s8", num: 8, name: "Sam",     tier: "boss", tags: ["Ponto de Perícia"],    weaknesses: ["Raio", "Imaginário", "Quântico"], img: "sam.png",     maxSlots: 4 },
-          { id: "s9", num: 9, name: "Cocolia", tier: "boss", tags: ["Invoca a Bronya e Pilares"],          weaknesses: ["Fogo", "Raio", "Quântico"],       img: "cocolia.png", maxSlots: 4 }
-        ]
-      },
-      {
-        id: "g5",
-        shortLabel: "Reta Final",
-        title: "Bloco 5 — Reta Final (Chefes Fortes)",
-        subtitle: "Ordem exata ainda não confirmada oficialmente — trate como estimativa",
-        badgeClass: "bg-red-500/15 text-red-300 border-red-500/30",
-        stages: [
-          { id: "s10", num: 10, name: "Icor",      tier: "strong", tags: ["Escudo", "Tenacidade"],      weaknesses: ["Gelo", "Físico", "Imaginário"], img: "icor.png",    maxSlots: 4 },
-          { id: "s11", num: 11, name: "Servo",     tier: "strong", tags: ["Invocações - Galhos"], weaknesses: ["Fogo", "Gelo", "Quântico"],     img: "servo.png",   maxSlots: 4 },
-          { id: "s12", num: 12, name: "Pom - Pom", tier: "strong", tags: ["Gerar Piadas"],              weaknesses: ["Fogo", "Imaginário", "Raio"],   img: "pom-pom.png", maxSlots: 4 },
-          { id: "s13", num: 13, name: "Arauto",    tier: "strong", tags: ["Invocar Besouros"],             weaknesses: ["Físico", "Fogo", "Vento"],      img: "arauto.png",  maxSlots: 4 }
-        ]
+    let STAGE_GROUPS = DEFAULT_ROTATION.blocos || [];
+    let ALL_STAGES = STAGE_GROUPS.flatMap(g => g.stages || []);
+    let STAGE_MAP = Object.fromEntries(ALL_STAGES.map(s => [s.id, s]));
+
+    function getGroupShortLabel(group, idx) {
+      if (group.shortLabel) return group.shortLabel;
+      const title = String(group.title || "");
+      const afterDash = title.includes("—") ? title.split("—")[1].trim() : title;
+      if (/bifurca/i.test(afterDash)) return "Bifurcação";
+      if (/reta final/i.test(afterDash)) return "Reta Final";
+      if (/elites/i.test(afterDash) && !/\+/.test(afterDash)) return "Elites";
+      const clean = afterDash.split("+")[0].replace(/\(.*?\)/g, "").trim();
+      return clean || `Bloco ${idx + 1}`;
+    }
+
+    function applyRotationData(rot) {
+      if (!rot || typeof rot !== "object") return;
+      CURRENT_ROTATION = rot;
+      MAX_USES_PER_CHAR = Number(rot.max_usos_por_personagem) > 0 ? Number(rot.max_usos_por_personagem) : 2;
+      ROSTER_LIMIT = Number(rot.limite_elenco) > 0 ? Number(rot.limite_elenco) : 24;
+
+      const reg = rot.regras || {};
+      SEASONAL_BANNED_PATHS = new Set(Array.isArray(reg.banidos_caminhos) ? reg.banidos_caminhos : []);
+      SEASONAL_BANNED_ELEMENTS = new Set(Array.isArray(reg.banidos_elementos) ? reg.banidos_elementos : []);
+      SEASONAL_EXCEPTIONS = new Set(Array.isArray(reg.excecoes) ? reg.excecoes : []);
+      SEASONAL_TRIAL = new Set(Array.isArray(reg.teste) ? reg.teste : []);
+      SEASONAL_BUFFED = new Set(Array.isArray(reg.buffados) ? reg.buffados : []);
+      BRANCH_PAIRS = Array.isArray(rot.bifurcacao) ? rot.bifurcacao : [["s7", "s8"]];
+
+      if (Array.isArray(rot.blocos) && rot.blocos.length) {
+        STAGE_GROUPS = rot.blocos;
+        ALL_STAGES = STAGE_GROUPS.flatMap(g => g.stages || []);
+        STAGE_MAP = Object.fromEntries(ALL_STAGES.map(s => [s.id, s]));
       }
-    ];
 
-    const ALL_STAGES = STAGE_GROUPS.flatMap(g => g.stages);
-    const STAGE_MAP = Object.fromEntries(ALL_STAGES.map(s => [s.id, s]));
+      const subEl = document.getElementById("header-subtitle");
+      if (subEl && rot.subtitulo_header) subEl.textContent = rot.subtitulo_header;
+      const mobSubEl = document.getElementById("mobile-header-subtitle");
+      if (mobSubEl && rot.subtitulo_header) mobSubEl.textContent = rot.subtitulo_header;
+      const titleEl = document.getElementById("seasonal-title");
+      if (titleEl && rot.titulo) titleEl.textContent = rot.titulo;
+    }
 
     // =========================================================================
-    // 4. PERSONAGENS
+    // 4. PERSONAGENS (NÃO reordenar ou remover itens antigos — índice usado em ?m= e ISEE2)
     // =========================================================================
     const CHARACTERS = [
       // Preservação
@@ -697,6 +818,7 @@
     ];
 
     const CHAR_MAP = Object.fromEntries(CHARACTERS.map(c => [c.id, c]));
+    const CHAR_INDEX_MAP = Object.fromEntries(CHARACTERS.map((c, idx) => [c.id, idx]));
 
     // =========================================================================
     // 5. STATE & PERSISTENCE
@@ -721,11 +843,12 @@
     let pickerMatchWeaknesses = false;
     let sortableInstances = [];
 
-    // Active sheet states
+    // Active overlay states
     let pickerMode = null; // null | "stage" | "bank"
     let pickerStageId = null;
     let activeSlotAction = null; // null | { stageId, index }
     let activeAssignCharId = null; // null | charId
+    let exportPreviewOpen = false;
     let lastDragEndTime = 0;
 
     function loadState() {
@@ -767,17 +890,287 @@
       return counts;
     }
 
+    // =========================================================================
+    // 5B. INTEGRAÇÃO BOT <-> SITE (URL ?m= / ?elenco= / ?u= / ?plano= e Código Discord)
+    // =========================================================================
+    let syncedRosterSet = null; // Set<string> de slugs quando aberto pelo bot
+    let syncedUserName = "";
+    let onlyOwnedFilter = false;
+
+    function encodeBytesToBase64Url(bytes) {
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function decodeBase64UrlToBytes(b64u) {
+      let b64 = String(b64u || "").replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4 !== 0) b64 += "=";
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+
+    function encodeUtf8ToBase64Url(str) {
+      return encodeBytesToBase64Url(new TextEncoder().encode(str));
+    }
+
+    function decodeBase64UrlToUtf8(b64u) {
+      const bytes = decodeBase64UrlToBytes(b64u);
+      return new TextDecoder().decode(bytes);
+    }
+
+    function encodePlanForDiscord() {
+      const cicloId = (CURRENT_ROTATION && CURRENT_ROTATION.ciclo_id) || "5.0-isee-1";
+      const stagesBin = [];
+      const stagesJson = {};
+      let total = 0;
+      let canUseBinary = true;
+
+      ALL_STAGES.forEach(s => {
+        const list = state.stages[s.id] || [];
+        if (!list.length) return;
+        stagesJson[s.id] = list.map(e => (e.borrowed ? `${e.id}*` : e.id));
+        total += list.length;
+
+        const m = /^s(\d+)$/i.exec(s.id);
+        if (!m) {
+          canUseBinary = false;
+          return;
+        }
+        const stNum = parseInt(m[1], 10);
+        const slotVals = [];
+        list.forEach(e => {
+          const idx = CHAR_INDEX_MAP[e.id];
+          if (idx === undefined || idx > 0x7fff) {
+            canUseBinary = false;
+          } else {
+            slotVals.push((e.borrowed ? 0x8000 : 0) | idx);
+          }
+        });
+        if (stNum >= 1 && stNum <= 255 && slotVals.length) {
+          stagesBin.push({ stNum, slotVals });
+        }
+      });
+
+      if (total === 0) return null;
+
+      // Formato binário ultra-compacto ISEE2 (~184 chars mesmo com 12 estágios cheios!)
+      if (canUseBinary && stagesBin.length <= 255) {
+        const cicloBytes = new TextEncoder().encode(cicloId).slice(0, 255);
+        const out = [2, cicloBytes.length, ...cicloBytes, stagesBin.length];
+        stagesBin.sort((a, b) => a.stNum - b.stNum);
+        stagesBin.forEach(({ stNum, slotVals }) => {
+          out.push(stNum, slotVals.length);
+          slotVals.forEach(val => {
+            out.push((val >> 8) & 0xff, val & 0xff);
+          });
+        });
+        return "ISEE2:" + encodeBytesToBase64Url(new Uint8Array(out));
+      }
+
+      const payload = { v: 1, c: cicloId, s: stagesJson };
+      return "ISEE1:" + encodeUtf8ToBase64Url(JSON.stringify(payload));
+    }
+
+    function decodePlanFromCode(codeStr) {
+      try {
+        const raw = String(codeStr || "").trim();
+        if (raw.startsWith("ISEE2:")) {
+          const bytes = decodeBase64UrlToBytes(raw.slice(6));
+          if (bytes.length < 3 || bytes[0] !== 2) return null;
+          let pos = 1;
+          const cicloLen = bytes[pos++];
+          if (pos + cicloLen + 1 > bytes.length) return null;
+          const cicloId = new TextDecoder().decode(bytes.slice(pos, pos + cicloLen));
+          pos += cicloLen;
+          const numStages = bytes[pos++];
+          const stagesOut = {};
+          for (let i = 0; i < numStages; i++) {
+            if (pos + 2 > bytes.length) return null;
+            const stNum = bytes[pos++];
+            const slotCount = bytes[pos++];
+            if (pos + slotCount * 2 > bytes.length) return null;
+            const arr = [];
+            for (let j = 0; j < slotCount; j++) {
+              const val = (bytes[pos] << 8) | bytes[pos + 1];
+              pos += 2;
+              const borrowed = Boolean(val & 0x8000);
+              const idx = val & 0x7fff;
+              if (idx >= 0 && idx < CHARACTERS.length) {
+                const slug = CHARACTERS[idx].id;
+                arr.push(borrowed ? `${slug}*` : slug);
+              }
+            }
+            if (arr.length) stagesOut[`s${stNum}`] = arr;
+          }
+          return { v: 2, c: cicloId, s: stagesOut };
+        }
+        if (raw.startsWith("ISEE1:")) {
+          const parsed = JSON.parse(decodeBase64UrlToUtf8(raw.slice(6)));
+          if (!parsed || typeof parsed !== "object" || !parsed.s) return null;
+          return parsed;
+        }
+        return null;
+      } catch {
+        return null;
+      }
+    }
+
+    function applyUrlParams() {
+      const params = new URLSearchParams(window.location.search);
+      const uParam = (params.get("u") || params.get("usuario") || "").trim();
+      if (uParam) syncedUserName = uParam.slice(0, 40);
+
+      const maskParam = (params.get("m") || "").trim();
+      const elencoParam = (params.get("elenco") || "").trim();
+      const parsedSet = new Set();
+
+      if (maskParam) {
+        try {
+          const bytes = decodeBase64UrlToBytes(maskParam);
+          CHARACTERS.forEach((ch, idx) => {
+            const byteIdx = Math.floor(idx / 8);
+            const bitIdx = idx % 8;
+            if (byteIdx < bytes.length && ((bytes[byteIdx] >> bitIdx) & 1) === 1) {
+              parsedSet.add(ch.id);
+            }
+          });
+        } catch (err) {
+          console.warn("Falha ao ler máscara de elenco:", err);
+        }
+      }
+
+      if (elencoParam) {
+        elencoParam.split(",").forEach(slug => {
+          const clean = slug.trim().toLowerCase();
+          if (CHAR_MAP[clean]) parsedSet.add(clean);
+        });
+      }
+
+      if (parsedSet.size > 0) {
+        syncedRosterSet = parsedSet;
+        onlyOwnedFilter = true;
+      }
+
+      // Carregar plano compartilhado via ?plano=ISEE2:... ou ?plano=ISEE1:...
+      const planoParam = (params.get("plano") || "").trim();
+      if (planoParam) {
+        const decoded = decodePlanFromCode(planoParam);
+        if (decoded && decoded.s) {
+          const novo = createEmptyState();
+          ALL_STAGES.forEach(s => {
+            const arr = decoded.s[s.id];
+            if (Array.isArray(arr)) {
+              novo.stages[s.id] = arr.slice(0, s.maxSlots).map(item => {
+                const rawItem = String(item || "");
+                const borrowed = rawItem.endsWith("*");
+                const cid = borrowed ? rawItem.slice(0, -1) : rawItem;
+                return CHAR_MAP[cid] ? { id: cid, borrowed } : null;
+              }).filter(Boolean);
+            }
+          });
+          state.stages = novo.stages;
+          saveState();
+          setTimeout(() => showToast("Planejamento compartilhado carregado!"), 350);
+        }
+      }
+
+      updateAccountSyncUI();
+    }
+
+    function updateAccountSyncUI() {
+      const hasSync = Boolean(syncedRosterSet && syncedRosterSet.size > 0);
+      const prefix = syncedUserName ? `Conta: ${syncedUserName}` : "Conta sincronizada";
+      const fullLabel = `${prefix} (${hasSync ? syncedRosterSet.size : 0} pers.)`;
+
+      // Desktop bank banner
+      const banner = document.getElementById("account-sync-banner");
+      const label = document.getElementById("account-sync-label");
+      const chk = document.getElementById("chk-only-owned");
+      if (banner && label && chk) {
+        if (hasSync) {
+          banner.classList.remove("hidden");
+          banner.classList.add("flex");
+          label.textContent = fullLabel;
+          chk.checked = onlyOwnedFilter;
+        } else {
+          banner.classList.add("hidden");
+          banner.classList.remove("flex");
+        }
+      }
+
+      // Mobile top strip
+      const mobBanner = document.getElementById("mobile-account-banner");
+      const mobLabel = document.getElementById("mobile-account-label");
+      const mobChk = document.getElementById("chk-only-owned-mobile-top");
+      if (mobBanner && mobLabel && mobChk) {
+        mobBanner.classList.toggle("hidden", !hasSync);
+        if (hasSync) {
+          mobLabel.textContent = fullLabel;
+          mobChk.checked = onlyOwnedFilter;
+        }
+      }
+
+      // Mobile Bottom Sheet Picker bar
+      const pickerSync = document.getElementById("picker-account-sync");
+      const pickerLabel = document.getElementById("picker-account-label");
+      const pickerChk = document.getElementById("chk-only-owned-picker");
+      if (pickerSync && pickerLabel && pickerChk) {
+        if (hasSync) {
+          pickerSync.classList.remove("hidden");
+          pickerSync.classList.add("flex");
+          pickerLabel.textContent = `${prefix} • Só minha conta (+ Teste)`;
+          pickerChk.checked = onlyOwnedFilter;
+        } else {
+          pickerSync.classList.add("hidden");
+          pickerSync.classList.remove("flex");
+        }
+      }
+    }
+
+    function clearSyncedAccount() {
+      syncedRosterSet = null;
+      syncedUserName = "";
+      onlyOwnedFilter = false;
+      updateAccountSyncUI();
+      renderBank();
+      if (pickerMode) renderPickerSheet();
+      initSortables();
+      showToast("Filtro da conta removido — exibindo todos os personagens.");
+    }
+
+    function setOnlyOwnedFilter(checked) {
+      onlyOwnedFilter = Boolean(checked);
+      updateAccountSyncUI();
+      renderBank();
+      if (pickerMode) renderPickerSheet();
+      initSortables();
+    }
+
+    function getDisabledStagesMap() {
+      const disabledMap = {};
+      BRANCH_PAIRS.forEach(pair => {
+        if (!Array.isArray(pair) || pair.length < 2) return;
+        const [a, b] = pair;
+        const hasA = (state.stages[a] || []).length > 0;
+        const hasB = (state.stages[b] || []).length > 0;
+        if (hasA && !hasB) disabledMap[b] = STAGE_MAP[a] ? STAGE_MAP[a].name : a;
+        if (hasB && !hasA) disabledMap[a] = STAGE_MAP[b] ? STAGE_MAP[b].name : b;
+      });
+      return disabledMap;
+    }
+
     function getDisabledStageId() {
-      const hasYabuli = (state.stages["s7"] || []).length > 0;
-      const hasSam = (state.stages["s8"] || []).length > 0;
-      if (hasYabuli && !hasSam) return "s8";
-      if (hasSam && !hasYabuli) return "s7";
-      return null;
+      const map = getDisabledStagesMap();
+      const keys = Object.keys(map);
+      return keys.length ? keys[0] : null;
     }
 
     function getEnabledStages() {
-      const disabledId = getDisabledStageId();
-      return ALL_STAGES.filter(s => s.id !== disabledId);
+      const disabledMap = getDisabledStagesMap();
+      return ALL_STAGES.filter(s => !disabledMap[s.id]);
     }
 
     function showToast(msg) {
@@ -793,8 +1186,6 @@
       }, 2400);
     }
 
-    let exportPreviewOpen = false;
-
     function syncBodyScrollLock() {
       const anyOpen = pickerMode !== null || activeSlotAction !== null || activeAssignCharId !== null || exportPreviewOpen;
       document.body.classList.toggle("sheet-open", anyOpen);
@@ -806,11 +1197,12 @@
       const char = CHAR_MAP[charId];
       if (!stage || !char) return false;
 
-      if (stageId === getDisabledStageId()) {
+      if (getDisabledStagesMap()[stageId]) {
         showToast("Este chefe está desabilitado pela escolha da bifurcação.");
         return false;
       }
 
+      if (!Array.isArray(state.stages[stageId])) state.stages[stageId] = [];
       const list = state.stages[stageId];
       const existingIdx = list.findIndex(e => e.id === charId);
       if (existingIdx >= 0) {
@@ -827,13 +1219,13 @@
       }
 
       if (list.length >= stage.maxSlots) {
-        showToast(`${stage.name} já está com 4 personagens.`);
+        showToast(`${stage.name} já está com ${stage.maxSlots} personagens.`);
         return false;
       }
 
       const usage = getUsageCounts();
       if ((usage[charId] || 0) >= MAX_USES_PER_CHAR) {
-        showToast(`${char.name} já atingiu o limite de 2/2 usos.`);
+        showToast(`${char.name} já atingiu o limite de ${MAX_USES_PER_CHAR}/${MAX_USES_PER_CHAR} usos.`);
         return false;
       }
 
@@ -967,7 +1359,7 @@
       `;
 
       if (blocked && (location === "bank" || location === "picker")) {
-        card.title = banned ? "Personagem banido nesta rotação" : "Já atingiu o limite de 2/2 usos";
+        card.title = banned ? "Personagem banido nesta rotação" : `Já atingiu o limite de ${MAX_USES_PER_CHAR}/${MAX_USES_PER_CHAR} usos`;
       } else if (location === "stage") {
         card.title = "Toque/clique para editar posição, Emprestado ou remover";
       }
@@ -986,6 +1378,11 @@
           : false;
 
         if (state.hideMaxed && used >= MAX_USES_PER_CHAR && !inCurrentStage) return false;
+        if (syncedRosterSet && onlyOwnedFilter && !state.borrowedMode && !inCurrentStage) {
+          const owned = syncedRosterSet.has(char.id);
+          const isTrial = SEASONAL_TRIAL.has(char.id);
+          if (!owned && !isTrial) return false;
+        }
         if (extraWeaknesses && extraWeaknesses.length > 0 && !extraWeaknesses.includes(char.element)) return false;
         if (filterElement !== "Todos" && char.element !== filterElement) return false;
         if (filterPath !== "Todos" && char.path !== filterPath) return false;
@@ -1016,6 +1413,34 @@
     }
 
     function renderSeasonalBanner() {
+      const bannedEl = document.getElementById("seasonal-banned-text");
+      if (bannedEl) {
+        const partes = [];
+        if (SEASONAL_BANNED_PATHS.size) {
+          const pHtml = Array.from(SEASONAL_BANNED_PATHS)
+            .map(p => `<strong class="text-red-200">${p}</strong>`).join(", ");
+          partes.push((SEASONAL_BANNED_PATHS.size > 1 ? "Caminhos " : "Caminho ") + pHtml);
+        }
+        if (SEASONAL_BANNED_ELEMENTS.size) {
+          const eHtml = Array.from(SEASONAL_BANNED_ELEMENTS).map(el => {
+            const meta = ELEMENT_COLORS[el] || ELEMENT_COLORS["Físico"];
+            return `<strong class="inline-flex items-center gap-1 text-red-200"><span style="background:${meta.dot};" class="w-1.5 h-1.5 rounded-full"></span>${el}</strong>`;
+          }).join(", ");
+          partes.push((SEASONAL_BANNED_ELEMENTS.size > 1 ? "elementos " : "elemento ") + eHtml);
+        }
+        bannedEl.innerHTML = partes.length
+          ? partes.join(" e ") + "."
+          : `<span class="text-slate-400">Nenhum banimento nesta rotação.</span>`;
+      }
+
+      const mobBannedEl = document.getElementById("mobile-seasonal-banned-summary");
+      if (mobBannedEl) {
+        const items = [...Array.from(SEASONAL_BANNED_PATHS), ...Array.from(SEASONAL_BANNED_ELEMENTS)];
+        mobBannedEl.innerHTML = items.length
+          ? `<span class="w-1.5 h-1.5 rounded-full bg-red-400"></span>Banidos: ${items.join(" / ")}`
+          : `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Sem banimentos`;
+      }
+
       renderSeasonalChips("seasonal-exceptions", SEASONAL_EXCEPTIONS, "border-emerald-500/35");
       renderSeasonalChips("seasonal-trial", SEASONAL_TRIAL, "border-cyan-500/35");
       renderSeasonalChips("seasonal-buffed", SEASONAL_BUFFED, "border-amber-500/35");
@@ -1068,18 +1493,30 @@
     function renderMobileBlockNav() {
       const nav = document.getElementById("mobile-block-nav");
       if (!nav) return;
-      const disabledId = getDisabledStageId();
+      const disabledMap = getDisabledStagesMap();
 
       nav.innerHTML = STAGE_GROUPS.map((group, idx) => {
-        const activeStages = group.stages.filter(s => s.id !== disabledId);
+        const groupId = group.id || `g${idx + 1}`;
+        const stages = group.stages || [];
+        const activeStages = stages.filter(s => !disabledMap[s.id]);
         const filledStages = activeStages.filter(s => (state.stages[s.id] || []).length > 0).length;
-        const targetCount = group.id === "g4" && !disabledId ? 2 : activeStages.length;
+
+        // Se o bloco contém um par de bifurcação e nenhum foi escolhido ainda, desconta 1 da meta
+        let unchosenPairsInGroup = 0;
+        const stageIdSet = new Set(stages.map(s => s.id));
+        BRANCH_PAIRS.forEach(pair => {
+          if (Array.isArray(pair) && pair.length >= 2 && stageIdSet.has(pair[0]) && stageIdSet.has(pair[1])) {
+            if (!disabledMap[pair[0]] && !disabledMap[pair[1]]) unchosenPairsInGroup++;
+          }
+        });
+
+        const targetCount = Math.max(1, activeStages.length - unchosenPairsInGroup);
         const done = filledStages >= targetCount && targetCount > 0;
         return `
-          <a href="#stage-group-${group.id}"
+          <a href="#stage-group-${groupId}"
              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold whitespace-nowrap shrink-0 transition active:scale-95 ${done ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-200" : "bg-slate-900/90 border-slate-700/90 text-slate-200"}">
             <span class="text-[10px] opacity-70">B${idx + 1}</span>
-            <span>${group.shortLabel}</span>
+            <span>${getGroupShortLabel(group, idx)}</span>
             <span class="text-[9.5px] px-1.5 py-[1px] rounded-full ${done ? "bg-emerald-400/20 text-emerald-300" : "bg-slate-800 text-slate-400"}">${filledStages}/${targetCount}</span>
           </a>
         `;
@@ -1089,11 +1526,12 @@
     function renderStages() {
       const container = document.getElementById("stages-container");
       container.innerHTML = "";
-      const disabledStageId = getDisabledStageId();
+      const disabledMap = getDisabledStagesMap();
 
-      STAGE_GROUPS.forEach(group => {
+      STAGE_GROUPS.forEach((group, gIdx) => {
+        const groupId = group.id || `g${gIdx + 1}`;
         const section = document.createElement("div");
-        section.id = `stage-group-${group.id}`;
+        section.id = `stage-group-${groupId}`;
         section.className = "stage-group-anchor flex flex-col gap-2.5";
         section.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-2 px-0.5">
@@ -1107,9 +1545,10 @@
 
         const grid = section.querySelector(".group-grid");
 
-        group.stages.forEach(stage => {
+        (group.stages || []).forEach(stage => {
           const list = state.stages[stage.id] || [];
-          const isBranchDisabled = stage.id === disabledStageId;
+          const isBranchDisabled = Boolean(disabledMap[stage.id]);
+          const chosenBranchName = disabledMap[stage.id] || "";
           const tierBorder = stage.tier === "elite"
             ? "stage-tier-elite"
             : stage.tier === "boss"
@@ -1126,11 +1565,11 @@
             ? `<img src="${encodeURI(IMG_DIR + stage.img)}" alt="${stage.name}" class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl object-cover border border-slate-700 bg-slate-950 shrink-0" />`
             : `<div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl border border-sky-500/30 bg-sky-950/35 flex items-center justify-center font-black text-sky-300 text-xs shrink-0">E${stage.num}</div>`;
 
-          const tagsHtml = stage.tags.map(t =>
+          const tagsHtml = (stage.tags || []).map(t =>
             `<span class="px-1.5 py-0.5 rounded-md bg-slate-800 text-sky-300 border border-slate-700 text-[9.5px] font-semibold">${t}</span>`
           ).join("");
 
-          const weaknessesHtml = stage.weaknesses.length
+          const weaknessesHtml = (stage.weaknesses && stage.weaknesses.length)
             ? stage.weaknesses.map(w => {
                 const meta = ELEMENT_COLORS[w] || ELEMENT_COLORS["Físico"];
                 return `<span style="background:${meta.bg}; color:${meta.text}; border-color:${meta.border};"
@@ -1171,7 +1610,7 @@
             </div>
             <div data-stage-id="${stage.id}" data-disabled="${isBranchDisabled ? "1" : "0"}"
                  class="stage-dropzone min-h-[104px] sm:min-h-[118px] p-1.5 sm:p-2 rounded-xl border border-dashed ${isBranchDisabled ? "border-red-500/40 bg-slate-950/30 cursor-not-allowed" : "border-slate-700 bg-slate-950/60"} grid grid-cols-4 gap-1.5 sm:gap-2 content-start transition">
-              ${isBranchDisabled ? `<div class="col-span-4 flex items-center justify-center text-center py-5 px-2 text-[11px] font-bold text-red-300/90">Desabilitado — rota alternativa escolhida (${stage.id === "s8" ? "Yabuli" : "Sam"}). Remova os personagens da outra rota para liberar.</div>` : ""}
+              ${isBranchDisabled ? `<div class="col-span-4 flex items-center justify-center text-center py-5 px-2 text-[11px] font-bold text-red-300/90">Desabilitado — rota alternativa escolhida (${chosenBranchName}). Remova os personagens da outra rota para liberar.</div>` : ""}
             </div>
           `;
 
@@ -1270,7 +1709,7 @@
     // 8. BOTTOM SHEET PICKER (Stage Mode & Bank Browse Mode)
     // =========================================================================
     function openStagePicker(stageId) {
-      if (stageId === getDisabledStageId()) {
+      if (getDisabledStagesMap()[stageId]) {
         showToast("Este chefe está desabilitado pela escolha da bifurcação.");
         return;
       }
@@ -1343,6 +1782,8 @@
       borrowedBtn.classList.toggle("active", Boolean(state.borrowedMode));
       hideMaxedBtn.classList.toggle("active", Boolean(state.hideMaxed));
 
+      updateAccountSyncUI();
+
       const usage = getUsageCounts();
       const uniqueCount = Object.keys(usage).length;
       const rosterColor = uniqueCount > ROSTER_LIMIT ? "text-red-300" : "text-amber-300";
@@ -1356,7 +1797,7 @@
         stageList = state.stages[pickerStageId] || [];
         stageCharIds = new Set(stageList.map(e => e.id));
 
-        const hasWeaknesses = stage && stage.weaknesses.length > 0;
+        const hasWeaknesses = stage && stage.weaknesses && stage.weaknesses.length > 0;
         weakBtn.classList.toggle("hidden", !hasWeaknesses);
         weakBtn.classList.toggle("active", hasWeaknesses && pickerMatchWeaknesses);
 
@@ -1364,7 +1805,7 @@
           ? `<img src="${encodeURI(IMG_DIR + stage.img)}" alt="${stage.name}" class="w-10 h-10 rounded-xl object-cover border border-slate-700 bg-slate-900 shrink-0" />`
           : `<div class="w-10 h-10 rounded-xl border border-sky-500/30 bg-sky-950/40 flex items-center justify-center font-black text-sky-300 text-xs shrink-0">E${stage.num}</div>`;
 
-        const weaknessesHtml = stage.weaknesses.length
+        const weaknessesHtml = hasWeaknesses
           ? stage.weaknesses.map(w => {
               const meta = ELEMENT_COLORS[w] || ELEMENT_COLORS["Físico"];
               return `<span style="background:${meta.bg}; color:${meta.text}; border-color:${meta.border};"
@@ -1425,7 +1866,6 @@
           <div class="grid grid-cols-4 gap-1.5 mt-2.5">${miniSlots.join("")}</div>
         `;
       } else {
-        // Bank Browse Mode
         weakBtn.classList.add("hidden");
         headerEl.innerHTML = `
           <div class="flex items-center justify-between gap-2">
@@ -1463,7 +1903,6 @@
         });
       }
 
-      // Sticky Footer
       if (pickerMode === "stage" && stage) {
         footerEl.innerHTML = `
           <div class="text-[11px] text-slate-300 font-semibold">
@@ -1629,7 +2068,7 @@
       const char = CHAR_MAP[activeAssignCharId];
       const usage = getUsageCounts();
       const used = usage[char.id] || 0;
-      const disabledId = getDisabledStageId();
+      const disabledMap = getDisabledStagesMap();
 
       document.getElementById("assign-stage-header").innerHTML = `
         <div class="flex items-center gap-3">
@@ -1655,12 +2094,12 @@
       listEl.innerHTML = ALL_STAGES.map(stage => {
         const stageEntries = state.stages[stage.id] || [];
         const isIn = stageEntries.some(e => e.id === char.id);
-        const isDisabled = stage.id === disabledId;
+        const isDisabled = Boolean(disabledMap[stage.id]);
         const isFull = stageEntries.length >= stage.maxSlots && !isIn;
         const isMaxedOut = used >= MAX_USES_PER_CHAR && !isIn;
         const blocked = isDisabled || isFull || isMaxedOut;
 
-        const weakMatch = stage.weaknesses.includes(char.element);
+        const weakMatch = (stage.weaknesses || []).includes(char.element);
         const weakPill = weakMatch
           ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/35">⚡ Fraqueza</span>`
           : "";
@@ -1674,7 +2113,7 @@
           statusText = "Desabilitado";
           statusClass = "bg-red-950/50 text-red-300 border-red-500/30";
         } else if (isFull) {
-          statusText = "Cheio 4/4";
+          statusText = `Cheio ${stage.maxSlots}/${stage.maxSlots}`;
           statusClass = "bg-slate-800 text-slate-500 border-slate-700";
         }
 
@@ -1690,7 +2129,7 @@
                   <span class="text-xs font-extrabold text-white truncate">${stage.name}</span>
                   ${weakPill}
                 </div>
-                <div class="text-[10px] text-slate-400 truncate">${stage.weaknesses.length ? stage.weaknesses.join(" • ") : "Fraquezas variáveis"}</div>
+                <div class="text-[10px] text-slate-400 truncate">${stage.weaknesses && stage.weaknesses.length ? stage.weaknesses.join(" • ") : "Fraquezas variáveis"}</div>
               </div>
             </div>
             <span class="px-2 py-1 rounded-lg text-[10px] font-bold border shrink-0 ${statusClass}">${statusText}</span>
@@ -1758,7 +2197,7 @@
               return;
             }
 
-            if (stageId === getDisabledStageId()) {
+            if (getDisabledStagesMap()[stageId]) {
               showToast("Este chefe está desabilitado pela escolha da bifurcação.");
               renderAll();
               return;
@@ -1768,6 +2207,8 @@
             const fromStageId = evt.from.dataset.stageId;
             const usage = getUsageCounts();
 
+            if (!Array.isArray(state.stages[stageId])) state.stages[stageId] = [];
+
             if (state.stages[stageId].some(e => e.id === charId)) {
               showToast(`${char.name} já está neste estágio.`);
               renderAll();
@@ -1775,7 +2216,7 @@
             }
 
             if (state.stages[stageId].length >= stage.maxSlots) {
-              showToast(`${stage.name} já está com 4 personagens.`);
+              showToast(`${stage.name} já está com ${stage.maxSlots} personagens.`);
               renderAll();
               return;
             }
@@ -1788,7 +2229,7 @@
               state.stages[stageId].push(movedEntry);
             } else {
               if ((usage[charId] || 0) >= MAX_USES_PER_CHAR) {
-                showToast(`${char.name} já atingiu o limite de 2/2 usos.`);
+                showToast(`${char.name} já atingiu o limite de ${MAX_USES_PER_CHAR}/${MAX_USES_PER_CHAR} usos.`);
                 renderAll();
                 return;
               }
@@ -2071,6 +2512,7 @@
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
       if (exportPreviewOpen) { closeExportPreviewModal(); return; }
+      if (discordModal && !discordModal.classList.contains("hidden")) { closeDiscordModal(); return; }
       if (activeAssignCharId) { closeAssignStageSheet(); return; }
       if (activeSlotAction) { closeSlotActionSheet(); return; }
       if (pickerMode) { closePickerSheet(); return; }
@@ -2105,6 +2547,69 @@
       renderBank();
       if (pickerMode) renderPickerSheet();
       initSortables();
+    });
+
+    // Conta sincronizada (Desktop + Mobile top strip + Mobile Picker)
+    ["chk-only-owned", "chk-only-owned-mobile-top", "chk-only-owned-picker"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("change", (e) => setOnlyOwnedFilter(e.target.checked));
+    });
+    ["btn-clear-account", "btn-clear-account-mobile-top", "btn-clear-account-picker"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("click", clearSyncedAccount);
+    });
+
+    // Copiar Código para Discord (ISEE2 / ISEE1)
+    const discordModal = document.getElementById("discord-code-modal");
+    const discordTextarea = document.getElementById("discord-code-textarea");
+    const closeDiscordModal = () => {
+      if (!discordModal) return;
+      discordModal.classList.add("hidden");
+      discordModal.classList.remove("flex");
+    };
+    const openDiscordModal = (code) => {
+      if (!discordModal || !discordTextarea) return;
+      discordTextarea.value = code;
+      discordModal.classList.remove("hidden");
+      discordModal.classList.add("flex");
+      discordTextarea.focus();
+      discordTextarea.select();
+    };
+
+    document.getElementById("btn-close-discord-modal").addEventListener("click", closeDiscordModal);
+    discordModal.addEventListener("click", (e) => {
+      if (e.target === discordModal) closeDiscordModal();
+    });
+    document.getElementById("btn-select-copy-discord").addEventListener("click", async () => {
+      const code = discordTextarea.value;
+      try {
+        await navigator.clipboard.writeText(code);
+        showToast("Código copiado! Cole no Discord com /odisseia_compartilhar");
+        closeDiscordModal();
+      } catch {
+        discordTextarea.select();
+        document.execCommand("copy");
+        showToast("Código copiado! Cole no Discord com /odisseia_compartilhar");
+        closeDiscordModal();
+      }
+    });
+
+    document.getElementById("btn-copy-discord").addEventListener("click", async () => {
+      const code = encodePlanForDiscord();
+      if (!code) {
+        showToast("Adicione pelo menos 1 personagem nos estágios antes de copiar.");
+        return;
+      }
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(code);
+          showToast("Código copiado! Cole no Discord com /odisseia_compartilhar");
+        } else {
+          openDiscordModal(code);
+        }
+      } catch {
+        openDiscordModal(code);
+      }
     });
 
     // Reset Modal
@@ -2162,7 +2667,6 @@
         exportDataUrlCache.set(src, dataUrl);
         return dataUrl;
       } catch {
-        // Fallback via Image + Canvas (útil em file:// ou cache local)
         try {
           const img = await loadImageEl(src);
           if (!img || !img.naturalWidth) return null;
@@ -2195,7 +2699,6 @@
         if (!canvas || canvas.width < 10 || canvas.height < 10) return false;
         const ctx = canvas.getContext("2d", { willReadFrequently: true });
         if (!ctx) return false;
-        // Amostra pontos distribuídos para garantir que cards/textos realmente renderizaram
         let nonBgSamples = 0;
         const cols = 6;
         const rows = 8;
@@ -2204,7 +2707,6 @@
             const x = Math.floor((canvas.width * c) / cols);
             const y = Math.floor((canvas.height * r) / rows);
             const px = ctx.getImageData(x, y, 1, 1).data;
-            // Fundo é #0b0f1d => rgb(11, 15, 29)
             if (px[3] > 0 && (Math.abs(px[0] - 11) > 12 || Math.abs(px[1] - 15) > 12 || Math.abs(px[2] - 29) > 12)) {
               nonBgSamples++;
             }
@@ -2238,7 +2740,6 @@
       });
     }
 
-    // Desenho nativo em Canvas 2D (fallback 100% imune a bugs de SVG foreignObject no Safari/iOS)
     function drawRoundRect(ctx, x, y, w, h, r) {
       const radius = Math.min(r, w / 2, h / 2);
       ctx.beginPath();
@@ -2264,7 +2765,7 @@
       } else {
         dw = w;
         dh = w / imgRatio;
-        dy = y; // object-top para não cortar rosto
+        dy = y;
       }
       ctx.drawImage(img, dx, dy, dw, dh);
       ctx.restore();
@@ -2299,19 +2800,16 @@
       const GROUP_GAP = 20;
       const HEADER_H = 74;
 
-      // Calcula altura total antes de alocar o canvas
       let totalH = PAD + HEADER_H + 14;
       STAGE_GROUPS.forEach((group) => {
-        const rows = Math.ceil(group.stages.length / 2);
+        const rows = Math.ceil((group.stages || []).length / 2);
         totalH += GROUP_HEADER_H + rows * CARD_H + Math.max(0, rows - 1) * ROW_GAP + GROUP_GAP;
       });
       totalH += PAD;
 
-      // Limita área de pixels no iOS Safari para nunca estourar memória de canvas
       const maxPixels = 8_500_000;
       const safeScale = Math.max(1, Math.min(scale, Math.floor(Math.sqrt(maxPixels / (W * totalH)) * 10) / 10));
 
-      // Pré-carrega apenas as imagens realmente usadas nos estágios
       const imgUrls = new Set();
       ALL_STAGES.forEach((s) => {
         if (s.img) imgUrls.add(encodeURI(IMG_DIR + s.img));
@@ -2334,7 +2832,6 @@
       const ctx = canvas.getContext("2d");
       ctx.scale(safeScale, safeScale);
 
-      // Fundo
       ctx.fillStyle = "#0b0f1d";
       ctx.fillRect(0, 0, W, totalH);
 
@@ -2343,7 +2840,6 @@
       const uniqueCount = Object.keys(usage).length;
       const totalSlotsUsed = Object.values(usage).reduce((a, b) => a + b, 0);
 
-      // Cabeçalho
       ctx.fillStyle = "#ffffff";
       ctx.font = `800 22px ${fontBase}`;
       ctx.fillText("12 Estágios — Odisseia de Isee", PAD, PAD + 26);
@@ -2359,26 +2855,26 @@
       ctx.lineTo(W - PAD, PAD + HEADER_H - 8);
       ctx.stroke();
 
-      const disabledStageId = getDisabledStageId();
+      const disabledMap = getDisabledStagesMap();
       let cursorY = PAD + HEADER_H + 10;
 
       STAGE_GROUPS.forEach((group) => {
-        // Título do bloco
         ctx.fillStyle = "#e2e8f0";
         ctx.font = `800 13px ${fontBase}`;
-        ctx.fillText(group.title.toUpperCase(), PAD, cursorY + 14);
+        ctx.fillText(String(group.title || "").toUpperCase(), PAD, cursorY + 14);
         ctx.fillStyle = "#94a3b8";
         ctx.font = `500 11.5px ${fontBase}`;
-        ctx.fillText(group.subtitle, PAD, cursorY + 32);
+        ctx.fillText(String(group.subtitle || ""), PAD, cursorY + 32);
         cursorY += GROUP_HEADER_H;
 
-        group.stages.forEach((stage, sIdx) => {
+        (group.stages || []).forEach((stage, sIdx) => {
           const col = sIdx % 2;
           const row = Math.floor(sIdx / 2);
           const x = PAD + col * (CARD_W + COL_GAP);
           const y = cursorY + row * (CARD_H + ROW_GAP);
           const list = state.stages[stage.id] || [];
-          const isDisabled = stage.id === disabledStageId;
+          const isDisabled = Boolean(disabledMap[stage.id]);
+          const chosenBranchName = disabledMap[stage.id] || "";
 
           const tierStroke = stage.tier === "elite"
             ? "rgba(56, 189, 248, 0.35)"
@@ -2389,7 +2885,6 @@
           ctx.save();
           if (isDisabled) ctx.globalAlpha = 0.48;
 
-          // Card do estágio
           drawRoundRect(ctx, x, y, CARD_W, CARD_H, 16);
           ctx.fillStyle = "#11182c";
           ctx.fill();
@@ -2397,7 +2892,6 @@
           ctx.lineWidth = 1.25;
           ctx.stroke();
 
-          // Avatar do chefe
           const avX = x + 12, avY = y + 12, avS = 46;
           const stageImgUrl = stage.img ? encodeURI(IMG_DIR + stage.img) : null;
           const stageImg = stageImgUrl ? loadedMap.get(stageImgUrl) : null;
@@ -2416,7 +2910,6 @@
             ctx.textAlign = "left";
           }
 
-          // Nome do estágio + contador
           ctx.fillStyle = "#ffffff";
           ctx.font = `800 15px ${fontBase}`;
           ctx.fillText(stage.name, avX + avS + 10, y + 28);
@@ -2427,10 +2920,9 @@
           ctx.fillText(`${list.length}/${stage.maxSlots}`, x + CARD_W - 14, y + 28);
           ctx.textAlign = "left";
 
-          // Fraquezas
           let pillX = avX + avS + 10;
           const pillY = y + 36;
-          if (stage.weaknesses.length) {
+          if (stage.weaknesses && stage.weaknesses.length) {
             stage.weaknesses.forEach((w) => {
               const meta = ELEMENT_COLORS[w] || ELEMENT_COLORS["Físico"];
               ctx.font = `700 10px ${fontBase}`;
@@ -2457,7 +2949,6 @@
             ctx.fillText("Fraquezas variáveis", pillX, pillY + 12);
           }
 
-          // Área dos 4 personagens
           const dzX = x + 12, dzY = y + 68, dzW = CARD_W - 24, dzH = CARD_H - 80;
           drawRoundRect(ctx, dzX, dzY, dzW, dzH, 12);
           ctx.fillStyle = "rgba(2, 6, 23, 0.72)";
@@ -2471,7 +2962,7 @@
             ctx.fillStyle = "#fca5a5";
             ctx.font = `700 12px ${fontBase}`;
             ctx.textAlign = "center";
-            ctx.fillText(`Desabilitado — rota alternativa escolhida (${stage.id === "s8" ? "Yabuli" : "Sam"})`, dzX + dzW / 2, dzY + dzH / 2 + 4);
+            ctx.fillText(`Desabilitado — rota alternativa escolhida (${chosenBranchName})`, dzX + dzW / 2, dzY + dzH / 2 + 4);
             ctx.textAlign = "left";
           } else {
             const slotGap = 8;
@@ -2492,7 +2983,6 @@
               ctx.lineWidth = 1;
               ctx.stroke();
 
-              // Retrato
               const imgS = 58;
               const imgX = sx + (slotW - imgS) / 2;
               const imgY = sy + 8;
@@ -2510,7 +3000,6 @@
                 ctx.fillText(char.name.slice(0, 2).toUpperCase(), imgX + imgS / 2, imgY + imgS / 2 + 5);
               }
 
-              // Ponto do elemento
               ctx.beginPath();
               ctx.arc(imgX + imgS - 6, imgY + imgS - 6, 5, 0, Math.PI * 2);
               ctx.fillStyle = elemMeta.dot;
@@ -2519,7 +3008,6 @@
               ctx.lineWidth = 2;
               ctx.stroke();
 
-              // Badges (Buffada / Teste / Emprestado)
               let badgeY = imgY + imgS + 5;
               const badges = [];
               if (SEASONAL_BUFFED.has(char.id)) badges.push({ label: "BUFFADA", bg: "#fbbf24", fg: "#020617" });
@@ -2540,7 +3028,6 @@
                 badgeY += 16;
               }
 
-              // Nome do personagem
               ctx.fillStyle = "#f1f5f9";
               ctx.font = `700 10.5px ${fontBase}`;
               ctx.textAlign = "center";
@@ -2555,7 +3042,7 @@
           ctx.restore();
         });
 
-        const rows = Math.ceil(group.stages.length / 2);
+        const rows = Math.ceil((group.stages || []).length / 2);
         cursorY += rows * CARD_H + Math.max(0, rows - 1) * ROW_GAP + GROUP_GAP;
       });
 
@@ -2589,7 +3076,6 @@
       const shareBtn = document.getElementById("btn-export-share");
       img.src = currentExportObjectUrl;
 
-      // Exibe botão nativo de Compartilhar / Salvar no iPhone/Android quando suportado
       let canNativeShare = false;
       try {
         if (navigator.share && navigator.canShare && typeof File !== "undefined") {
@@ -2669,7 +3155,6 @@
         showToast("Gerando imagem PNG...");
         let finalCanvas = null;
 
-        // Tentativa 1: html-to-image otimizado para Safari/iOS
         try {
           wrapper = document.createElement("div");
           wrapper.style.position = "fixed";
@@ -2690,23 +3175,19 @@
           clone.style.background = "#0b0f1d";
           clone.style.padding = "24px";
 
-          // Remove controles de UI / slots vazios / barra mobile do clone para a imagem ficar limpa
           clone.querySelectorAll("[data-remove-stage], .export-hide").forEach((el) => el.remove());
 
-          // Remove backdrop-blur no clone (WebKit costuma falhar com backdrop-filter em foreignObject)
           clone.querySelectorAll("[class*='backdrop-blur']").forEach((el) => {
             el.style.backdropFilter = "none";
             el.style.webkitBackdropFilter = "none";
           });
 
-          // Garante layout 2 colunas mesmo quando exportado a partir de uma tela mobile (<768px)
           clone.querySelectorAll(".group-grid").forEach((grid) => {
             grid.style.display = "grid";
             grid.style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
             grid.style.gap = "12px";
           });
 
-          // Evita truncamento em nomes longos na imagem final
           clone.querySelectorAll(".truncate, .line-clamp-2").forEach((el) => {
             el.classList.remove("truncate", "line-clamp-2");
             el.style.whiteSpace = "normal";
@@ -2716,7 +3197,6 @@
           wrapper.appendChild(clone);
           document.body.appendChild(wrapper);
 
-          // Converte todas as imagens do clone para dataURL (evita bug de imagens vazias/lazy no Safari)
           const imgs = Array.from(clone.querySelectorAll("img"));
           await Promise.all(imgs.map(async (img) => {
             img.removeAttribute("loading");
@@ -2749,7 +3229,6 @@
             cacheBust: false
           };
 
-          // Warm-up conhecido para WebKit/Safari antes da captura real
           if (isSafari) {
             await htmlToImage.toPng(clone, { ...exportOpts, pixelRatio: 1 }).catch(() => {});
           }
@@ -2766,7 +3245,6 @@
           }
         }
 
-        // Tentativa 2 (Fallback nativo Canvas 2D — garantido em qualquer Safari/iOS)
         if (!finalCanvas) {
           finalCanvas = await renderExportCanvasFallback(isIOS ? 1.5 : 2);
         }
@@ -2789,7 +3267,29 @@
       }
     });
 
-    renderAll();
+    // =========================================================================
+    // 14. INICIALIZAÇÃO (URL params do bot + rotacao_atual.json dinâmico)
+    // =========================================================================
+    async function initApp() {
+      applyUrlParams();
+      renderAll();
+
+      try {
+        const res = await fetch(`./rotacao_atual.json?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-store" });
+        if (res.ok) {
+          const rotData = await res.json();
+          applyRotationData(rotData);
+          ALL_STAGES.forEach(s => {
+            if (!Array.isArray(state.stages[s.id])) state.stages[s.id] = [];
+          });
+          renderAll();
+        }
+      } catch (err) {
+        console.info("Usando rotação padrão embutida:", err);
+      }
+    }
+
+    initApp();
   </script>
 </body>
 </html>
