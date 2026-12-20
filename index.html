@@ -46,6 +46,13 @@
       cursor: not-allowed !important;
     }
     .char-card.is-maxed img { filter: grayscale(45%); }
+    .char-card.is-tb-locked {
+      border-color: rgba(251, 146, 60, 0.45) !important;
+      background: rgba(67, 20, 7, 0.25) !important;
+      opacity: 0.48;
+      cursor: not-allowed !important;
+    }
+    .char-card.is-tb-locked img { filter: grayscale(55%); }
 
     .sortable-ghost { opacity: 0.35; transform: scale(0.96); }
     .sortable-chosen { box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.85), 0 12px 24px rgba(0, 0, 0, 0.45); }
@@ -53,6 +60,11 @@
       background: rgba(251, 191, 36, 0.18);
       border-color: rgba(251, 191, 36, 0.75);
       color: #fde68a;
+    }
+    .tb-toggle-btn.active {
+      background: rgba(251, 191, 36, 0.2);
+      color: #fde68a;
+      box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.65);
     }
     .stage-tier-elite { border-color: rgba(56, 189, 248, 0.28); }
     .stage-tier-boss { border-color: rgba(168, 85, 247, 0.35); }
@@ -63,26 +75,31 @@
 
   <!-- TOP HEADER -->
   <header class="border-b border-slate-800/90 bg-slate-950/85 backdrop-blur-md sticky top-0 z-30">
-    <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="max-w-[1600px] mx-auto px-4 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center font-black text-slate-950 text-sm shadow-lg shadow-amber-500/20">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center font-black text-slate-950 text-sm shadow-lg shadow-amber-500/20 shrink-0">
           HSR
         </div>
         <div>
-          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white leading-tight">
+          <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-white leading-tight">
             MIMZY! - HSR Team Planner
           </h1>
-          <p class="text-xs text-slate-400">
+          <p class="text-[11px] sm:text-xs text-slate-400">
             <span id="header-subtitle">Odisseia de Isee (12 estágios • máx. 2 usos por personagem)</span> — feito pelo canal <a href="https://www.youtube.com/@mimzy_official" target="_blank" rel="noopener noreferrer" class="text-amber-300 hover:text-amber-200 font-semibold underline decoration-amber-400/50 hover:decoration-amber-300 underline-offset-2 transition">MIMZY!</a>
           </p>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <span id="save-indicator" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
+        <span id="save-indicator" class="hidden xl:inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
           Salvo automaticamente
         </span>
+        <button id="btn-seasonal-rules" type="button" title="Ver banimentos, exceções, personagens de teste e buffados desta rotação"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-500/40 transition shadow-sm">
+          <svg class="w-3.5 h-3.5 text-amber-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M12 2a10 10 0 100 20 10 10 0 000-20z"/></svg>
+          Regras Sazonais
+        </button>
         <button id="btn-export" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition shadow-sm">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/></svg>
           Exportar PNG
@@ -98,63 +115,12 @@
     </div>
   </header>
 
-  <!-- SEASONAL BANNER -->
-  <section class="max-w-[1600px] w-full mx-auto px-4 pt-4">
-    <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 shadow-xl">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <div class="flex items-center gap-2">
-          <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30">
-            Regras Sazonais
-          </span>
-          <h2 id="seasonal-title" class="text-sm font-bold text-slate-100">Resumo desta rotação — Dificuldade 4</h2>
-        </div>
-        <div id="summary-counts" class="flex flex-wrap items-center gap-2 text-[11px] font-medium"></div>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="rounded-xl border border-red-500/30 bg-red-950/20 p-3">
-          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-red-300 mb-1.5">
-            <span class="w-2 h-2 rounded-full bg-red-400"></span>
-            Banidos
-          </div>
-          <p id="seasonal-banned-text" class="text-xs text-slate-200 leading-relaxed">
-            Caminho <strong class="text-red-200">Caça</strong> e elemento <strong class="inline-flex items-center gap-1 text-red-200"><span style="background:#facc15;" class="w-1.5 h-1.5 rounded-full"></span>Imaginário</strong>.
-          </p>
-        </div>
-
-        <div class="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3">
-          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300 mb-2">
-            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-            Exceções Liberadas
-          </div>
-          <div id="seasonal-exceptions" class="flex flex-wrap gap-1.5"></div>
-        </div>
-
-        <div class="rounded-xl border border-cyan-500/30 bg-cyan-950/20 p-3">
-          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-cyan-300 mb-2">
-            <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
-            Personagens de Teste
-          </div>
-          <div id="seasonal-trial" class="flex flex-wrap gap-1.5"></div>
-        </div>
-
-        <div class="rounded-xl border border-amber-500/30 bg-amber-950/20 p-3">
-          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300 mb-2">
-            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-            Personagens Buffados
-          </div>
-          <div id="seasonal-buffed" class="flex flex-wrap gap-1.5"></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- MAIN WORKSPACE -->
-  <main class="max-w-[1600px] w-full mx-auto px-4 py-4 flex-1">
+  <!-- MAIN WORKSPACE (Prioridade total na tela — sem banner sazonal ocupando espaço acima) -->
+  <main class="max-w-[1600px] w-full mx-auto px-4 py-3.5 flex-1">
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
 
       <!-- LEFT: 12 STAGES -->
-      <section id="export-area" class="lg:col-span-8 xl:col-span-8 flex flex-col gap-4 rounded-2xl border border-slate-800/80 bg-slate-950/40 p-3 sm:p-4 lg:max-h-[calc(100vh-96px)] lg:overflow-y-auto">
+      <section id="export-area" class="lg:col-span-8 xl:col-span-8 flex flex-col gap-4 rounded-2xl border border-slate-800/80 bg-slate-950/40 p-3 sm:p-4 lg:max-h-[calc(100vh-88px)] lg:overflow-y-auto">
         <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800/80">
           <div>
             <h2 class="text-base font-extrabold text-white tracking-tight">12 Estágios — Odisseia de Isee</h2>
@@ -175,7 +141,7 @@
       </section>
 
       <!-- RIGHT: CHARACTER BANK -->
-      <aside class="lg:col-span-4 xl:col-span-4 lg:sticky lg:top-[76px] lg:max-h-[calc(100vh-92px)] flex flex-col rounded-2xl border border-slate-800 bg-slate-900/90 backdrop-blur-md shadow-2xl overflow-hidden">
+      <aside class="lg:col-span-4 xl:col-span-4 lg:sticky lg:top-[72px] lg:max-h-[calc(100vh-88px)] flex flex-col rounded-2xl border border-slate-800 bg-slate-900/90 backdrop-blur-md shadow-2xl overflow-hidden">
         <div class="p-3.5 border-b border-slate-800 bg-slate-950/60 shrink-0 flex flex-col gap-2.5">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
@@ -186,6 +152,24 @@
               <input id="chk-hide-maxed" type="checkbox" class="rounded accent-amber-400 cursor-pointer" />
               Ocultar 2/2
             </label>
+          </div>
+
+          <!-- Contadores de Personagens Únicos & Vagas Preenchidas (movidos para o Banco) -->
+          <div id="summary-counts" class="grid grid-cols-2 gap-1.5 text-[11px] font-medium"></div>
+
+          <!-- Seletor do Desbravador: Caelus ou Stelle -->
+          <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border border-slate-700/80 bg-slate-950/70">
+            <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">Desbravador</span>
+            <div class="inline-flex items-center p-0.5 rounded-lg bg-slate-900 border border-slate-700/80">
+              <button type="button" data-tb-variant="caelus"
+                class="tb-toggle-btn px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-300 hover:text-white transition">
+                Caelus
+              </button>
+              <button type="button" data-tb-variant="stelle"
+                class="tb-toggle-btn px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-300 hover:text-white transition">
+                Stelle
+              </button>
+            </div>
           </div>
 
           <!-- Conta Sincronizada do Discord (visível apenas quando aberto via link do bot) -->
@@ -242,8 +226,73 @@
     </div>
   </main>
 
+  <!-- SEASONAL RULES POP-UP MODAL -->
+  <div id="seasonal-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4" aria-hidden="true">
+    <div class="w-full max-w-3xl max-h-[88vh] flex flex-col rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl overflow-hidden">
+      <div class="px-4 py-3.5 border-b border-slate-800 bg-slate-950/90 flex items-center justify-between gap-3 shrink-0">
+        <div class="flex flex-wrap items-center gap-2 min-w-0">
+          <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0">
+            Regras Sazonais
+          </span>
+          <h2 id="seasonal-title" class="text-sm sm:text-base font-extrabold text-white truncate">Resumo desta rotação — Dificuldade 4</h2>
+        </div>
+        <button id="btn-close-seasonal-modal" type="button" title="Fechar"
+          class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center text-sm font-bold shrink-0 transition">✕</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto flex-1">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="rounded-xl border border-red-500/30 bg-red-950/20 p-3.5">
+            <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-red-300 mb-1.5">
+              <span class="w-2 h-2 rounded-full bg-red-400"></span>
+              Banidos
+            </div>
+            <p id="seasonal-banned-text" class="text-xs text-slate-200 leading-relaxed">
+              Caminho <strong class="text-red-200">Caça</strong> e elemento <strong class="inline-flex items-center gap-1 text-red-200"><span style="background:#facc15;" class="w-1.5 h-1.5 rounded-full"></span>Imaginário</strong>.
+            </p>
+          </div>
+
+          <div class="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3.5">
+            <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300 mb-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              Exceções Liberadas
+            </div>
+            <div id="seasonal-exceptions" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div class="rounded-xl border border-cyan-500/30 bg-cyan-950/20 p-3.5">
+            <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-cyan-300 mb-2">
+              <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+              Personagens de Teste
+            </div>
+            <div id="seasonal-trial" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div class="rounded-xl border border-amber-500/30 bg-amber-950/20 p-3.5">
+            <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300 mb-2">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              Personagens Buffados
+            </div>
+            <div id="seasonal-buffed" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <div class="mt-3 p-3 rounded-xl border border-slate-800 bg-slate-950/60 text-[11px] text-slate-300 leading-relaxed">
+          <strong class="text-amber-300">Regra do Desbravador (Caelus / Stelle):</strong> apenas <strong>1 caminho</strong> pode ser usado nesta corrida — ao escolher um caminho, os demais ficam bloqueados até que ele seja removido dos estágios.
+        </div>
+      </div>
+
+      <div class="px-4 py-3 border-t border-slate-800 bg-slate-950/90 flex justify-end shrink-0">
+        <button id="btn-seasonal-modal-ok" type="button"
+          class="px-4 py-1.5 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+          Entendi
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST -->
-  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-white shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-white shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
 
   <!-- DISCORD CODE FALLBACK MODAL -->
   <div id="discord-code-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
@@ -500,15 +549,15 @@
       ]
     },
     {
-      "title": "Bloco 5 — Reta Final (Chefes Fortes)",
-      "subtitle": "Ordem exata ainda não confirmada oficialmente — trate como estimativa",
-      "badgeClass": "bg-red-500/15 text-red-300 border-red-500/30",
+      "title": "Bloco 5 — Último Chefe Normal",
+      "subtitle": "Último chefe regular antes da reta final",
+      "badgeClass": "bg-purple-500/15 text-purple-300 border-purple-500/30",
       "stages": [
         {
           "id": "s10",
           "num": 10,
           "name": "Icor",
-          "tier": "strong",
+          "tier": "boss",
           "tags": [
             "Escudo",
             "Tenacidade"
@@ -520,7 +569,14 @@
           ],
           "img": "icor.png",
           "maxSlots": 4
-        },
+        }
+      ]
+    },
+    {
+      "title": "Bloco 6 — Reta Final (Chefes Fortes)",
+      "subtitle": "Ordem exata ainda não confirmada oficialmente — trate como estimativa",
+      "badgeClass": "bg-red-500/15 text-red-300 border-red-500/30",
+      "stages": [
         {
           "id": "s11",
           "num": 11,
@@ -650,7 +706,7 @@
       { id: "fu-xuan",              name: "Fu Xuan",                     element: "Quântico",   path: "Preservação", rarity: 5, img: "Fu Xuan.png" },
       { id: "march-7th-preservacao",name: "March 7th (Preservação)",     element: "Gelo",       path: "Preservação", rarity: 4, img: "March 7th (Preservação).png" },
       { id: "gepard",               name: "Gepard",                      element: "Gelo",       path: "Preservação", rarity: 5, img: "Gepard.png" },
-      { id: "caelus-preservacao",   name: "Caelus (Preservação)",        element: "Fogo",       path: "Preservação", rarity: 5, img: "Caelus (Preservação).png" },
+      { id: "caelus-preservacao",   name: "Caelus (Preservação)",        stelleName: "Stelle (Preservação)",  element: "Fogo",       path: "Preservação", rarity: 5, img: "Caelus (Preservação).png",  stelleImg: "Stelle (Preservação).png" },
 
       // Erudição
       { id: "rin-tohsaka",          name: "Rin Tohsaka",                 element: "Quântico",   path: "Erudição",    rarity: 5, img: "Rin Tohsaka.png" },
@@ -695,7 +751,7 @@
       { id: "tribbie",              name: "Tribbie",                     element: "Quântico",   path: "Harmonia",    rarity: 5, img: "Tribbie.png" },
       { id: "sunday",               name: "Sunday",                      element: "Imaginário", path: "Harmonia",    rarity: 5, img: "Sunday.png" },
       { id: "robin",                name: "Robin",                       element: "Físico",     path: "Harmonia",    rarity: 5, img: "Robin.png" },
-      { id: "caelus-harmonia",      name: "Caelus (Harmonia)",           element: "Imaginário", path: "Harmonia",    rarity: 5, img: "Caelus (Harmonia).png" },
+      { id: "caelus-harmonia",      name: "Caelus (Harmonia)",           stelleName: "Stelle (Harmonia)",     element: "Imaginário", path: "Harmonia",    rarity: 5, img: "Caelus (Harmonia).png",     stelleImg: "Stelle (Harmonia).png" },
       { id: "sparkle",              name: "Sparkle",                     element: "Quântico",   path: "Harmonia",    rarity: 5, img: "Sparkle.png" },
       { id: "ruan-mei",             name: "Ruan Mei",                    element: "Gelo",       path: "Harmonia",    rarity: 5, img: "Ruan Mei.png" },
       { id: "hanya",                name: "Hanya",                       element: "Físico",     path: "Harmonia",    rarity: 4, img: "Hanya.png" },
@@ -737,7 +793,7 @@
       { id: "arlan",                name: "Arlan",                       element: "Raio",       path: "Destruição",  rarity: 4, img: "Arlan.png" },
       { id: "clara",                name: "Clara",                       element: "Físico",     path: "Destruição",  rarity: 5, img: "Clara.png" },
       { id: "hook",                 name: "Hook",                        element: "Fogo",       path: "Destruição",  rarity: 4, img: "Hook.png" },
-      { id: "caelus-destruicao",    name: "Caelus (Destruição)",         element: "Físico",     path: "Destruição",  rarity: 5, img: "Caelus (Destruição).png" },
+      { id: "caelus-destruicao",    name: "Caelus (Destruição)",         stelleName: "Stelle (Destruição)",   element: "Físico",     path: "Destruição",  rarity: 5, img: "Caelus (Destruição).png",   stelleImg: "Stelle (Destruição).png" },
 
       // Recordação
       { id: "robin-summeretto",     name: "Robin • Summeretto",          element: "Vento",      path: "Recordação",  rarity: 5, img: "Robin • Summeretto.png" },
@@ -746,7 +802,7 @@
       { id: "hyacine",              name: "Hyacine",                     element: "Vento",      path: "Recordação",  rarity: 5, img: "Hyacine.png" },
       { id: "castorice",            name: "Castorice",                   element: "Quântico",   path: "Recordação",  rarity: 5, img: "Castorice.png" },
       { id: "aglaea",               name: "Aglaea",                      element: "Raio",       path: "Recordação",  rarity: 5, img: "Aglaea.png" },
-      { id: "caelus-recordacao",    name: "Caelus (Recordação)",         element: "Gelo",       path: "Recordação",  rarity: 5, img: "Caelus (Recordação).png" },
+      { id: "caelus-recordacao",    name: "Caelus (Recordação)",         stelleName: "Stelle (Recordação)",   element: "Gelo",       path: "Recordação",  rarity: 5, img: "Caelus (Recordação).png",   stelleImg: "Stelle (Recordação).png" },
 
       // Euforia
       { id: "aeon-aha",             name: "Aeon ★ Aha",                  element: "Quântico",   path: "Euforia",     rarity: 5, img: "Aeon ★ Aha.png" },
@@ -754,12 +810,57 @@
       { id: "aventurine-waveflair", name: "Aventurine • Waveflair",      element: "Quântico",   path: "Euforia",     rarity: 5, img: "Aventurine • Waveflair.png" },
       { id: "evanescia",            name: "Evanescia",                   element: "Físico",     path: "Euforia",     rarity: 5, img: "Evanescia.png" },
       { id: "silver-wolf-lv999",    name: "Silver Wolf LV.999",          element: "Imaginário", path: "Euforia",     rarity: 5, img: "Silver Wolf LV.999.png" },
-      { id: "caelus-euforia",       name: "Caelus (Euforia)",            element: "Raio",       path: "Euforia",     rarity: 5, img: "Caelus (Euforia).png" },
+      { id: "caelus-euforia",       name: "Caelus (Euforia)",            stelleName: "Stelle (Euforia)",      element: "Raio",       path: "Euforia",     rarity: 5, img: "Caelus (Euforia).png",      stelleImg: "Stelle (Euforia).png" },
       { id: "sparxie",              name: "Sparxie",                     element: "Fogo",       path: "Euforia",     rarity: 5, img: "Sparxie.png" },
       { id: "yao-guang",            name: "Yao Guang",                   element: "Físico",     path: "Euforia",     rarity: 5, img: "Yao Guang.png" }
     ];
 
     const CHAR_MAP = Object.fromEntries(CHARACTERS.map(c => [c.id, c]));
+
+    // Desbravador (Caelus / Stelle): caminhos mutuamente exclusivos + alternância visual
+    const TRAILBLAZER_IDS = new Set([
+      "caelus-preservacao",
+      "caelus-harmonia",
+      "caelus-destruicao",
+      "caelus-recordacao",
+      "caelus-euforia"
+    ]);
+
+    function isTrailblazer(charOrId) {
+      const id = typeof charOrId === "string" ? charOrId : (charOrId && charOrId.id);
+      return TRAILBLAZER_IDS.has(id);
+    }
+
+    function getCharDisplayName(char) {
+      if (!char) return "";
+      if (isTrailblazer(char) && state && state.trailblazerVariant === "stelle" && char.stelleName) {
+        return char.stelleName;
+      }
+      return char.name;
+    }
+
+    function getCharDisplayImg(char) {
+      if (!char) return "";
+      if (isTrailblazer(char) && state && state.trailblazerVariant === "stelle" && char.stelleImg) {
+        return char.stelleImg;
+      }
+      return char.img;
+    }
+
+    function getActiveTrailblazerId() {
+      for (const list of Object.values(state.stages || {})) {
+        for (const entry of list) {
+          if (TRAILBLAZER_IDS.has(entry.id)) return entry.id;
+        }
+      }
+      return null;
+    }
+
+    function isTrailblazerLocked(char) {
+      if (!isTrailblazer(char)) return false;
+      const activeId = getActiveTrailblazerId();
+      return Boolean(activeId && activeId !== char.id);
+    }
 
     // =========================================================================
     // 5. STATE & PERSISTENCE
@@ -772,7 +873,8 @@
       return {
         stages,
         borrowedMode: false,
-        hideMaxed: false
+        hideMaxed: false,
+        trailblazerVariant: "caelus"
       };
     }
 
@@ -801,6 +903,7 @@
         }
         base.borrowedMode = Boolean(parsed && parsed.borrowedMode);
         base.hideMaxed = Boolean(parsed && parsed.hideMaxed);
+        base.trailblazerVariant = parsed && parsed.trailblazerVariant === "stelle" ? "stelle" : "caelus";
         return base;
       } catch {
         return createEmptyState();
@@ -1070,6 +1173,7 @@
     function buildTagsHtml(char, location, entryBorrowed, usageCount) {
       const tags = [];
       const banned = isCharBanned(char);
+      const tbLocked = location === "bank" && isTrailblazerLocked(char);
       const isBuffed = SEASONAL_BUFFED.has(char.id);
       const isTrial = SEASONAL_TRIAL.has(char.id);
       const isBorrowed = location === "stage" ? Boolean(entryBorrowed) : Boolean(state.borrowedMode);
@@ -1086,13 +1190,16 @@
       if (banned) {
         tags.push(`<span class="px-1.5 py-[1px] rounded text-[8.5px] font-black uppercase tracking-wide bg-red-600 text-white leading-tight">Banido</span>`);
       }
+      if (tbLocked) {
+        tags.push(`<span class="px-1.5 py-[1px] rounded text-[8.5px] font-black uppercase tracking-wide bg-orange-500/25 text-orange-200 border border-orange-500/45 leading-tight">Outro caminho</span>`);
+      }
       if (isBuffed) {
         tags.push(`<span class="px-1.5 py-[1px] rounded text-[8.5px] font-black uppercase tracking-wide bg-amber-400 text-slate-950 leading-tight">Buffada</span>`);
       }
       if (isTrial) {
         tags.push(`<span class="px-1.5 py-[1px] rounded text-[8.5px] font-black uppercase tracking-wide bg-sky-400 text-slate-950 leading-tight">Teste</span>`);
       }
-      if (isBorrowed) {
+      if (isBorrowed && !banned) {
         tags.push(`<span class="px-1.5 py-[1px] rounded text-[8.5px] font-black uppercase tracking-wide bg-teal-400 text-slate-950 leading-tight">Emprestado</span>`);
       }
 
@@ -1103,16 +1210,28 @@
     function createCharCard(char, location, stageId = null, entryIndex = -1, entryBorrowed = false, usageCount = 0) {
       const banned = isCharBanned(char);
       const isMaxed = location === "bank" && usageCount >= MAX_USES_PER_CHAR;
-      const blocked = banned || isMaxed;
+      const tbLocked = location === "bank" && isTrailblazerLocked(char);
+      const blocked = banned || isMaxed || tbLocked;
       const elemMeta = ELEMENT_COLORS[char.element] || ELEMENT_COLORS["Físico"];
       const rarityBorder = char.rarity === 5 ? "border-amber-500/45" : "border-purple-400/40";
-      const safeSrc = encodeURI(IMG_DIR + char.img);
+      const displayName = getCharDisplayName(char);
+      const safeSrc = encodeURI(IMG_DIR + getCharDisplayImg(char));
 
       const card = document.createElement("div");
       card.dataset.charId = char.id;
       card.dataset.banned = banned ? "1" : "0";
       card.dataset.maxed = isMaxed ? "1" : "0";
-      card.className = `char-card flex flex-col items-center p-1.5 rounded-xl border bg-slate-950/90 ${rarityBorder} ${banned ? "is-banned" : isMaxed ? "is-maxed" : "cursor-grab active:cursor-grabbing hover:border-amber-400/80"}`;
+      card.dataset.tbLocked = tbLocked ? "1" : "0";
+
+      const stateClass = banned
+        ? "is-banned"
+        : tbLocked
+          ? "is-tb-locked"
+          : isMaxed
+            ? "is-maxed"
+            : "cursor-grab active:cursor-grabbing hover:border-amber-400/80";
+
+      card.className = `char-card flex flex-col items-center p-1.5 rounded-xl border bg-slate-950/90 ${rarityBorder} ${stateClass}`;
 
       const removeBtn = location === "stage" && stageId !== null && entryIndex >= 0
         ? `<button type="button" data-remove-stage="${stageId}" data-remove-index="${entryIndex}" title="Remover deste estágio"
@@ -1122,19 +1241,19 @@
       card.innerHTML = `
         ${removeBtn}
         <div class="relative w-14 h-14 sm:w-16 sm:h-16 rounded-lg overflow-hidden bg-slate-900 shrink-0">
-          <img src="${safeSrc}" alt="${char.name}" loading="lazy"
+          <img src="${safeSrc}" alt="${displayName}" loading="lazy"
                class="w-full h-full object-cover object-top pointer-events-none"
                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
           <div style="display:none; background:${elemMeta.bg}; color:${elemMeta.text};"
                class="w-full h-full items-center justify-center font-black text-xs">
-            ${char.name.slice(0, 2).toUpperCase()}
+            ${displayName.slice(0, 2).toUpperCase()}
           </div>
           <span title="${char.element}" style="background:${elemMeta.dot};"
                 class="absolute bottom-1 right-1 w-2.5 h-2.5 rounded-full ring-2 ring-slate-950"></span>
         </div>
         ${buildTagsHtml(char, location, entryBorrowed, usageCount)}
         <div class="mt-1 text-[10px] font-bold text-slate-100 text-center leading-tight line-clamp-2 w-full">
-          ${char.name}
+          ${displayName}
         </div>
         <div class="text-[9px] text-slate-400 text-center leading-tight mt-0.5 truncate w-full">
           ${char.path}
@@ -1142,7 +1261,14 @@
       `;
 
       if (blocked && location === "bank") {
-        card.title = banned ? "Personagem banido nesta rotação" : "Já atingiu o limite de 2/2 usos";
+        if (banned) {
+          card.title = "Personagem banido nesta rotação";
+        } else if (tbLocked) {
+          const activeTb = CHAR_MAP[getActiveTrailblazerId()];
+          card.title = `Outro caminho do Desbravador já está em uso (${activeTb ? getCharDisplayName(activeTb) : ""}). Remova-o para liberar este caminho.`;
+        } else {
+          card.title = `Já atingiu o limite de ${MAX_USES_PER_CHAR}/${MAX_USES_PER_CHAR} usos`;
+        }
       }
 
       return card;
@@ -1158,11 +1284,19 @@
         const char = CHAR_MAP[id];
         if (!char) return "";
         const elemMeta = ELEMENT_COLORS[char.element] || ELEMENT_COLORS["Físico"];
+        const displayName = getCharDisplayName(char);
         return `
           <div class="inline-flex items-center gap-1.5 pr-2 pl-1 py-1 rounded-lg bg-slate-950/80 border ${borderClass}">
-            <img src="${encodeURI(IMG_DIR + char.img)}" alt="${char.name}"
-                 class="w-6 h-6 rounded-md object-cover object-top bg-slate-900 shrink-0" />
-            <span class="text-[10.5px] font-semibold text-slate-100 leading-none">${char.name}</span>
+            <div class="relative w-6 h-6 rounded-md overflow-hidden bg-slate-900 shrink-0">
+              <img src="${encodeURI(IMG_DIR + getCharDisplayImg(char))}" alt="${displayName}"
+                   class="w-full h-full object-cover object-top"
+                   onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+              <div style="display:none; background:${elemMeta.bg}; color:${elemMeta.text};"
+                   class="w-full h-full items-center justify-center font-black text-[9px]">
+                ${displayName.slice(0, 2).toUpperCase()}
+              </div>
+            </div>
+            <span class="text-[10.5px] font-semibold text-slate-100 leading-none">${displayName}</span>
             <span title="${char.element}" style="background:${elemMeta.dot};" class="w-1.5 h-1.5 rounded-full shrink-0"></span>
           </div>
         `;
@@ -1192,6 +1326,15 @@
       renderSeasonalChips("seasonal-exceptions", SEASONAL_EXCEPTIONS, "border-emerald-500/35");
       renderSeasonalChips("seasonal-trial", SEASONAL_TRIAL, "border-cyan-500/35");
       renderSeasonalChips("seasonal-buffed", SEASONAL_BUFFED, "border-amber-500/35");
+    }
+
+    function renderTrailblazerToggle() {
+      const current = state.trailblazerVariant === "stelle" ? "stelle" : "caelus";
+      document.querySelectorAll("[data-tb-variant]").forEach(btn => {
+        const isActive = btn.dataset.tbVariant === current;
+        btn.classList.toggle("active", isActive);
+        btn.setAttribute("aria-pressed", String(isActive));
+      });
     }
 
     function renderFilters() {
@@ -1327,6 +1470,8 @@
       const totalSlotsUsed = Object.values(usage).reduce((a, b) => a + b, 0);
       const term = searchTerm.trim().toLowerCase();
 
+      renderTrailblazerToggle();
+
       const available = CHARACTERS.filter(char => {
         const used = usage[char.id] || 0;
         if (state.hideMaxed && used >= MAX_USES_PER_CHAR) return false;
@@ -1338,7 +1483,12 @@
         if (filterElement !== "Todos" && char.element !== filterElement) return false;
         if (filterPath !== "Todos" && char.path !== filterPath) return false;
         if (!matchesStatus(char, filterStatus)) return false;
-        if (term && !char.name.toLowerCase().includes(term)) return false;
+        if (term) {
+          const namesToSearch = [char.name.toLowerCase()];
+          if (char.stelleName) namesToSearch.push(char.stelleName.toLowerCase());
+          if (isTrailblazer(char)) namesToSearch.push("desbravador");
+          if (!namesToSearch.some(n => n.includes(term))) return false;
+        }
         return true;
       });
 
@@ -1346,12 +1496,14 @@
 
       const rosterColor = uniqueCount > ROSTER_LIMIT ? "text-red-300" : "text-amber-300";
       document.getElementById("summary-counts").innerHTML = `
-        <span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300">
-          Personagens únicos: <strong class="${rosterColor}">${uniqueCount}/${ROSTER_LIMIT}</strong>
-        </span>
-        <span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300">
-          Vagas preenchidas: <strong class="text-sky-300">${totalSlotsUsed}</strong>
-        </span>
+        <div class="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-slate-300">
+          <span class="text-[10.5px]">Únicos</span>
+          <strong class="${rosterColor} font-extrabold">${uniqueCount}/${ROSTER_LIMIT}</strong>
+        </div>
+        <div class="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-slate-300">
+          <span class="text-[10.5px]">Vagas</span>
+          <strong class="text-sky-300 font-extrabold">${totalSlotsUsed}</strong>
+        </div>
       `;
 
       bankList.innerHTML = "";
@@ -1382,10 +1534,14 @@
         group: { name: "hsr-isee", pull: "clone", put: false },
         sort: false,
         animation: 140,
-        filter: ".is-banned, .is-maxed",
+        filter: ".is-banned, .is-maxed, .is-tb-locked",
         preventOnFilter: true,
         onMove: (evt) => {
-          if (evt.dragged.dataset.banned === "1" || evt.dragged.dataset.maxed === "1") return false;
+          if (
+            evt.dragged.dataset.banned === "1" ||
+            evt.dragged.dataset.maxed === "1" ||
+            evt.dragged.dataset.tbLocked === "1"
+          ) return false;
           return true;
         }
       }));
@@ -1412,18 +1568,27 @@
               return;
             }
 
+            const activeTbId = getActiveTrailblazerId();
+            if (isTrailblazer(char) && activeTbId && activeTbId !== charId) {
+              const activeTb = CHAR_MAP[activeTbId];
+              showToast(`Apenas 1 caminho do Desbravador pode ser usado — remova ${activeTb ? getCharDisplayName(activeTb) : "o atual"} primeiro.`);
+              renderAll();
+              return;
+            }
+
             const stage = STAGE_MAP[stageId];
             const fromStageId = evt.from.dataset.stageId;
             const usage = getUsageCounts();
+            const displayName = getCharDisplayName(char);
 
             if (state.stages[stageId].some(e => e.id === charId)) {
-              showToast(`${char.name} já está neste estágio.`);
+              showToast(`${displayName} já está neste estágio.`);
               renderAll();
               return;
             }
 
             if (state.stages[stageId].length >= stage.maxSlots) {
-              showToast(`${stage.name} já está com 4 personagens.`);
+              showToast(`${stage.name} já está com ${stage.maxSlots} personagens.`);
               renderAll();
               return;
             }
@@ -1436,7 +1601,7 @@
               state.stages[stageId].push(movedEntry);
             } else {
               if ((usage[charId] || 0) >= MAX_USES_PER_CHAR) {
-                showToast(`${char.name} já atingiu o limite de 2/2 usos.`);
+                showToast(`${displayName} já atingiu o limite de ${MAX_USES_PER_CHAR}/${MAX_USES_PER_CHAR} usos.`);
                 renderAll();
                 return;
               }
@@ -1457,6 +1622,7 @@
             });
             state.stages[stageId] = reordered;
             saveState();
+            renderAll();
           }
         }));
       });
@@ -1474,6 +1640,17 @@
     // 8. EVENTS
     // =========================================================================
     document.addEventListener("click", (e) => {
+      const tbBtn = e.target.closest("[data-tb-variant]");
+      if (tbBtn) {
+        const nextVariant = tbBtn.dataset.tbVariant === "stelle" ? "stelle" : "caelus";
+        if (state.trailblazerVariant !== nextVariant) {
+          state.trailblazerVariant = nextVariant;
+          saveState();
+          renderAll();
+        }
+        return;
+      }
+
       const elBtn = e.target.closest("[data-filter-element]");
       if (elBtn) {
         filterElement = elBtn.dataset.filterElement;
@@ -1538,6 +1715,37 @@
       initSortables();
     });
 
+    // Seasonal Rules Pop-up Modal
+    const seasonalModal = document.getElementById("seasonal-modal");
+    const openSeasonalModal = () => {
+      renderSeasonalBanner();
+      seasonalModal.classList.remove("hidden");
+      seasonalModal.classList.add("flex");
+      seasonalModal.setAttribute("aria-hidden", "false");
+    };
+    const closeSeasonalModal = () => {
+      seasonalModal.classList.add("hidden");
+      seasonalModal.classList.remove("flex");
+      seasonalModal.setAttribute("aria-hidden", "true");
+    };
+    document.getElementById("btn-seasonal-rules").addEventListener("click", openSeasonalModal);
+    document.getElementById("btn-close-seasonal-modal").addEventListener("click", closeSeasonalModal);
+    document.getElementById("btn-seasonal-modal-ok").addEventListener("click", closeSeasonalModal);
+    seasonalModal.addEventListener("click", (e) => {
+      if (e.target === seasonalModal) closeSeasonalModal();
+    });
+
+    // Escape closes active modals
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      if (!seasonalModal.classList.contains("hidden")) { closeSeasonalModal(); return; }
+      if (discordModal && !discordModal.classList.contains("hidden")) { closeDiscordModal(); return; }
+      if (!resetModal.classList.contains("hidden")) {
+        resetModal.classList.add("hidden");
+        resetModal.classList.remove("flex");
+      }
+    });
+
     // Reset Modal
     const resetModal = document.getElementById("reset-modal");
     document.getElementById("btn-reset").addEventListener("click", () => {
@@ -1549,7 +1757,9 @@
       resetModal.classList.remove("flex");
     });
     document.getElementById("btn-confirm-reset").addEventListener("click", () => {
+      const prevVariant = state.trailblazerVariant;
       state = createEmptyState();
+      state.trailblazerVariant = prevVariant;
       borrowedChk.checked = false;
       hideMaxedChk.checked = false;
       saveState();
