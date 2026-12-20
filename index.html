@@ -30,6 +30,41 @@
       overflow: hidden;
     }
 
+    /* Separação estrita entre Desktop (100% Drag & Drop) e Mobile/Tablet (100% Tap Pop-up) */
+    body.mode-desktop .touch-only { display: none !important; }
+    body.mode-touch .desktop-only { display: none !important; }
+    body.mode-touch { padding-bottom: 5.25rem; }
+    body.mode-desktop { padding-bottom: 0; }
+
+    body.mode-desktop .workspace-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 1rem;
+      align-items: start;
+    }
+    body.mode-desktop .stages-col {
+      grid-column: span 8 / span 8;
+      max-height: calc(100vh - 88px);
+      overflow-y: auto;
+    }
+    body.mode-desktop .bank-col {
+      grid-column: span 4 / span 4;
+      position: sticky;
+      top: 72px;
+      max-height: calc(100vh - 88px);
+      display: flex;
+    }
+
+    body.mode-touch .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1rem;
+    }
+    body.mode-touch .stages-col {
+      max-height: none;
+      overflow-y: visible;
+    }
+
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
     ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
@@ -49,7 +84,7 @@
       transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
     }
     .char-card:hover { transform: translateY(-1px); }
-    .char-card:active { transform: scale(0.97); }
+    body.mode-touch .char-card:active { transform: scale(0.97); }
     .char-card.is-banned {
       border-color: rgba(239, 68, 68, 0.7) !important;
       background: rgba(127, 29, 29, 0.25) !important;
@@ -63,6 +98,13 @@
       cursor: not-allowed !important;
     }
     .char-card.is-maxed img { filter: grayscale(45%); }
+    .char-card.is-tb-locked {
+      border-color: rgba(251, 146, 60, 0.45) !important;
+      background: rgba(67, 20, 7, 0.25) !important;
+      opacity: 0.48;
+      cursor: not-allowed !important;
+    }
+    .char-card.is-tb-locked img { filter: grayscale(55%); }
     .char-card.is-in-stage {
       border-color: rgba(52, 211, 153, 0.85) !important;
       background: rgba(6, 78, 59, 0.32) !important;
@@ -97,6 +139,11 @@
       border-color: rgba(52, 211, 153, 0.8);
       color: #a7f3d0;
     }
+    .tb-toggle-btn.active {
+      background: rgba(251, 191, 36, 0.2);
+      color: #fde68a;
+      box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.65);
+    }
 
     .stage-tier-elite { border-color: rgba(56, 189, 248, 0.28); }
     .stage-tier-boss { border-color: rgba(168, 85, 247, 0.35); }
@@ -106,7 +153,7 @@
       scroll-margin-top: 72px;
     }
 
-    /* Bottom sheet animations */
+    /* Bottom sheet / pop-up animations */
     .sheet-backdrop {
       transition: opacity 0.2s ease;
     }
@@ -120,7 +167,7 @@
       transform: translateY(100%);
       opacity: 0;
     }
-    @media (min-width: 1024px) {
+    @media (min-width: 768px) {
       .sheet-hidden .sheet-panel {
         transform: translateY(16px) scale(0.98);
       }
@@ -131,51 +178,57 @@
     }
   </style>
 </head>
-<body class="text-slate-100 min-h-screen flex flex-col pb-20 lg:pb-0">
+<body class="text-slate-100 min-h-screen flex flex-col mode-desktop">
 
-  <!-- TOP HEADER (Compact single-row on mobile, full on desktop) -->
+  <!-- TOP HEADER -->
   <header class="border-b border-slate-800/90 bg-slate-950/90 backdrop-blur-md sticky top-0 z-30">
-    <div class="max-w-[1600px] mx-auto px-3 sm:px-4 py-2 sm:py-3 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-        <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center font-black text-slate-950 text-xs sm:text-sm shadow-lg shadow-amber-500/20 shrink-0">
+    <div class="max-w-[1600px] mx-auto px-2.5 sm:px-4 py-2 sm:py-3 flex items-center justify-between gap-1.5 sm:gap-2">
+      <div class="flex items-center gap-1.5 sm:gap-3 min-w-0">
+        <div class="w-7 h-7 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center font-black text-slate-950 text-[11px] sm:text-sm shadow-lg shadow-amber-500/20 shrink-0">
           HSR
         </div>
         <div class="min-w-0">
-          <h1 class="text-sm sm:text-xl font-extrabold tracking-tight text-white leading-tight truncate">
+          <h1 class="text-sm sm:text-lg lg:text-xl font-extrabold tracking-tight text-white leading-tight truncate">
             <span class="sm:hidden">MIMZY!</span>
             <span class="hidden sm:inline">MIMZY! - HSR Team Planner</span>
           </h1>
-          <p class="hidden sm:block text-xs text-slate-400">
+          <p class="hidden sm:block text-[11px] lg:text-xs text-slate-400 truncate">
             <span id="header-subtitle">Odisseia de Isee (12 estágios • máx. 2 usos por personagem)</span> — feito pelo canal <a href="https://www.youtube.com/@mimzy_official" target="_blank" rel="noopener noreferrer" class="text-amber-300 hover:text-amber-200 font-semibold underline decoration-amber-400/50 hover:decoration-amber-300 underline-offset-2 transition">MIMZY!</a>
           </p>
         </div>
       </div>
 
-      <div class="flex items-center gap-1 sm:gap-2 shrink-0">
-        <span id="save-indicator" class="hidden md:inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
+      <div class="flex items-center gap-1 sm:gap-1.5 lg:gap-2 shrink-0">
+        <span id="save-indicator" class="hidden xl:inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
           Salvo automaticamente
         </span>
-        <button id="btn-export" class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 transition shadow-sm min-h-[34px]">
-          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/></svg>
-          <span class="hidden sm:inline">Exportar PNG</span>
-          <span class="sm:hidden">PNG</span>
+        <button id="btn-seasonal-rules" type="button" title="Ver banimentos, exceções, personagens de teste e buffados desta rotação"
+          class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 lg:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 active:scale-95 text-amber-200 border border-amber-500/40 transition shadow-sm min-h-[34px]">
+          <svg class="hidden sm:block w-3.5 h-3.5 text-amber-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M12 2a10 10 0 100 20 10 10 0 000-20z"/></svg>
+          <span class="hidden lg:inline">Regras Sazonais</span>
+          <span class="lg:hidden">Regras</span>
         </button>
-        <button id="btn-copy-discord" title="Copiar código compacto dos seus times para colar no bot do Discord" class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white transition shadow-sm min-h-[34px]">
-          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
-          <span class="hidden sm:inline">Copiar p/ Discord</span>
-          <span class="sm:hidden">Discord</span>
+        <button id="btn-export" class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 lg:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 transition shadow-sm min-h-[34px]">
+          <svg class="hidden sm:block w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/></svg>
+          <span class="hidden lg:inline">Exportar PNG</span>
+          <span class="lg:hidden">PNG</span>
         </button>
-        <button id="btn-reset" title="Resetar todo o planejamento" class="inline-flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-slate-800 hover:bg-red-900/60 active:scale-95 text-slate-200 hover:text-red-200 border border-slate-700 hover:border-red-500/50 transition min-h-[34px]">
-          <span class="hidden sm:inline">Resetar Tudo</span>
-          <span class="sm:hidden">Reset</span>
+        <button id="btn-copy-discord" title="Copiar código compacto dos seus times para colar no bot do Discord" class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 lg:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white transition shadow-sm min-h-[34px]">
+          <svg class="hidden sm:block w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+          <span class="hidden lg:inline">Copiar p/ Discord</span>
+          <span class="lg:hidden">Discord</span>
+        </button>
+        <button id="btn-reset" title="Resetar todo o planejamento" class="inline-flex items-center gap-1 px-2 sm:px-2.5 lg:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-slate-800 hover:bg-red-900/60 active:scale-95 text-slate-200 hover:text-red-200 border border-slate-700 hover:border-red-500/50 transition min-h-[34px]">
+          <span class="hidden lg:inline">Resetar Tudo</span>
+          <span class="lg:hidden">Reset</span>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- MOBILE CHANNEL CREDIT SUB-STRIP (scrolls away cleanly) -->
-  <div class="sm:hidden max-w-[1600px] w-full mx-auto px-3 pt-2.5 flex items-center justify-between gap-2 text-[11px] text-slate-400">
+  <!-- MOBILE CHANNEL CREDIT SUB-STRIP (scrolls away cleanly on narrow phones) -->
+  <div class="sm:hidden max-w-[1600px] w-full mx-auto px-3 pt-2 flex items-center justify-between gap-2 text-[11px] text-slate-400">
     <span class="truncate">
       <span id="mobile-header-subtitle">Odisseia de Isee • máx. 2 usos</span> • canal
       <a href="https://www.youtube.com/@mimzy_official" target="_blank" rel="noopener noreferrer" class="text-amber-300 font-semibold underline decoration-amber-400/50 underline-offset-2">MIMZY!</a>
@@ -186,8 +239,8 @@
     </span>
   </div>
 
-  <!-- MOBILE ACCOUNT SYNC STRIP (visível no mobile quando aberto via link do bot do Discord) -->
-  <div id="mobile-account-banner" class="hidden lg:hidden max-w-[1600px] w-full mx-auto px-2.5 pt-2">
+  <!-- MOBILE/TABLET ACCOUNT SYNC STRIP (visível no mobile/tablet quando aberto via link do bot do Discord) -->
+  <div id="mobile-account-banner" class="hidden touch-only max-w-[1600px] w-full mx-auto px-2.5 sm:px-4 pt-2">
     <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border border-indigo-500/40 bg-indigo-950/40">
       <div class="flex items-center gap-2 min-w-0">
         <span class="w-2 h-2 rounded-full bg-indigo-400 shrink-0"></span>
@@ -203,83 +256,18 @@
     </div>
   </div>
 
-  <!-- SEASONAL BANNER (Collapsible on mobile, expanded by default on desktop) -->
-  <section class="max-w-[1600px] w-full mx-auto px-2.5 sm:px-4 pt-2.5 sm:pt-4">
-    <div class="rounded-2xl border border-slate-800 bg-slate-900/80 shadow-xl overflow-hidden">
-      <div class="p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap items-center gap-2 min-w-0">
-          <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30">
-            Regras Sazonais
-          </span>
-          <h2 id="seasonal-title" class="text-xs sm:text-sm font-bold text-slate-100">Resumo desta rotação — Dificuldade 4</h2>
-          <span id="mobile-seasonal-banned-summary" class="lg:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-red-950/50 text-red-200 border border-red-500/30">
-            <span class="w-1.5 h-1.5 rounded-full bg-red-400"></span>
-            Banidos: Caça / Imaginário
-          </span>
-        </div>
-
-        <div class="flex items-center gap-2 ml-auto">
-          <div id="summary-counts" class="hidden sm:flex flex-wrap items-center gap-2 text-[11px] font-medium"></div>
-          <button id="btn-toggle-seasonal" type="button" aria-expanded="false"
-            class="lg:hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-slate-700 transition">
-            <span id="seasonal-toggle-label">Ver regras</span>
-            <svg id="seasonal-toggle-icon" class="w-3.5 h-3.5 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
-          </button>
-        </div>
-      </div>
-
-      <div id="seasonal-body" class="hidden lg:block px-3 sm:px-4 pb-3.5 sm:pb-4 border-t border-slate-800/70 lg:border-t-0 pt-3 lg:pt-0">
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
-          <div class="rounded-xl border border-red-500/30 bg-red-950/20 p-3">
-            <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-red-300 mb-1.5">
-              <span class="w-2 h-2 rounded-full bg-red-400"></span>
-              Banidos
-            </div>
-            <p id="seasonal-banned-text" class="text-xs text-slate-200 leading-relaxed">
-              Caminho <strong class="text-red-200">Caça</strong> e elemento <strong class="inline-flex items-center gap-1 text-red-200"><span style="background:#facc15;" class="w-1.5 h-1.5 rounded-full"></span>Imaginário</strong>.
-            </p>
-          </div>
-
-          <div class="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3">
-            <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300 mb-2">
-              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-              Exceções Liberadas
-            </div>
-            <div id="seasonal-exceptions" class="flex flex-wrap gap-1.5"></div>
-          </div>
-
-          <div class="rounded-xl border border-cyan-500/30 bg-cyan-950/20 p-3">
-            <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-cyan-300 mb-2">
-              <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
-              Personagens de Teste
-            </div>
-            <div id="seasonal-trial" class="flex flex-wrap gap-1.5"></div>
-          </div>
-
-          <div class="rounded-xl border border-amber-500/30 bg-amber-950/20 p-3">
-            <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300 mb-2">
-              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-              Personagens Buffados
-            </div>
-            <div id="seasonal-buffed" class="flex flex-wrap gap-1.5"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
   <!-- MAIN WORKSPACE -->
-  <main class="max-w-[1600px] w-full mx-auto px-2.5 sm:px-4 py-3 sm:py-4 flex-1">
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+  <main class="max-w-[1600px] w-full mx-auto px-2.5 sm:px-4 py-3 sm:py-3.5 flex-1">
+    <div class="workspace-grid">
 
       <!-- LEFT: 12 STAGES -->
-      <section id="export-area" class="lg:col-span-8 xl:col-span-8 flex flex-col gap-3.5 sm:gap-4 rounded-2xl border border-slate-800/80 bg-slate-950/40 p-2.5 sm:p-4 lg:max-h-[calc(100vh-96px)] lg:overflow-y-auto">
+      <section id="export-area" class="stages-col flex flex-col gap-3.5 sm:gap-4 rounded-2xl border border-slate-800/80 bg-slate-950/40 p-2.5 sm:p-4">
         <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800/80">
           <div>
             <h2 class="text-sm sm:text-base font-extrabold text-white tracking-tight">12 Estágios — Odisseia de Isee</h2>
             <p class="text-[11px] text-slate-400 mt-0.5">
-              <span class="lg:hidden">Toque em <strong class="text-amber-300">+</strong> para montar o time ou toque em um personagem para editar.</span>
-              <span class="hidden lg:inline">Arraste personagens ou clique em <strong class="text-amber-300">+</strong>. Cada personagem pode ser usado em <strong class="text-amber-300">até 2 estágios</strong> (<strong class="text-slate-200">0/2 → 1/2 → 2/2</strong>).</span>
+              <span class="touch-only">Toque em <strong class="text-amber-300">+</strong> para selecionar os personagens ou toque em um personagem para editar.</span>
+              <span class="desktop-only">Arraste os personagens do banco para os estágios. Cada personagem pode ser usado em <strong class="text-amber-300">até 2 estágios</strong> (<strong class="text-slate-200">0/2 → 1/2 → 2/2</strong>).</span>
             </p>
           </div>
           <div class="hidden sm:flex items-center gap-1.5 text-[10px] font-bold">
@@ -289,16 +277,16 @@
           </div>
         </div>
 
-        <!-- Mobile Quick Block Jump Pills -->
-        <div id="mobile-block-nav" class="export-hide lg:hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 -mx-0.5 px-0.5"></div>
+        <!-- Quick Block Jump Pills (Mobile & Tablet only) -->
+        <div id="mobile-block-nav" class="export-hide touch-only flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 -mx-0.5 px-0.5"></div>
 
         <div id="stages-container" class="flex flex-col gap-4 sm:gap-5">
           <!-- Stage groups injected by JS -->
         </div>
       </section>
 
-      <!-- RIGHT: DESKTOP CHARACTER BANK (Hidden on mobile — mobile uses Bottom Sheet Picker) -->
-      <aside class="hidden lg:flex lg:col-span-4 xl:col-span-4 lg:sticky lg:top-[76px] lg:max-h-[calc(100vh-92px)] flex-col rounded-2xl border border-slate-800 bg-slate-900/90 backdrop-blur-md shadow-2xl overflow-hidden">
+      <!-- RIGHT: DESKTOP CHARACTER BANK (100% Drag & Drop — Desktop only) -->
+      <aside class="bank-col desktop-only flex-col rounded-2xl border border-slate-800 bg-slate-900/90 backdrop-blur-md shadow-2xl overflow-hidden">
         <div class="p-3.5 border-b border-slate-800 bg-slate-950/60 shrink-0 flex flex-col gap-2.5">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
@@ -309,6 +297,24 @@
               <input id="chk-hide-maxed" type="checkbox" class="rounded accent-amber-400 cursor-pointer" />
               Ocultar 2/2
             </label>
+          </div>
+
+          <!-- Contadores de Personagens Únicos & Vagas Preenchidas (no Banco) -->
+          <div id="summary-counts" class="grid grid-cols-2 gap-1.5 text-[11px] font-medium"></div>
+
+          <!-- Seletor do Desbravador: Caelus ou Stelle -->
+          <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border border-slate-700/80 bg-slate-950/70">
+            <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">Desbravador</span>
+            <div class="inline-flex items-center p-0.5 rounded-lg bg-slate-900 border border-slate-700/80">
+              <button type="button" data-tb-variant="caelus"
+                class="tb-toggle-btn px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-300 hover:text-white transition">
+                Caelus
+              </button>
+              <button type="button" data-tb-variant="stelle"
+                class="tb-toggle-btn px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-300 hover:text-white transition">
+                Stelle
+              </button>
+            </div>
           </div>
 
           <!-- Conta Sincronizada do Discord (visível apenas quando aberto via link do bot) -->
@@ -365,25 +371,25 @@
     </div>
   </main>
 
-  <!-- MOBILE FLOATING BOTTOM DOCK -->
-  <nav id="mobile-dock" class="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-800/95 bg-slate-950/95 backdrop-blur-lg px-3 pt-2 safe-pb shadow-[0_-8px_24px_rgba(0,0,0,0.5)]">
-    <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
-      <div id="mobile-dock-stats" class="flex items-center gap-2 text-[11px] font-semibold min-w-0"></div>
+  <!-- MOBILE & TABLET FLOATING BOTTOM DOCK -->
+  <nav id="mobile-dock" class="touch-only fixed bottom-0 inset-x-0 z-30 border-t border-slate-800/95 bg-slate-950/95 backdrop-blur-lg px-3 sm:px-5 pt-2 safe-pb shadow-[0_-8px_24px_rgba(0,0,0,0.5)]">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
+      <div id="mobile-dock-stats" class="flex items-center gap-2 text-[11px] sm:text-xs font-semibold min-w-0"></div>
       <button id="btn-open-bank-sheet" type="button"
-        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold bg-gradient-to-r from-amber-400 to-amber-500 active:scale-95 text-slate-950 shadow-lg shadow-amber-500/20 shrink-0 transition">
+        class="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl text-xs font-extrabold bg-gradient-to-r from-amber-400 to-amber-500 active:scale-95 text-slate-950 shadow-lg shadow-amber-500/20 shrink-0 transition">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
         Personagens
       </button>
     </div>
   </nav>
 
-  <!-- BOTTOM SHEET / MODAL: CHARACTER PICKER (Stage Mode & Bank Browse Mode) -->
-  <div id="picker-sheet" class="fixed inset-0 z-50 hidden sheet-hidden flex items-end lg:items-center justify-center lg:p-4" aria-hidden="true">
+  <!-- MOBILE & TABLET CHARACTER PICKER POP-UP / BOTTOM SHEET (Never shown on Desktop) -->
+  <div id="picker-sheet" class="touch-only fixed inset-0 z-50 hidden sheet-hidden flex items-end md:items-center justify-center md:p-6" aria-hidden="true">
     <div id="picker-backdrop" class="sheet-backdrop fixed inset-0 bg-black/75 backdrop-blur-sm"></div>
 
-    <div class="sheet-panel relative z-10 w-full lg:max-w-2xl h-[88dvh] lg:h-[85vh] flex flex-col rounded-t-3xl lg:rounded-2xl border-t lg:border border-slate-700/90 bg-slate-900 shadow-2xl overflow-hidden">
-      <!-- Drag handle indicator (mobile) -->
-      <div class="lg:hidden flex justify-center pt-2 pb-1 bg-slate-950/90 shrink-0">
+    <div class="sheet-panel relative z-10 w-full md:max-w-3xl h-[88dvh] md:h-[84vh] flex flex-col rounded-t-3xl md:rounded-2xl border-t md:border border-slate-700/90 bg-slate-900 shadow-2xl overflow-hidden">
+      <!-- Drag handle indicator (phones) -->
+      <div class="md:hidden flex justify-center pt-2 pb-1 bg-slate-950/90 shrink-0">
         <div class="w-10 h-1 rounded-full bg-slate-700"></div>
       </div>
 
@@ -407,6 +413,17 @@
             <input id="picker-search-input" type="text" placeholder="Buscar personagem..."
               class="w-full pl-8 pr-8 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-base sm:text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 transition" />
             <button id="picker-search-clear" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center text-xs font-bold">×</button>
+          </div>
+          <!-- Seletor rápido Caelus / Stelle no pop-up -->
+          <div class="inline-flex items-center p-0.5 rounded-xl bg-slate-900 border border-slate-700 shrink-0">
+            <button type="button" data-tb-variant="caelus"
+              class="tb-toggle-btn px-2 py-1 rounded-lg text-[10.5px] font-bold text-slate-300 transition">
+              Caelus
+            </button>
+            <button type="button" data-tb-variant="stelle"
+              class="tb-toggle-btn px-2 py-1 rounded-lg text-[10.5px] font-bold text-slate-300 transition">
+              Stelle
+            </button>
           </div>
           <span id="picker-count" class="text-[11px] font-bold px-2 py-1 rounded-lg bg-slate-800 text-amber-300 border border-slate-700 shrink-0">0</span>
         </div>
@@ -438,24 +455,24 @@
         <div id="picker-filter-status" class="flex items-center gap-1 overflow-x-auto no-scrollbar"></div>
       </div>
 
-      <!-- Scrollable Character Grid -->
-      <div id="picker-grid" class="p-3 overflow-y-auto flex-1 grid grid-cols-3 sm:grid-cols-4 gap-2 content-start"></div>
+      <!-- Scrollable Character Grid (3 cols phone, 4 cols sm, 5 cols tablet) -->
+      <div id="picker-grid" class="p-3 overflow-y-auto flex-1 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2 content-start"></div>
 
       <!-- Sticky Footer -->
       <div id="picker-footer" class="px-3.5 sm:px-4 pt-2.5 safe-pb border-t border-slate-800 bg-slate-950/95 shrink-0 flex items-center justify-between gap-2"></div>
     </div>
   </div>
 
-  <!-- SLOT QUICK-ACTION SHEET (Tap placed character card to toggle Emprestado, reorder, swap, remove) -->
-  <div id="slot-action-sheet" class="fixed inset-0 z-50 hidden sheet-hidden flex items-end sm:items-center justify-center sm:p-4" aria-hidden="true">
+  <!-- SLOT QUICK-ACTION SHEET (Mobile & Tablet only) -->
+  <div id="slot-action-sheet" class="touch-only fixed inset-0 z-50 hidden sheet-hidden flex items-end md:items-center justify-center md:p-4" aria-hidden="true">
     <div id="slot-action-backdrop" class="sheet-backdrop fixed inset-0 bg-black/70 backdrop-blur-sm"></div>
-    <div id="slot-action-panel" class="sheet-panel relative z-10 w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl border-t sm:border border-slate-700 bg-slate-900 p-4 safe-pb shadow-2xl"></div>
+    <div id="slot-action-panel" class="sheet-panel relative z-10 w-full md:max-w-sm rounded-t-3xl md:rounded-2xl border-t md:border border-slate-700 bg-slate-900 p-4 safe-pb shadow-2xl"></div>
   </div>
 
-  <!-- STAGE ASSIGNMENT SHEET (When picking a character from "Banco Geral" mode) -->
-  <div id="assign-stage-sheet" class="fixed inset-0 z-[55] hidden sheet-hidden flex items-end sm:items-center justify-center sm:p-4" aria-hidden="true">
+  <!-- STAGE ASSIGNMENT SHEET (Mobile & Tablet "Banco Geral" → Pick Stages for Character) -->
+  <div id="assign-stage-sheet" class="touch-only fixed inset-0 z-[55] hidden sheet-hidden flex items-end md:items-center justify-center md:p-4" aria-hidden="true">
     <div id="assign-stage-backdrop" class="sheet-backdrop fixed inset-0 bg-black/75 backdrop-blur-sm"></div>
-    <div class="sheet-panel relative z-10 w-full sm:max-w-md max-h-[82dvh] flex flex-col rounded-t-3xl sm:rounded-2xl border-t sm:border border-slate-700 bg-slate-900 shadow-2xl overflow-hidden">
+    <div class="sheet-panel relative z-10 w-full md:max-w-md max-h-[82dvh] flex flex-col rounded-t-3xl md:rounded-2xl border-t md:border border-slate-700 bg-slate-900 shadow-2xl overflow-hidden">
       <div id="assign-stage-header" class="p-3.5 border-b border-slate-800 bg-slate-950/90 shrink-0"></div>
       <div id="assign-stage-list" class="p-3 overflow-y-auto flex-1 flex flex-col gap-2"></div>
       <div class="px-3.5 pt-2 safe-pb border-t border-slate-800 bg-slate-950/90 flex justify-end shrink-0">
@@ -464,10 +481,75 @@
     </div>
   </div>
 
-  <!-- EXPORT PNG PREVIEW MODAL (Garante salvar/compartilhar no iPhone/Safari e mobile) -->
-  <div id="export-preview-modal" class="fixed inset-0 z-[65] hidden sheet-hidden flex items-end sm:items-center justify-center sm:p-4" aria-hidden="true">
+  <!-- SEASONAL RULES POP-UP MODAL (Desktop, Tablet & Mobile) -->
+  <div id="seasonal-modal" class="fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4" aria-hidden="true">
+    <div class="w-full max-w-3xl max-h-[88vh] flex flex-col rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl overflow-hidden">
+      <div class="px-4 py-3.5 border-b border-slate-800 bg-slate-950/90 flex items-center justify-between gap-3 shrink-0">
+        <div class="flex flex-wrap items-center gap-2 min-w-0">
+          <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0">
+            Regras Sazonais
+          </span>
+          <h2 id="seasonal-title" class="text-sm sm:text-base font-extrabold text-white truncate">Resumo desta rotação — Dificuldade 4</h2>
+        </div>
+        <button id="btn-close-seasonal-modal" type="button" title="Fechar"
+          class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center text-sm font-bold shrink-0 transition">✕</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto flex-1">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="rounded-xl border border-red-500/30 bg-red-950/20 p-3.5">
+            <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-red-300 mb-1.5">
+              <span class="w-2 h-2 rounded-full bg-red-400"></span>
+              Banidos
+            </div>
+            <p id="seasonal-banned-text" class="text-xs text-slate-200 leading-relaxed">
+              Caminho <strong class="text-red-200">Caça</strong> e elemento <strong class="inline-flex items-center gap-1 text-red-200"><span style="background:#facc15;" class="w-1.5 h-1.5 rounded-full"></span>Imaginário</strong>.
+            </p>
+          </div>
+
+          <div class="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3.5">
+            <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300 mb-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              Exceções Liberadas
+            </div>
+            <div id="seasonal-exceptions" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div class="rounded-xl border border-cyan-500/30 bg-cyan-950/20 p-3.5">
+            <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-cyan-300 mb-2">
+              <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+              Personagens de Teste
+            </div>
+            <div id="seasonal-trial" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div class="rounded-xl border border-amber-500/30 bg-amber-950/20 p-3.5">
+            <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300 mb-2">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              Personagens Buffados
+            </div>
+            <div id="seasonal-buffed" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <div class="mt-3 p-3 rounded-xl border border-slate-800 bg-slate-950/60 text-[11px] text-slate-300 leading-relaxed">
+          <strong class="text-amber-300">Regra do Desbravador (Caelus / Stelle):</strong> apenas <strong>1 caminho</strong> pode ser usado nesta corrida — ao escolher um caminho, os demais ficam bloqueados até que ele seja removido dos estágios.
+        </div>
+      </div>
+
+      <div class="px-4 py-3 border-t border-slate-800 bg-slate-950/90 flex justify-end shrink-0">
+        <button id="btn-seasonal-modal-ok" type="button"
+          class="px-4 py-1.5 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+          Entendi
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXPORT PNG PREVIEW MODAL (Garante salvar/compartilhar no iPhone/Safari e mobile/tablet) -->
+  <div id="export-preview-modal" class="fixed inset-0 z-[65] hidden sheet-hidden flex items-end md:items-center justify-center md:p-4" aria-hidden="true">
     <div id="export-preview-backdrop" class="sheet-backdrop fixed inset-0 bg-black/80 backdrop-blur-sm"></div>
-    <div class="sheet-panel relative z-10 w-full sm:max-w-2xl max-h-[90dvh] flex flex-col rounded-t-3xl sm:rounded-2xl border-t sm:border border-slate-700 bg-slate-900 shadow-2xl overflow-hidden">
+    <div class="sheet-panel relative z-10 w-full md:max-w-2xl max-h-[90dvh] flex flex-col rounded-t-3xl md:rounded-2xl border-t md:border border-slate-700 bg-slate-900 shadow-2xl overflow-hidden">
       <div class="px-4 py-3 border-b border-slate-800 bg-slate-950/90 flex items-center justify-between gap-2 shrink-0">
         <div>
           <h3 class="text-sm font-extrabold text-white">Imagem PNG pronta!</h3>
@@ -515,7 +597,7 @@
   </div>
 
   <!-- TOAST -->
-  <div id="toast" class="fixed bottom-20 lg:bottom-4 left-1/2 -translate-x-1/2 z-[70] max-w-[90vw] text-center px-4 py-2 rounded-xl bg-slate-900/95 border border-amber-500/40 text-xs font-semibold text-white shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
+  <div id="toast" class="fixed bottom-20 xl:bottom-4 left-1/2 -translate-x-1/2 z-[70] max-w-[90vw] text-center px-4 py-2 rounded-xl bg-slate-900/95 border border-amber-500/40 text-xs font-semibold text-white shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
 
   <!-- RESET CONFIRM MODAL -->
   <div id="reset-modal" class="fixed inset-0 z-[65] bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
@@ -606,11 +688,18 @@
           ]
         },
         {
-          "title": "Bloco 5 — Reta Final (Chefes Fortes)",
+          "title": "Bloco 5 — Último Chefe Normal",
+          "subtitle": "Último chefe regular antes da reta final",
+          "badgeClass": "bg-purple-500/15 text-purple-300 border-purple-500/30",
+          "stages": [
+            { "id": "s10", "num": 10, "name": "Icor", "tier": "boss", "tags": ["Escudo", "Tenacidade"], "weaknesses": ["Gelo", "Físico", "Imaginário"], "img": "icor.png", "maxSlots": 4 }
+          ]
+        },
+        {
+          "title": "Bloco 6 — Reta Final (Chefes Fortes)",
           "subtitle": "Ordem exata ainda não confirmada oficialmente — trate como estimativa",
           "badgeClass": "bg-red-500/15 text-red-300 border-red-500/30",
           "stages": [
-            { "id": "s10", "num": 10, "name": "Icor", "tier": "strong", "tags": ["Escudo", "Tenacidade"], "weaknesses": ["Gelo", "Físico", "Imaginário"], "img": "icor.png", "maxSlots": 4 },
             { "id": "s11", "num": 11, "name": "Servo", "tier": "strong", "tags": ["Invocações - Galhos"], "weaknesses": ["Fogo", "Gelo", "Quântico"], "img": "servo.png", "maxSlots": 4 },
             { "id": "s12", "num": 12, "name": "Pom - Pom", "tier": "strong", "tags": ["Gerar Piadas"], "weaknesses": ["Fogo", "Imaginário", "Raio"], "img": "pom-pom.png", "maxSlots": 4 },
             { "id": "s13", "num": 13, "name": "Arauto", "tier": "strong", "tags": ["Invocar Besouros"], "weaknesses": ["Físico", "Fogo", "Vento"], "img": "arauto.png", "maxSlots": 4 }
@@ -622,6 +711,18 @@
     let CURRENT_ROTATION = DEFAULT_ROTATION;
     let MAX_USES_PER_CHAR = DEFAULT_ROTATION.max_usos_por_personagem || 2;
     let ROSTER_LIMIT = DEFAULT_ROTATION.limite_elenco || 24;
+
+    // =========================================================================
+    // 1B. DETECÇÃO DE DISPOSITIVO (Desktop >=1280px mouse vs Mobile/Tablet)
+    // =========================================================================
+    const TABLET_MAX_WIDTH = 1279; // Celulares (<768px) e Tablets (768px–1279px) = 100% Pop-up por toque
+    let currentTouchMode = false;
+
+    function isMobileOrTabletMode() {
+      const isNarrow = window.innerWidth <= TABLET_MAX_WIDTH;
+      const isTouchOnly = window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+      return isNarrow || isTouchOnly;
+    }
 
     // =========================================================================
     // 2. REGRAS SAZONAIS (alimentadas por rotacao_atual.json com fallback local)
@@ -665,6 +766,7 @@
       const afterDash = title.includes("—") ? title.split("—")[1].trim() : title;
       if (/bifurca/i.test(afterDash)) return "Bifurcação";
       if (/reta final/i.test(afterDash)) return "Reta Final";
+      if (/último chefe/i.test(afterDash) && group.stages && group.stages.length === 1) return group.stages[0].name;
       if (/elites/i.test(afterDash) && !/\+/.test(afterDash)) return "Elites";
       const clean = afterDash.split("+")[0].replace(/\(.*?\)/g, "").trim();
       return clean || `Bloco ${idx + 1}`;
@@ -708,7 +810,7 @@
       { id: "fu-xuan",              name: "Fu Xuan",                     element: "Quântico",   path: "Preservação", rarity: 5, img: "Fu Xuan.png" },
       { id: "march-7th-preservacao",name: "March 7th (Preservação)",     element: "Gelo",       path: "Preservação", rarity: 4, img: "March 7th (Preservação).png" },
       { id: "gepard",               name: "Gepard",                      element: "Gelo",       path: "Preservação", rarity: 5, img: "Gepard.png" },
-      { id: "caelus-preservacao",   name: "Caelus (Preservação)",        element: "Fogo",       path: "Preservação", rarity: 5, img: "Caelus (Preservação).png" },
+      { id: "caelus-preservacao",   name: "Caelus (Preservação)",        stelleName: "Stelle (Preservação)",  element: "Fogo",       path: "Preservação", rarity: 5, img: "Caelus (Preservação).png",  stelleImg: "Stelle (Preservação).png" },
 
       // Erudição
       { id: "rin-tohsaka",          name: "Rin Tohsaka",                 element: "Quântico",   path: "Erudição",    rarity: 5, img: "Rin Tohsaka.png" },
@@ -753,7 +855,7 @@
       { id: "tribbie",              name: "Tribbie",                     element: "Quântico",   path: "Harmonia",    rarity: 5, img: "Tribbie.png" },
       { id: "sunday",               name: "Sunday",                      element: "Imaginário", path: "Harmonia",    rarity: 5, img: "Sunday.png" },
       { id: "robin",                name: "Robin",                       element: "Físico",     path: "Harmonia",    rarity: 5, img: "Robin.png" },
-      { id: "caelus-harmonia",      name: "Caelus (Harmonia)",           element: "Imaginário", path: "Harmonia",    rarity: 5, img: "Caelus (Harmonia).png" },
+      { id: "caelus-harmonia",      name: "Caelus (Harmonia)",           stelleName: "Stelle (Harmonia)",     element: "Imaginário", path: "Harmonia",    rarity: 5, img: "Caelus (Harmonia).png",     stelleImg: "Stelle (Harmonia).png" },
       { id: "sparkle",              name: "Sparkle",                     element: "Quântico",   path: "Harmonia",    rarity: 5, img: "Sparkle.png" },
       { id: "ruan-mei",             name: "Ruan Mei",                    element: "Gelo",       path: "Harmonia",    rarity: 5, img: "Ruan Mei.png" },
       { id: "hanya",                name: "Hanya",                       element: "Físico",     path: "Harmonia",    rarity: 4, img: "Hanya.png" },
@@ -795,7 +897,7 @@
       { id: "arlan",                name: "Arlan",                       element: "Raio",       path: "Destruição",  rarity: 4, img: "Arlan.png" },
       { id: "clara",                name: "Clara",                       element: "Físico",     path: "Destruição",  rarity: 5, img: "Clara.png" },
       { id: "hook",                 name: "Hook",                        element: "Fogo",       path: "Destruição",  rarity: 4, img: "Hook.png" },
-      { id: "caelus-destruicao",    name: "Caelus (Destruição)",         element: "Físico",     path: "Destruição",  rarity: 5, img: "Caelus (Destruição).png" },
+      { id: "caelus-destruicao",    name: "Caelus (Destruição)",         stelleName: "Stelle (Destruição)",   element: "Físico",     path: "Destruição",  rarity: 5, img: "Caelus (Destruição).png",   stelleImg: "Stelle (Destruição).png" },
 
       // Recordação
       { id: "robin-summeretto",     name: "Robin • Summeretto",          element: "Vento",      path: "Recordação",  rarity: 5, img: "Robin • Summeretto.png" },
@@ -804,7 +906,7 @@
       { id: "hyacine",              name: "Hyacine",                     element: "Vento",      path: "Recordação",  rarity: 5, img: "Hyacine.png" },
       { id: "castorice",            name: "Castorice",                   element: "Quântico",   path: "Recordação",  rarity: 5, img: "Castorice.png" },
       { id: "aglaea",               name: "Aglaea",                      element: "Raio",       path: "Recordação",  rarity: 5, img: "Aglaea.png" },
-      { id: "caelus-recordacao",    name: "Caelus (Recordação)",         element: "Gelo",       path: "Recordação",  rarity: 5, img: "Caelus (Recordação).png" },
+      { id: "caelus-recordacao",    name: "Caelus (Recordação)",         stelleName: "Stelle (Recordação)",   element: "Gelo",       path: "Recordação",  rarity: 5, img: "Caelus (Recordação).png",   stelleImg: "Stelle (Recordação).png" },
 
       // Euforia
       { id: "aeon-aha",             name: "Aeon ★ Aha",                  element: "Quântico",   path: "Euforia",     rarity: 5, img: "Aeon ★ Aha.png" },
@@ -812,13 +914,58 @@
       { id: "aventurine-waveflair", name: "Aventurine • Waveflair",      element: "Quântico",   path: "Euforia",     rarity: 5, img: "Aventurine • Waveflair.png" },
       { id: "evanescia",            name: "Evanescia",                   element: "Físico",     path: "Euforia",     rarity: 5, img: "Evanescia.png" },
       { id: "silver-wolf-lv999",    name: "Silver Wolf LV.999",          element: "Imaginário", path: "Euforia",     rarity: 5, img: "Silver Wolf LV.999.png" },
-      { id: "caelus-euforia",       name: "Caelus (Euforia)",            element: "Raio",       path: "Euforia",     rarity: 5, img: "Caelus (Euforia).png" },
+      { id: "caelus-euforia",       name: "Caelus (Euforia)",            stelleName: "Stelle (Euforia)",      element: "Raio",       path: "Euforia",     rarity: 5, img: "Caelus (Euforia).png",      stelleImg: "Stelle (Euforia).png" },
       { id: "sparxie",              name: "Sparxie",                     element: "Fogo",       path: "Euforia",     rarity: 5, img: "Sparxie.png" },
       { id: "yao-guang",            name: "Yao Guang",                   element: "Físico",     path: "Euforia",     rarity: 5, img: "Yao Guang.png" }
     ];
 
     const CHAR_MAP = Object.fromEntries(CHARACTERS.map(c => [c.id, c]));
     const CHAR_INDEX_MAP = Object.fromEntries(CHARACTERS.map((c, idx) => [c.id, idx]));
+
+    // Desbravador (Caelus / Stelle): caminhos mutuamente exclusivos + alternância visual
+    const TRAILBLAZER_IDS = new Set([
+      "caelus-preservacao",
+      "caelus-harmonia",
+      "caelus-destruicao",
+      "caelus-recordacao",
+      "caelus-euforia"
+    ]);
+
+    function isTrailblazer(charOrId) {
+      const id = typeof charOrId === "string" ? charOrId : (charOrId && charOrId.id);
+      return TRAILBLAZER_IDS.has(id);
+    }
+
+    function getCharDisplayName(char) {
+      if (!char) return "";
+      if (isTrailblazer(char) && state && state.trailblazerVariant === "stelle" && char.stelleName) {
+        return char.stelleName;
+      }
+      return char.name;
+    }
+
+    function getCharDisplayImg(char) {
+      if (!char) return "";
+      if (isTrailblazer(char) && state && state.trailblazerVariant === "stelle" && char.stelleImg) {
+        return char.stelleImg;
+      }
+      return char.img;
+    }
+
+    function getActiveTrailblazerId() {
+      for (const list of Object.values(state.stages || {})) {
+        for (const entry of list) {
+          if (TRAILBLAZER_IDS.has(entry.id)) return entry.id;
+        }
+      }
+      return null;
+    }
+
+    function isTrailblazerLocked(char) {
+      if (!isTrailblazer(char)) return false;
+      const activeId = getActiveTrailblazerId();
+      return Boolean(activeId && activeId !== char.id);
+    }
 
     // =========================================================================
     // 5. STATE & PERSISTENCE
@@ -831,7 +978,8 @@
       return {
         stages,
         borrowedMode: false,
-        hideMaxed: false
+        hideMaxed: false,
+        trailblazerVariant: "caelus"
       };
     }
 
@@ -849,7 +997,7 @@
     let activeSlotAction = null; // null | { stageId, index }
     let activeAssignCharId = null; // null | charId
     let exportPreviewOpen = false;
-    let lastDragEndTime = 0;
+    let seasonalModalOpen = false;
 
     function loadState() {
       try {
@@ -869,6 +1017,7 @@
         }
         base.borrowedMode = Boolean(parsed && parsed.borrowedMode);
         base.hideMaxed = Boolean(parsed && parsed.hideMaxed);
+        base.trailblazerVariant = parsed && parsed.trailblazerVariant === "stelle" ? "stelle" : "caelus";
         return base;
       } catch {
         return createEmptyState();
@@ -893,7 +1042,7 @@
     // =========================================================================
     // 5B. INTEGRAÇÃO BOT <-> SITE (URL ?m= / ?elenco= / ?u= / ?plano= e Código Discord)
     // =========================================================================
-    let syncedRosterSet = null; // Set<string> de slugs quando aberto pelo bot
+    let syncedRosterSet = null;
     let syncedUserName = "";
     let onlyOwnedFilter = false;
 
@@ -956,7 +1105,6 @@
 
       if (total === 0) return null;
 
-      // Formato binário ultra-compacto ISEE2 (~184 chars mesmo com 12 estágios cheios!)
       if (canUseBinary && stagesBin.length <= 255) {
         const cicloBytes = new TextEncoder().encode(cicloId).slice(0, 255);
         const out = [2, cicloBytes.length, ...cicloBytes, stagesBin.length];
@@ -1054,7 +1202,6 @@
         onlyOwnedFilter = true;
       }
 
-      // Carregar plano compartilhado via ?plano=ISEE2:... ou ?plano=ISEE1:...
       const planoParam = (params.get("plano") || "").trim();
       if (planoParam) {
         const decoded = decodePlanFromCode(planoParam);
@@ -1085,7 +1232,6 @@
       const prefix = syncedUserName ? `Conta: ${syncedUserName}` : "Conta sincronizada";
       const fullLabel = `${prefix} (${hasSync ? syncedRosterSet.size : 0} pers.)`;
 
-      // Desktop bank banner
       const banner = document.getElementById("account-sync-banner");
       const label = document.getElementById("account-sync-label");
       const chk = document.getElementById("chk-only-owned");
@@ -1101,7 +1247,6 @@
         }
       }
 
-      // Mobile top strip
       const mobBanner = document.getElementById("mobile-account-banner");
       const mobLabel = document.getElementById("mobile-account-label");
       const mobChk = document.getElementById("chk-only-owned-mobile-top");
@@ -1113,7 +1258,6 @@
         }
       }
 
-      // Mobile Bottom Sheet Picker bar
       const pickerSync = document.getElementById("picker-account-sync");
       const pickerLabel = document.getElementById("picker-account-label");
       const pickerChk = document.getElementById("chk-only-owned-picker");
@@ -1162,12 +1306,6 @@
       return disabledMap;
     }
 
-    function getDisabledStageId() {
-      const map = getDisabledStagesMap();
-      const keys = Object.keys(map);
-      return keys.length ? keys[0] : null;
-    }
-
     function getEnabledStages() {
       const disabledMap = getDisabledStagesMap();
       return ALL_STAGES.filter(s => !disabledMap[s.id]);
@@ -1187,11 +1325,11 @@
     }
 
     function syncBodyScrollLock() {
-      const anyOpen = pickerMode !== null || activeSlotAction !== null || activeAssignCharId !== null || exportPreviewOpen;
+      const anyOpen = pickerMode !== null || activeSlotAction !== null || activeAssignCharId !== null || exportPreviewOpen || seasonalModalOpen;
       document.body.classList.toggle("sheet-open", anyOpen);
     }
 
-    // Core mutation helper used by both tap picker & stage assignment
+    // Core mutation helper used by Mobile/Tablet tap picker & stage assignment
     function toggleCharInStage(stageId, charId) {
       const stage = STAGE_MAP[stageId];
       const char = CHAR_MAP[charId];
@@ -1204,17 +1342,25 @@
 
       if (!Array.isArray(state.stages[stageId])) state.stages[stageId] = [];
       const list = state.stages[stageId];
+      const displayName = getCharDisplayName(char);
       const existingIdx = list.findIndex(e => e.id === charId);
       if (existingIdx >= 0) {
         list.splice(existingIdx, 1);
         saveState();
         renderAll();
-        showToast(`${char.name} removido de ${stage.name}.`);
+        showToast(`${displayName} removido de ${stage.name}.`);
         return true;
       }
 
       if (isCharBanned(char)) {
         showToast("Personagem banido não pode entrar em estágios.");
+        return false;
+      }
+
+      const activeTbId = getActiveTrailblazerId();
+      if (isTrailblazer(char) && activeTbId && activeTbId !== charId) {
+        const activeTb = CHAR_MAP[activeTbId];
+        showToast(`Apenas 1 caminho do Desbravador pode ser usado — remova ${activeTb ? getCharDisplayName(activeTb) : "o atual"} primeiro.`);
         return false;
       }
 
@@ -1225,7 +1371,7 @@
 
       const usage = getUsageCounts();
       if ((usage[charId] || 0) >= MAX_USES_PER_CHAR) {
-        showToast(`${char.name} já atingiu o limite de ${MAX_USES_PER_CHAR}/${MAX_USES_PER_CHAR} usos.`);
+        showToast(`${displayName} já atingiu o limite de ${MAX_USES_PER_CHAR}/${MAX_USES_PER_CHAR} usos.`);
         return false;
       }
 
@@ -1240,14 +1386,15 @@
     // =========================================================================
     function renderCharAvatarHtml(char, sizeClass = "w-10 h-10", roundedClass = "rounded-xl", textSize = "text-xs") {
       const elemMeta = ELEMENT_COLORS[char.element] || ELEMENT_COLORS["Físico"];
+      const displayName = getCharDisplayName(char);
       return `
         <div class="relative ${sizeClass} ${roundedClass} overflow-hidden bg-slate-900 shrink-0">
-          <img src="${encodeURI(IMG_DIR + char.img)}" alt="${char.name}" loading="lazy"
+          <img src="${encodeURI(IMG_DIR + getCharDisplayImg(char))}" alt="${displayName}" loading="lazy"
                class="w-full h-full object-cover object-top pointer-events-none"
                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
           <div style="display:none; background:${elemMeta.bg}; color:${elemMeta.text};"
                class="w-full h-full items-center justify-center font-black ${textSize}">
-            ${char.name.slice(0, 2).toUpperCase()}
+            ${displayName.slice(0, 2).toUpperCase()}
           </div>
         </div>
       `;
@@ -1256,6 +1403,7 @@
     function buildTagsHtml(char, location, entryBorrowed, usageCount, inActiveStage = false) {
       const tags = [];
       const banned = isCharBanned(char);
+      const tbLocked = (location === "bank" || location === "picker") && isTrailblazerLocked(char) && !inActiveStage;
       const isBuffed = SEASONAL_BUFFED.has(char.id);
       const isTrial = SEASONAL_TRIAL.has(char.id);
       const isBorrowed = location === "stage" ? Boolean(entryBorrowed) : Boolean(state.borrowedMode);
@@ -1276,6 +1424,9 @@
       if (banned) {
         tags.push(`<span class="px-1.5 py-[1px] rounded text-[8.5px] font-black uppercase tracking-wide bg-red-600 text-white leading-tight">Banido</span>`);
       }
+      if (tbLocked) {
+        tags.push(`<span class="px-1.5 py-[1px] rounded text-[8.5px] font-black uppercase tracking-wide bg-orange-500/25 text-orange-200 border border-orange-500/45 leading-tight">Outro caminho</span>`);
+      }
       if (isBuffed) {
         tags.push(`<span class="px-1.5 py-[1px] rounded text-[8.5px] font-black uppercase tracking-wide bg-amber-400 text-slate-950 leading-tight">Buffada</span>`);
       }
@@ -1294,17 +1445,20 @@
       const inActiveStage = Boolean(options.inActiveStage);
       const banned = isCharBanned(char);
       const isMaxed = (location === "bank" || location === "picker") && usageCount >= MAX_USES_PER_CHAR && !inActiveStage;
-      const blocked = banned || isMaxed;
+      const tbLocked = (location === "bank" || location === "picker") && isTrailblazerLocked(char) && !inActiveStage;
+      const blocked = banned || isMaxed || tbLocked;
       const elemMeta = ELEMENT_COLORS[char.element] || ELEMENT_COLORS["Físico"];
       const rarityBorder = char.rarity === 5 ? "border-amber-500/45" : "border-purple-400/40";
-      const safeSrc = encodeURI(IMG_DIR + char.img);
+      const displayName = getCharDisplayName(char);
+      const safeSrc = encodeURI(IMG_DIR + getCharDisplayImg(char));
 
       const card = document.createElement("div");
       card.dataset.charId = char.id;
       card.dataset.banned = banned ? "1" : "0";
       card.dataset.maxed = isMaxed ? "1" : "0";
+      card.dataset.tbLocked = tbLocked ? "1" : "0";
 
-      if (location === "stage" && stageId !== null && entryIndex >= 0) {
+      if (location === "stage" && stageId !== null && entryIndex >= 0 && currentTouchMode) {
         card.dataset.stageCard = stageId;
         card.dataset.slotIndex = String(entryIndex);
       }
@@ -1316,11 +1470,13 @@
         ? "is-in-stage"
         : banned
           ? "is-banned"
-          : isMaxed
-            ? "is-maxed"
-            : location === "picker"
-              ? "cursor-pointer hover:border-amber-400/80"
-              : "cursor-grab active:cursor-grabbing hover:border-amber-400/80";
+          : tbLocked
+            ? "is-tb-locked"
+            : isMaxed
+              ? "is-maxed"
+              : (location === "picker" || currentTouchMode)
+                ? "cursor-pointer hover:border-amber-400/80"
+                : "cursor-grab active:cursor-grabbing hover:border-amber-400/80";
 
       const cardPadding = location === "stage" ? "p-1 sm:p-1.5" : "p-1.5";
       card.className = `char-card flex flex-col items-center ${cardPadding} rounded-xl border bg-slate-950/90 ${rarityBorder} ${stateClass}`;
@@ -1339,19 +1495,19 @@
       card.innerHTML = `
         ${removeBtn}
         <div class="relative ${avatarSize} rounded-lg overflow-hidden bg-slate-900 shrink-0">
-          <img src="${safeSrc}" alt="${char.name}" loading="lazy"
+          <img src="${safeSrc}" alt="${displayName}" loading="lazy"
                class="w-full h-full object-cover object-top pointer-events-none"
                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
           <div style="display:none; background:${elemMeta.bg}; color:${elemMeta.text};"
                class="w-full h-full items-center justify-center font-black text-xs">
-            ${char.name.slice(0, 2).toUpperCase()}
+            ${displayName.slice(0, 2).toUpperCase()}
           </div>
           <span title="${char.element}" style="background:${elemMeta.dot};"
                 class="absolute bottom-1 right-1 w-2.5 h-2.5 rounded-full ring-2 ring-slate-950"></span>
         </div>
         ${buildTagsHtml(char, location, entryBorrowed, usageCount, inActiveStage)}
-        <div class="mt-1 text-[9.5px] sm:text-[10px] font-bold text-slate-100 text-center leading-tight line-clamp-2 w-full">
-          ${char.name}
+        <div class="mt-1 text-[9px] sm:text-[10px] font-bold text-slate-100 text-center leading-tight line-clamp-2 break-words w-full">
+          ${displayName}
         </div>
         <div class="${pathVisibility} text-[9px] text-slate-400 text-center leading-tight mt-0.5 truncate w-full">
           ${char.path}
@@ -1359,9 +1515,16 @@
       `;
 
       if (blocked && (location === "bank" || location === "picker")) {
-        card.title = banned ? "Personagem banido nesta rotação" : `Já atingiu o limite de ${MAX_USES_PER_CHAR}/${MAX_USES_PER_CHAR} usos`;
-      } else if (location === "stage") {
-        card.title = "Toque/clique para editar posição, Emprestado ou remover";
+        if (banned) {
+          card.title = "Personagem banido nesta rotação";
+        } else if (tbLocked) {
+          const activeTb = CHAR_MAP[getActiveTrailblazerId()];
+          card.title = `Outro caminho do Desbravador já está em uso (${activeTb ? getCharDisplayName(activeTb) : ""}). Remova-o para liberar este caminho.`;
+        } else {
+          card.title = `Já atingiu o limite de ${MAX_USES_PER_CHAR}/${MAX_USES_PER_CHAR} usos`;
+        }
+      } else if (location === "stage" && currentTouchMode) {
+        card.title = "Toque para editar posição, Emprestado ou remover";
       }
 
       return card;
@@ -1387,13 +1550,18 @@
         if (filterElement !== "Todos" && char.element !== filterElement) return false;
         if (filterPath !== "Todos" && char.path !== filterPath) return false;
         if (!matchesStatus(char, filterStatus)) return false;
-        if (term && !char.name.toLowerCase().includes(term)) return false;
+        if (term) {
+          const namesToSearch = [char.name.toLowerCase()];
+          if (char.stelleName) namesToSearch.push(char.stelleName.toLowerCase());
+          if (isTrailblazer(char)) namesToSearch.push("desbravador");
+          if (!namesToSearch.some(n => n.includes(term))) return false;
+        }
         return true;
       });
     }
 
     // =========================================================================
-    // 7. RENDER SEASONAL, FILTERS, STAGES, BANK & MOBILE SHEETS
+    // 7. RENDER SEASONAL MODAL, TOGGLES, FILTERS, STAGES & BANK
     // =========================================================================
     function renderSeasonalChips(containerId, idSet, borderClass) {
       const wrap = document.getElementById(containerId);
@@ -1402,10 +1570,11 @@
         const char = CHAR_MAP[id];
         if (!char) return "";
         const elemMeta = ELEMENT_COLORS[char.element] || ELEMENT_COLORS["Físico"];
+        const displayName = getCharDisplayName(char);
         return `
           <div class="inline-flex items-center gap-1.5 pr-2 pl-1 py-1 rounded-lg bg-slate-950/80 border ${borderClass}">
             ${renderCharAvatarHtml(char, "w-6 h-6", "rounded-md", "text-[9px]")}
-            <span class="text-[10.5px] font-semibold text-slate-100 leading-none">${char.name}</span>
+            <span class="text-[10.5px] font-semibold text-slate-100 leading-none">${displayName}</span>
             <span title="${char.element}" style="background:${elemMeta.dot};" class="w-1.5 h-1.5 rounded-full shrink-0"></span>
           </div>
         `;
@@ -1432,18 +1601,18 @@
           ? partes.join(" e ") + "."
           : `<span class="text-slate-400">Nenhum banimento nesta rotação.</span>`;
       }
-
-      const mobBannedEl = document.getElementById("mobile-seasonal-banned-summary");
-      if (mobBannedEl) {
-        const items = [...Array.from(SEASONAL_BANNED_PATHS), ...Array.from(SEASONAL_BANNED_ELEMENTS)];
-        mobBannedEl.innerHTML = items.length
-          ? `<span class="w-1.5 h-1.5 rounded-full bg-red-400"></span>Banidos: ${items.join(" / ")}`
-          : `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Sem banimentos`;
-      }
-
       renderSeasonalChips("seasonal-exceptions", SEASONAL_EXCEPTIONS, "border-emerald-500/35");
       renderSeasonalChips("seasonal-trial", SEASONAL_TRIAL, "border-cyan-500/35");
       renderSeasonalChips("seasonal-buffed", SEASONAL_BUFFED, "border-amber-500/35");
+    }
+
+    function renderTrailblazerToggle() {
+      const current = state.trailblazerVariant === "stelle" ? "stelle" : "caelus";
+      document.querySelectorAll("[data-tb-variant]").forEach(btn => {
+        const isActive = btn.dataset.tbVariant === current;
+        btn.classList.toggle("active", isActive);
+        btn.setAttribute("aria-pressed", String(isActive));
+      });
     }
 
     function renderFilterPillsInto(elemContainerId, pathContainerId, statusContainerId, compactHorizontal = false) {
@@ -1501,7 +1670,6 @@
         const activeStages = stages.filter(s => !disabledMap[s.id]);
         const filledStages = activeStages.filter(s => (state.stages[s.id] || []).length > 0).length;
 
-        // Se o bloco contém um par de bifurcação e nenhum foi escolhido ainda, desconta 1 da meta
         let unchosenPairsInGroup = 0;
         const stageIdSet = new Set(stages.map(s => s.id));
         BRANCH_PAIRS.forEach(pair => {
@@ -1579,9 +1747,10 @@
               }).join("")
             : `<span class="text-[9.5px] text-slate-500 italic">Fraquezas variáveis</span>`;
 
-          const editBtnHtml = !isBranchDisabled
+          // Botão "+ Time" / "Editar" aparece SOMENTE no Mobile & Tablet (nunca no Desktop)
+          const editBtnHtml = (currentTouchMode && !isBranchDisabled)
             ? `<button type="button" data-open-stage-picker="${stage.id}"
-                 class="export-hide inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10.5px] font-bold ${list.length > 0 ? "bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700" : "bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40"} active:scale-95 transition shrink-0">
+                 class="export-hide touch-only inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10.5px] font-bold ${list.length > 0 ? "bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700" : "bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40"} active:scale-95 transition shrink-0">
                  ${list.length > 0 ? "Editar" : "+ Time"}
                </button>`
             : "";
@@ -1621,19 +1790,21 @@
               if (char) zone.appendChild(createCharCard(char, "stage", stage.id, idx, entry.borrowed, 0));
             });
 
-            // Explicit interactive empty slots so users can tap directly to pick characters
-            const remaining = Math.max(0, stage.maxSlots - list.length);
-            for (let i = 0; i < remaining; i++) {
-              const slotNum = list.length + i + 1;
-              const btn = document.createElement("button");
-              btn.type = "button";
-              btn.dataset.openStagePicker = stage.id;
-              btn.className = "empty-slot-btn export-hide min-h-[90px] sm:min-h-[102px] rounded-xl border border-dashed border-slate-700/80 hover:border-amber-400/60 bg-slate-900/40 hover:bg-amber-500/5 flex flex-col items-center justify-center gap-1 text-slate-500 hover:text-amber-300 cursor-pointer";
-              btn.innerHTML = `
-                <span class="w-7 h-7 rounded-full border border-slate-700/90 bg-slate-950/80 flex items-center justify-center text-base font-bold leading-none">+</span>
-                <span class="text-[9px] font-semibold tracking-wide opacity-80">Slot ${slotNum}</span>
-              `;
-              zone.appendChild(btn);
+            // Slots vazios clicáveis "+" renderizados SOMENTE no Mobile & Tablet (Desktop fica 100% drag & drop)
+            if (currentTouchMode) {
+              const remaining = Math.max(0, stage.maxSlots - list.length);
+              for (let i = 0; i < remaining; i++) {
+                const slotNum = list.length + i + 1;
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.dataset.openStagePicker = stage.id;
+                btn.className = "empty-slot-btn export-hide touch-only min-h-[90px] sm:min-h-[102px] rounded-xl border border-dashed border-slate-700/80 hover:border-amber-400/60 bg-slate-900/40 hover:bg-amber-500/5 flex flex-col items-center justify-center gap-1 text-slate-500 hover:text-amber-300 cursor-pointer";
+                btn.innerHTML = `
+                  <span class="w-7 h-7 rounded-full border border-slate-700/90 bg-slate-950/80 flex items-center justify-center text-base font-bold leading-none">+</span>
+                  <span class="text-[9px] font-semibold tracking-wide opacity-80">Slot ${slotNum}</span>
+                `;
+                zone.appendChild(btn);
+              }
             }
           }
 
@@ -1655,12 +1826,14 @@
       const summaryEl = document.getElementById("summary-counts");
       if (summaryEl) {
         summaryEl.innerHTML = `
-          <span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300">
-            Personagens únicos: <strong class="${rosterColor}">${uniqueCount}/${ROSTER_LIMIT}</strong>
-          </span>
-          <span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300">
-            Vagas preenchidas: <strong class="text-sky-300">${totalSlotsUsed}</strong>
-          </span>
+          <div class="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-slate-300">
+            <span class="text-[10.5px]">Únicos</span>
+            <strong class="${rosterColor} font-extrabold">${uniqueCount}/${ROSTER_LIMIT}</strong>
+          </div>
+          <div class="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-slate-300">
+            <span class="text-[10.5px]">Vagas</span>
+            <strong class="text-sky-300 font-extrabold">${totalSlotsUsed}</strong>
+          </div>
         `;
       }
 
@@ -1681,6 +1854,7 @@
 
     function renderBank() {
       renderSummaryCounters();
+      renderTrailblazerToggle();
       const bankList = document.getElementById("bank-list");
       if (!bankList) return;
 
@@ -1706,9 +1880,10 @@
     }
 
     // =========================================================================
-    // 8. BOTTOM SHEET PICKER (Stage Mode & Bank Browse Mode)
+    // 8. MOBILE & TABLET CHARACTER PICKER POP-UP (Stage Mode & Bank Browse Mode)
     // =========================================================================
     function openStagePicker(stageId) {
+      if (!currentTouchMode) return;
       if (getDisabledStagesMap()[stageId]) {
         showToast("Este chefe está desabilitado pela escolha da bifurcação.");
         return;
@@ -1720,6 +1895,7 @@
     }
 
     function openBankSheet() {
+      if (!currentTouchMode) return;
       pickerMode = "bank";
       pickerStageId = null;
       pickerMatchWeaknesses = false;
@@ -1783,6 +1959,7 @@
       hideMaxedBtn.classList.toggle("active", Boolean(state.hideMaxed));
 
       updateAccountSyncUI();
+      renderTrailblazerToggle();
 
       const usage = getUsageCounts();
       const uniqueCount = Object.keys(usage).length;
@@ -1815,17 +1992,17 @@
             }).join("")
           : `<span class="text-[10px] text-slate-500 italic">Fraquezas variáveis</span>`;
 
-        // Live 4-slot mini preview bar
         const miniSlots = [];
         for (let i = 0; i < stage.maxSlots; i++) {
           const entry = stageList[i];
           if (entry && CHAR_MAP[entry.id]) {
             const c = CHAR_MAP[entry.id];
+            const cName = getCharDisplayName(c);
             miniSlots.push(`
-              <button type="button" data-picker-remove-idx="${i}" title="Toque para remover ${c.name}"
+              <button type="button" data-picker-remove-idx="${i}" title="Toque para remover ${cName}"
                 class="relative flex items-center gap-1.5 p-1 pr-2 rounded-xl border ${entry.borrowed ? "border-cyan-400/70 bg-cyan-950/30" : "border-emerald-500/45 bg-slate-900"} active:scale-95 transition min-w-0">
                 ${renderCharAvatarHtml(c, "w-7 h-7", "rounded-lg", "text-[10px]")}
-                <span class="text-[10px] font-bold text-slate-100 truncate">${c.name}</span>
+                <span class="text-[10px] font-bold text-slate-100 truncate">${cName}</span>
                 <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-slate-800 border border-slate-600 text-[10px] text-slate-300 flex items-center justify-center font-bold">×</span>
               </button>
             `);
@@ -1933,9 +2110,10 @@
     }
 
     // =========================================================================
-    // 9. SLOT QUICK-ACTION SHEET (Edit Borrowed, Reorder, Swap, Remove)
+    // 9. SLOT QUICK-ACTION SHEET (Mobile & Tablet only)
     // =========================================================================
     function openSlotActionSheet(stageId, index) {
+      if (!currentTouchMode) return;
       const list = state.stages[stageId];
       if (!list || !list[index]) return;
       activeSlotAction = { stageId, index };
@@ -1971,19 +2149,20 @@
         return;
       }
       const char = CHAR_MAP[entry.id];
+      const displayName = getCharDisplayName(char);
       const elemMeta = ELEMENT_COLORS[char.element] || ELEMENT_COLORS["Físico"];
       const canMoveLeft = index > 0;
       const canMoveRight = index < list.length - 1;
 
       const panel = document.getElementById("slot-action-panel");
       panel.innerHTML = `
-        <div class="sm:hidden flex justify-center mb-3">
+        <div class="md:hidden flex justify-center mb-3">
           <div class="w-10 h-1 rounded-full bg-slate-700"></div>
         </div>
         <div class="flex items-center gap-3 pb-3 border-b border-slate-800">
           ${renderCharAvatarHtml(char, "w-12 h-12", "rounded-xl border border-slate-700", "text-xs")}
           <div class="min-w-0 flex-1">
-            <h4 class="text-sm font-extrabold text-white truncate">${char.name}</h4>
+            <h4 class="text-sm font-extrabold text-white truncate">${displayName}</h4>
             <p class="text-[11px] text-slate-400 flex items-center gap-1.5 mt-0.5">
               <span style="background:${elemMeta.dot};" class="w-2 h-2 rounded-full inline-block"></span>
               <span>${char.element} • ${char.path}</span>
@@ -2032,13 +2211,19 @@
     }
 
     // =========================================================================
-    // 10. STAGE ASSIGNMENT SHEET (From "Banco Geral" → Pick Stages for Character)
+    // 10. STAGE ASSIGNMENT SHEET (Mobile & Tablet "Banco Geral" → Pick Stages)
     // =========================================================================
     function openAssignStageSheet(charId) {
+      if (!currentTouchMode) return;
       const char = CHAR_MAP[charId];
       if (!char) return;
       if (isCharBanned(char)) {
         showToast("Personagem banido não pode entrar em estágios.");
+        return;
+      }
+      if (isTrailblazerLocked(char)) {
+        const activeTb = CHAR_MAP[getActiveTrailblazerId()];
+        showToast(`Apenas 1 caminho do Desbravador pode ser usado — remova ${activeTb ? getCharDisplayName(activeTb) : "o atual"} primeiro.`);
         return;
       }
       activeAssignCharId = charId;
@@ -2066,6 +2251,7 @@
     function renderAssignStageSheet() {
       if (!activeAssignCharId) return;
       const char = CHAR_MAP[activeAssignCharId];
+      const displayName = getCharDisplayName(char);
       const usage = getUsageCounts();
       const used = usage[char.id] || 0;
       const disabledMap = getDisabledStagesMap();
@@ -2074,7 +2260,7 @@
         <div class="flex items-center gap-3">
           ${renderCharAvatarHtml(char, "w-11 h-11", "rounded-xl border border-slate-700", "text-xs")}
           <div class="min-w-0 flex-1">
-            <h4 class="text-sm font-extrabold text-white truncate">${char.name}</h4>
+            <h4 class="text-sm font-extrabold text-white truncate">${displayName}</h4>
             <p class="text-[11px] text-slate-400">
               Usos atuais: <strong class="${used >= MAX_USES_PER_CHAR ? "text-red-300" : "text-amber-300"}">${used}/${MAX_USES_PER_CHAR}</strong> • Toque nos estágios desejados
             </p>
@@ -2139,7 +2325,7 @@
     }
 
     // =========================================================================
-    // 11. SORTABLEJS (Desktop Drag-and-Drop + Touch-Safe Long-Press Reorder)
+    // 11. SORTABLEJS (100% ATIVO SOMENTE NO DESKTOP — DESATIVADO NO MOBILE/TABLET)
     // =========================================================================
     function destroySortables() {
       sortableInstances.forEach(s => s.destroy());
@@ -2148,23 +2334,24 @@
 
     function initSortables() {
       destroySortables();
-      const bankEl = document.getElementById("bank-list");
-      const isTouchLike = window.matchMedia("(pointer: coarse)").matches;
+      // Em celulares e tablets: 0% arrastar — somente toque e pop-up
+      if (currentTouchMode) return;
 
+      const bankEl = document.getElementById("bank-list");
       if (bankEl) {
         sortableInstances.push(new Sortable(bankEl, {
           group: { name: "hsr-isee", pull: "clone", put: false },
           sort: false,
           draggable: ".char-card",
           animation: 140,
-          filter: ".is-banned, .is-maxed",
+          filter: ".is-banned, .is-maxed, .is-tb-locked",
           preventOnFilter: true,
-          delay: 180,
-          delayOnTouchOnly: true,
-          touchStartThreshold: 8,
-          onEnd: () => { lastDragEndTime = Date.now(); },
           onMove: (evt) => {
-            if (evt.dragged.dataset.banned === "1" || evt.dragged.dataset.maxed === "1") return false;
+            if (
+              evt.dragged.dataset.banned === "1" ||
+              evt.dragged.dataset.maxed === "1" ||
+              evt.dragged.dataset.tbLocked === "1"
+            ) return false;
             return true;
           }
         }));
@@ -2174,20 +2361,12 @@
         const stageId = zone.dataset.stageId;
         const isDisabled = zone.dataset.disabled === "1";
         sortableInstances.push(new Sortable(zone, {
-          group: {
-            name: "hsr-isee",
-            pull: !isDisabled && !isTouchLike,
-            put: !isDisabled
-          },
+          group: { name: "hsr-isee", pull: !isDisabled, put: !isDisabled },
           disabled: isDisabled,
           draggable: ".char-card",
-          filter: ".empty-slot-btn, [data-remove-stage]",
+          filter: "[data-remove-stage]",
           preventOnFilter: false,
           animation: 140,
-          delay: 220,
-          delayOnTouchOnly: true,
-          touchStartThreshold: 8,
-          onEnd: () => { lastDragEndTime = Date.now(); },
           onAdd: (evt) => {
             const charId = evt.item.dataset.charId;
             const char = CHAR_MAP[charId];
@@ -2203,14 +2382,23 @@
               return;
             }
 
+            const activeTbId = getActiveTrailblazerId();
+            if (isTrailblazer(char) && activeTbId && activeTbId !== charId) {
+              const activeTb = CHAR_MAP[activeTbId];
+              showToast(`Apenas 1 caminho do Desbravador pode ser usado — remova ${activeTb ? getCharDisplayName(activeTb) : "o atual"} primeiro.`);
+              renderAll();
+              return;
+            }
+
             const stage = STAGE_MAP[stageId];
             const fromStageId = evt.from.dataset.stageId;
             const usage = getUsageCounts();
+            const displayName = getCharDisplayName(char);
 
             if (!Array.isArray(state.stages[stageId])) state.stages[stageId] = [];
 
             if (state.stages[stageId].some(e => e.id === charId)) {
-              showToast(`${char.name} já está neste estágio.`);
+              showToast(`${displayName} já está neste estágio.`);
               renderAll();
               return;
             }
@@ -2229,7 +2417,7 @@
               state.stages[stageId].push(movedEntry);
             } else {
               if ((usage[charId] || 0) >= MAX_USES_PER_CHAR) {
-                showToast(`${char.name} já atingiu o limite de ${MAX_USES_PER_CHAR}/${MAX_USES_PER_CHAR} usos.`);
+                showToast(`${displayName} já atingiu o limite de ${MAX_USES_PER_CHAR}/${MAX_USES_PER_CHAR} usos.`);
                 renderAll();
                 return;
               }
@@ -2256,37 +2444,52 @@
       });
     }
 
+    function syncInteractionMode(forceRender = false) {
+      const nextTouch = isMobileOrTabletMode();
+      const changed = nextTouch !== currentTouchMode;
+      currentTouchMode = nextTouch;
+
+      document.body.classList.toggle("mode-touch", currentTouchMode);
+      document.body.classList.toggle("mode-desktop", !currentTouchMode);
+
+      // Ao voltar para Desktop, fecha imediatamente qualquer pop-up de seleção mobile/tablet
+      if (!currentTouchMode) {
+        if (activeAssignCharId) closeAssignStageSheet();
+        if (activeSlotAction) closeSlotActionSheet();
+        if (pickerMode) closePickerSheet();
+      }
+
+      if (changed || forceRender) {
+        renderAll();
+      }
+    }
+
     function renderAll() {
       renderSeasonalBanner();
       renderFilters();
       renderStages();
       renderBank();
       initSortables();
-      if (pickerMode) renderPickerSheet();
-      if (activeSlotAction) renderSlotActionSheet();
-      if (activeAssignCharId) renderAssignStageSheet();
+      if (currentTouchMode) {
+        if (pickerMode) renderPickerSheet();
+        if (activeSlotAction) renderSlotActionSheet();
+        if (activeAssignCharId) renderAssignStageSheet();
+      }
     }
 
     // =========================================================================
     // 12. EVENTS
     // =========================================================================
-    // Collapsible Seasonal Banner on Mobile
-    document.getElementById("btn-toggle-seasonal").addEventListener("click", () => {
-      const body = document.getElementById("seasonal-body");
-      const label = document.getElementById("seasonal-toggle-label");
-      const icon = document.getElementById("seasonal-toggle-icon");
-      const btn = document.getElementById("btn-toggle-seasonal");
-      const isHidden = body.classList.contains("hidden");
-      body.classList.toggle("hidden", !isHidden);
-      btn.setAttribute("aria-expanded", String(isHidden));
-      label.textContent = isHidden ? "Ocultar" : "Ver regras";
-      icon.style.transform = isHidden ? "rotate(180deg)" : "rotate(0deg)";
+    let resizeTimer = null;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => syncInteractionMode(false), 120);
     });
 
-    // Mobile bottom dock "Personagens" button
+    // Mobile/Tablet bottom dock "Personagens" button
     document.getElementById("btn-open-bank-sheet").addEventListener("click", openBankSheet);
 
-    // Picker backdrop & controls
+    // Picker & sheet backdrops
     document.getElementById("picker-backdrop").addEventListener("click", closePickerSheet);
     document.getElementById("slot-action-backdrop").addEventListener("click", closeSlotActionSheet);
     document.getElementById("assign-stage-backdrop").addEventListener("click", closeAssignStageSheet);
@@ -2345,6 +2548,18 @@
 
     // Global delegated clicks
     document.addEventListener("click", (e) => {
+      // Caelus / Stelle Switcher (Desktop & Mobile/Tablet)
+      const tbBtn = e.target.closest("[data-tb-variant]");
+      if (tbBtn) {
+        const nextVariant = tbBtn.dataset.tbVariant === "stelle" ? "stelle" : "caelus";
+        if (state.trailblazerVariant !== nextVariant) {
+          state.trailblazerVariant = nextVariant;
+          saveState();
+          renderAll();
+        }
+        return;
+      }
+
       // Filter Element
       const elBtn = e.target.closest("[data-filter-element]");
       if (elBtn) {
@@ -2378,7 +2593,7 @@
         return;
       }
 
-      // Remove button on stage card
+      // Remove button on stage card (Desktop & Mobile/Tablet)
       const rmBtn = e.target.closest("[data-remove-stage]");
       if (rmBtn) {
         e.stopPropagation();
@@ -2391,6 +2606,9 @@
         }
         return;
       }
+
+      // Abaixo: interações exclusivas de Mobile & Tablet (nunca disparam no Desktop)
+      if (!currentTouchMode) return;
 
       // Open Stage Picker (from + slot or "Editar" / "+ Time" button)
       const openStageBtn = e.target.closest("[data-open-stage-picker]");
@@ -2425,7 +2643,7 @@
         return;
       }
 
-      // Tap character inside Bottom Sheet Picker
+      // Tap character inside Bottom Sheet / Pop-up Picker
       const pickerCard = e.target.closest("[data-picker-char]");
       if (pickerCard) {
         const charId = pickerCard.dataset.pickerChar;
@@ -2496,9 +2714,9 @@
         return;
       }
 
-      // Tap placed character card inside a stage -> open Quick-Action Sheet
+      // Tap placed character card inside a stage -> open Quick-Action Sheet (Mobile & Tablet only)
       const stageCard = e.target.closest("[data-stage-card]");
-      if (stageCard && Date.now() - lastDragEndTime > 250) {
+      if (stageCard) {
         const sId = stageCard.dataset.stageCard;
         const idx = parseInt(stageCard.dataset.slotIndex, 10);
         if (!Number.isNaN(idx)) {
@@ -2508,10 +2726,35 @@
       }
     });
 
+    // Seasonal Rules Pop-up Modal
+    const seasonalModal = document.getElementById("seasonal-modal");
+    const openSeasonalModal = () => {
+      renderSeasonalBanner();
+      seasonalModalOpen = true;
+      seasonalModal.classList.remove("hidden");
+      seasonalModal.classList.add("flex");
+      seasonalModal.setAttribute("aria-hidden", "false");
+      syncBodyScrollLock();
+    };
+    const closeSeasonalModal = () => {
+      seasonalModalOpen = false;
+      seasonalModal.classList.add("hidden");
+      seasonalModal.classList.remove("flex");
+      seasonalModal.setAttribute("aria-hidden", "true");
+      syncBodyScrollLock();
+    };
+    document.getElementById("btn-seasonal-rules").addEventListener("click", openSeasonalModal);
+    document.getElementById("btn-close-seasonal-modal").addEventListener("click", closeSeasonalModal);
+    document.getElementById("btn-seasonal-modal-ok").addEventListener("click", closeSeasonalModal);
+    seasonalModal.addEventListener("click", (e) => {
+      if (e.target === seasonalModal) closeSeasonalModal();
+    });
+
     // Escape key closes active overlays
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
       if (exportPreviewOpen) { closeExportPreviewModal(); return; }
+      if (seasonalModalOpen) { closeSeasonalModal(); return; }
       if (discordModal && !discordModal.classList.contains("hidden")) { closeDiscordModal(); return; }
       if (activeAssignCharId) { closeAssignStageSheet(); return; }
       if (activeSlotAction) { closeSlotActionSheet(); return; }
@@ -2549,7 +2792,7 @@
       initSortables();
     });
 
-    // Conta sincronizada (Desktop + Mobile top strip + Mobile Picker)
+    // Conta sincronizada (Desktop + Mobile/Tablet top strip + Picker)
     ["chk-only-owned", "chk-only-owned-mobile-top", "chk-only-owned-picker"].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.addEventListener("change", (e) => setOnlyOwnedFilter(e.target.checked));
@@ -2623,7 +2866,9 @@
       resetModal.classList.remove("flex");
     });
     document.getElementById("btn-confirm-reset").addEventListener("click", () => {
+      const prevVariant = state.trailblazerVariant;
       state = createEmptyState();
+      state.trailblazerVariant = prevVariant;
       borrowedChk.checked = false;
       hideMaxedChk.checked = false;
       saveState();
@@ -2634,7 +2879,7 @@
     });
 
     // =========================================================================
-    // 13. EXPORT PNG (Compatível com Desktop, iPhone/iOS Safari e Android)
+    // 13. EXPORT PNG (Compatível com Desktop, iPhone/iOS Safari, Tablet e Android)
     // =========================================================================
     const EXPORT_FILENAME = "mimzy-hsr-odisseia-isee.png";
     const exportDataUrlCache = new Map();
@@ -2645,7 +2890,7 @@
       const ua = navigator.userAgent || "";
       const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
       const isSafari = /^((?!chrome|android|crios|fxios|edg).)*safari/i.test(ua) || isIOS;
-      const isMobile = window.innerWidth < 1024 || isIOS;
+      const isMobile = isMobileOrTabletMode() || isIOS;
       return { isIOS, isSafari, isMobile };
     }
 
@@ -2815,7 +3060,7 @@
         if (s.img) imgUrls.add(encodeURI(IMG_DIR + s.img));
         (state.stages[s.id] || []).forEach((e) => {
           const c = CHAR_MAP[e.id];
-          if (c && c.img) imgUrls.add(encodeURI(IMG_DIR + c.img));
+          if (c) imgUrls.add(encodeURI(IMG_DIR + getCharDisplayImg(c)));
         });
       });
 
@@ -2972,6 +3217,7 @@
             list.forEach((entry, idx) => {
               const char = CHAR_MAP[entry.id];
               if (!char) return;
+              const displayName = getCharDisplayName(char);
               const sx = dzX + 8 + idx * (slotW + slotGap);
               const sy = dzY + 8;
               const elemMeta = ELEMENT_COLORS[char.element] || ELEMENT_COLORS["Físico"];
@@ -2986,7 +3232,7 @@
               const imgS = 58;
               const imgX = sx + (slotW - imgS) / 2;
               const imgY = sy + 8;
-              const cUrl = encodeURI(IMG_DIR + char.img);
+              const cUrl = encodeURI(IMG_DIR + getCharDisplayImg(char));
               const cImg = loadedMap.get(cUrl);
               if (cImg) {
                 drawCoverImage(ctx, cImg, imgX, imgY, imgS, imgS, 8);
@@ -2997,7 +3243,7 @@
                 ctx.fillStyle = elemMeta.text;
                 ctx.font = `800 14px ${fontBase}`;
                 ctx.textAlign = "center";
-                ctx.fillText(char.name.slice(0, 2).toUpperCase(), imgX + imgS / 2, imgY + imgS / 2 + 5);
+                ctx.fillText(displayName.slice(0, 2).toUpperCase(), imgX + imgS / 2, imgY + imgS / 2 + 5);
               }
 
               ctx.beginPath();
@@ -3031,7 +3277,7 @@
               ctx.fillStyle = "#f1f5f9";
               ctx.font = `700 10.5px ${fontBase}`;
               ctx.textAlign = "center";
-              const lines = wrapCanvasText(ctx, char.name, slotW - 10, 2);
+              const lines = wrapCanvasText(ctx, displayName, slotW - 10, 2);
               lines.forEach((line, lIdx) => {
                 ctx.fillText(line, sx + slotW / 2, badgeY + 12 + lIdx * 12);
               });
@@ -3268,11 +3514,11 @@
     });
 
     // =========================================================================
-    // 14. INICIALIZAÇÃO (URL params do bot + rotacao_atual.json dinâmico)
+    // 14. INICIALIZAÇÃO (Modo Desktop vs Mobile/Tablet + URL params + rotacao_atual.json)
     // =========================================================================
     async function initApp() {
       applyUrlParams();
-      renderAll();
+      syncInteractionMode(true);
 
       try {
         const res = await fetch(`./rotacao_atual.json?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-store" });
