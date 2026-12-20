@@ -2993,21 +2993,44 @@
       return { isIOS, isAndroid, isSafari, isMobile, isLowMemDevice, supportsWebp };
     }
 
+    const EXPORT_REMOTE_ASSET_BASE = "https://jguilhermesm.github.io/HSRImages/";
+
+    async function fetchBlobAsDataUrl(url, fetchOpts = {}) {
+      const res = await fetch(url, fetchOpts);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      return await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
     async function toDataUrlCached(src) {
       if (!src) return null;
       if (src.startsWith("data:")) return src;
       if (exportDataUrlCache.has(src)) return exportDataUrlCache.get(src);
 
+      const isFileProtocol = window.location.protocol === "file:";
+
+      if (isFileProtocol) {
+        // Navegadores bloqueiam fetch() e contaminam o canvas ao ler imagens via file:// (origin 'null').
+        // Quando aberto localmente direto pelo arquivo, tenta carregar o asset via CORS do GitHub Pages.
+        try {
+          const cleanRel = src.replace(/^\.?\//, "");
+          const remoteUrl = /^https?:\/\//i.test(src) ? src : (EXPORT_REMOTE_ASSET_BASE + cleanRel);
+          const dataUrl = await fetchBlobAsDataUrl(remoteUrl, { mode: "cors", cache: "force-cache" });
+          exportDataUrlCache.set(src, dataUrl);
+          return dataUrl;
+        } catch {
+          exportDataUrlCache.set(src, null);
+          return null;
+        }
+      }
+
       try {
-        const res = await fetch(src, { cache: "force-cache" });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const blob = await res.blob();
-        const dataUrl = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result);
-          reader.onerror = reject;
-          reader.readAsDataURL(blob);
-        });
+        const dataUrl = await fetchBlobAsDataUrl(src, { cache: "force-cache" });
         exportDataUrlCache.set(src, dataUrl);
         return dataUrl;
       } catch {
@@ -3197,7 +3220,8 @@
       const loadedMap = new Map();
       await Promise.all(Array.from(imgUrls).map(async (url) => {
         const dataUrl = await toDataUrlCached(url);
-        const img = await loadImageEl(dataUrl || url);
+        if (!dataUrl) return;
+        const img = await loadImageEl(dataUrl);
         if (img) loadedMap.set(url, img);
       }));
 
@@ -3857,8 +3881,8 @@
                 try { await img.decode(); } catch {}
               }
             } else {
-              img.style.display = "none";
               if (img.nextElementSibling) img.nextElementSibling.style.display = "flex";
+              img.remove();
             }
           }));
 
